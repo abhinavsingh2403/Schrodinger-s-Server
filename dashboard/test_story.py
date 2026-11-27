@@ -152,8 +152,9 @@ def test_story_sentences_exist_in_templates():
         "Individual session progression reveals the exact moment and mechanism of tier escalation.",
         "Visitor memory tracks past interactions across sessions while Docker bridge limitations merge lab identities.",
         "In-process session adaptation switches personas dynamically between T1 Lite and T2 Hardened.",
-        "Rigorous empirical evaluation against null controls showed no validated ML gain over simple baselines.",
     ]
+    assert ' + overallVerdict' in all_templates
+    assert 'Rigorous empirical evaluation against null controls showed' not in all_templates
     for s in takeaways:
         assert s in all_templates, f"Takeaway sentence missing from templates: {s}"
 

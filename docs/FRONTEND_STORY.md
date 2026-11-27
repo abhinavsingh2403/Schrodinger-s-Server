@@ -14,37 +14,21 @@
 | **Session Forensics** (`/session`) | What exactly happened in one session? | Individual session progression reveals the exact moment and mechanism of tier escalation. |
 | **Visitor Atlas** (`/visitors`) | What happens when someone returns? | Visitor memory tracks past interactions across sessions while Docker bridge limitations merge lab identities. |
 | **Deception Engine** (`/deception`) | How does the technology work? | In-process session adaptation switches personas dynamically between T1 Lite and T2 Hardened. |
-| **Model & Research** (`/ml`) | What we measured, and what we could not prove. | Rigorous empirical evaluation against null controls showed no validated ML gain over simple baselines. |
-| **Resource Observatory** (`/cost`) | What hardware resources do tiers consume? | Matched Docker measurements show minimal persona divergence under in-process cohabitation. |
+| **Model & Research** (`/ml`) | What we measured, and what we could not prove. | Displays the verdict from the experiment report. |
+| **Resource Observatory** (`/cost`) | What hardware resources do tiers consume? | Shows measured container resources across repeats. |
 | **Evidence Vault** (`/evidence`) | What verified research artifacts support these findings? | Pre-registered results and empirical data files remain accessible for independent inspection. |
 | **Lab Console** (`/lab`) | What is the operational status of the local lab components? | Verified loopback probes and progress checklists report transparent component posture. |
 
 ---
 
-## 2. Static Sentence-to-Source Mapping Table
+## 2. Claims checked against repository evidence
 
-Every static explanatory statement in the frontend is grounded in the repository source code and documentation:
-
-| Sentence / Phrase | Repository Source File:Line | Verdict |
+| Display or removed claim | Source | Verdict |
 |---|---|---|
-| "A cost-aware adaptive SSH honeypot: spend expensive deception only where it pays." | `README.md:3` | TRUE |
-| "A cheap gatekeeper can decide, from the first few events of a session, which sessions deserve a higher-fidelity (higher-cost) honeypot persona, increasing intelligence yield per rupee compared with fixed-persona honeypots." | `SPEC.md:24` | TRUE |
-| "The thesis is a hypothesis to be tested, not a result." | `SPEC.md:26` | TRUE |
-| "In Internet-facing SSH honeypots, the overwhelming majority of sessions are one-shot automated scans and credential brute-force probes." | `README.md:15` | TRUE |
-| "Twisted Conch Router (AdaptiveSSHSession Adapter) Plan A: in-process hook" | `README.md:128`, `SPEC.md:4` | TRUE |
-| "T3 is future work: full OS virtualization deferred at Gate 0." | `README.md:128`, `SPEC.md:0` | TRUE |
-| "Both personas run inside one sensor process. A T2-final session can spend early time in T1." | `results/cost/COST_PER_TIER.md:3` | TRUE |
-| "Matched session count and pacing window. Sampling includes pauses and early T1 time inside T2-final sessions. Both personas share one sensor process. Terminal allocation also differs, so this cannot isolate a persona-only resource effect." | `results/cost/COST_PER_TIER.md:74` | TRUE |
-| "Docker Network Bridge Limitation: All containerized lab honeypot traffic traverses local loopback / bridge network interfaces. Visitor clustering reflects lab session grouping and synthetic or recorded pseudonym masks, rather than geographically distinct remote IP addresses." | `docs/FRONTEND_CONTRACT.md:15` | TRUE |
-| "Command-level evidence not available in this view. Recorded decisions reflect Gatekeeper policy engine evaluations only." | `docs/FRONTEND_CONTRACT.md:14` | TRUE |
-| "Engine compute latency, not end-to-end" | `docs/FRONTEND_CONTRACT.md:14` | TRUE |
-| "Fail-cheap rule: On any error, timeout, or missing input, defaults safely to T1" | `gatekeeper/decision_api.py:10` | TRUE |
-| "Weighted checklist of project work, not a performance measure." | `dashboard/evidence.py:81` | TRUE |
-| "What we measured, and what we could not prove" | `SPEC.md:1`, `EVAL.md:1` | TRUE |
-| "Replay of recorded decisions" | `docs/FRONTEND_CONTRACT.md:31` | TRUE |
-| "Illustration" | `docs/FRONTEND_CONTRACT.md:31` | TRUE |
-
----
+| Overall verdict | results/exp1/EXPERIMENT1_RESULT.md:10 | TRUE, read at runtime |
+| Report budget | results/exp1/EXPERIMENT1_RESULT.md:12 | TRUE, joined to the matching metrics record |
+| Static ledger and secondary summaries | dashboard/evidence.py:9 | REMOVED, catalog supplies title, status and source |
+| Minimal persona divergence | results/cost/COST_PER_TIER.md:3 | REMOVED, shared process limits interpretation |
 
 ## 3. Named Constants and Caps
 

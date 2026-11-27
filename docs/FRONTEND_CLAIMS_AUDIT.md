@@ -30,3 +30,5 @@ Locations refer to the reviewed base commit 3a1fa9d under dashboard/templates.
 | page_shell.html | Weighted checklist of project work, not a performance measure | dashboard/evidence.py:81 | TRUE | Retained progress checklist note |
 | page_shell.html | What we measured, and what we could not prove | SPEC.md:1, EVAL.md:1 | TRUE | Retained page heading |
 
+
+Removed static ledger and secondary descriptions, model takeaway, architecture descriptions and T3 node. Chart budget and verdict use the experiment report. The random reference uses the matching recorded random recall. Missing records omit chart marks.

@@ -36,8 +36,6 @@
   --t1-border: #2B575B;
   --t2-surface: #38281F;
   --t2-border: #634735;
-  --t3-surface: #2E253B;
-  --t3-border: #524268;
 
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: var(--canvas);
@@ -222,7 +220,6 @@ h3 { font-size: 14px; margin: 0 0 8px 0; font-weight: 600; }
 .badge.inconclusive, .badge.warn { background: #3d2812; color: #fed7aa; border-color: #fb923c; }
 .badge.T1 { background: var(--t1-surface); color: var(--t1-text); border-color: var(--t1-border); }
 .badge.T2 { background: var(--t2-surface); color: var(--t2-text); border-color: var(--t2-border); }
-.badge.T3 { background: var(--t3-surface); color: var(--t3-text); border-color: var(--t3-border); }
 .tools {
   display: flex;
   gap: 8px;
@@ -887,7 +884,7 @@ async function initMl() {
 
   const metricsMeta = metricsRes ? metricsRes.body : null;
   const report = (exp1Res && exp1Res.body && exp1Res.body.data && exp1Res.body.data.text) ? exp1Res.body.data.text : '';
-  const overallVerdict = report.split(/\r?\n/).find(line => /^NO [A-Z ]+GAIN$/.test(line)) || (metricsMeta && metricsMeta.status ? String(metricsMeta.status).toUpperCase() : '');
+  const overallVerdict = report.split(/\r?\n/).find(line => /^NO [A-Z ]+GAIN$/.test(line)) || '';
 
   setBanner(metricsMeta, overallVerdict);
   if (!metricsRes && !exp1Res && !nullRcRes && !rcRes) {
@@ -913,7 +910,6 @@ async function initMl() {
     vBanner.style.marginTop = '12px';
     vBanner.style.borderLeft = '4px solid var(--invalid)';
     vBanner.appendChild(el('strong', 'Official Empirical Finding: ' + overallVerdict, 'mono'));
-    vBanner.appendChild(el('p', 'Rigorous offline evaluation against label-shuffled and constant-output baselines demonstrated that learned features do not provide validated predictive power over random selection at evaluation budget.', 'muted'));
     headBox.appendChild(vBanner);
   }
   container.appendChild(headBox);
@@ -921,7 +917,7 @@ async function initMl() {
   // Section 1: "Controls Court" - Grouped Bar / Lollipop Visualization
   const courtCard = el('section', '', 'card');
   courtCard.appendChild(el('h2', 'Controls Court: Recall Under Null Hypotheses'));
-  courtCard.appendChild(el('p', 'Per-stage comparison of recall at 10% primary budget (0.10) across Learned Model, Shuffled-Label Control, Constant-Label Control, and Strongest Baseline. Dashed line denotes random-selection reference.', 'muted'));
+  courtCard.appendChild(el('p', 'Per-stage comparison of recall at the report budget across Learned Model, Shuffled-Label Control, Constant-Label Control, and Strongest Baseline. Dashed line denotes random-selection reference.', 'muted'));
 
   const mData = metricsMeta && metricsMeta.data ? metricsMeta.data : {};
   const stages = ['S2', 'S4', 'S5'];
@@ -947,18 +943,20 @@ async function initMl() {
 
     const mModels = sObj.metrics;
     const baseName = sObj.baseline || 'baseline';
-    const budgetKey = '0.1';
+    const match = report.match(/recall at the ([\d.]+)% budget/i);
+    const budgetKey = match ? String(Number(match[1]) / 100) : '';
 
     const getRecall = (mKey) => {
       const bObj = mModels[mKey] && mModels[mKey].budgets && mModels[mKey].budgets[budgetKey];
-      return bObj && bObj.recall !== undefined ? bObj.recall : 0;
+      return bObj && Number.isFinite(bObj.recall) ? bObj.recall : null;
     };
 
     const lRecall = getRecall('learned');
     const sRecall = getRecall('shuffle');
     const cRecall = getRecall('constant');
     const bRecall = getRecall(baseName);
-    const maxRecall = Math.max(lRecall, sRecall, cRecall, bRecall, 0.12, 0.01);
+    const random = getRecall('random');
+    const maxRecall = Math.max(lRecall, sRecall, cRecall, bRecall, random) || 1;
 
     // SVG Lollipop Chart
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -968,27 +966,28 @@ async function initMl() {
     svg.setAttribute('aria-label', 'Stage ' + st + ' controls court lollipop chart');
     svg.style.maxHeight = '140px';
 
-    // Dashed Random Reference Line at 0.10
-    const randX = Math.round(50 + (0.10 / maxRecall) * 170);
-    const refLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    refLine.setAttribute('x1', String(randX));
-    refLine.setAttribute('y1', '10');
-    refLine.setAttribute('x2', String(randX));
-    refLine.setAttribute('y2', '120');
-    refLine.setAttribute('stroke', 'var(--text-tertiary)');
-    refLine.setAttribute('stroke-width', '1');
-    refLine.setAttribute('stroke-dasharray', '3,3');
-    svg.appendChild(refLine);
+    if (random !== null) {
+      const randX = Math.round(50 + (random / maxRecall) * 170);
+      const refLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      refLine.setAttribute('x1', String(randX));
+      refLine.setAttribute('y1', '10');
+      refLine.setAttribute('x2', String(randX));
+      refLine.setAttribute('y2', '120');
+      refLine.setAttribute('stroke', 'var(--text-tertiary)');
+      refLine.setAttribute('stroke-width', '1');
+      refLine.setAttribute('stroke-dasharray', '3,3');
+      svg.appendChild(refLine);
 
-    const refText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    refText.setAttribute('x', String(randX));
-    refText.setAttribute('y', '132');
-    refText.setAttribute('text-anchor', 'middle');
-    refText.setAttribute('fill', 'var(--text-tertiary)');
-    refText.setAttribute('font-size', '8');
-    refText.setAttribute('font-family', 'ui-monospace, monospace');
-    refText.textContent = 'Random (0.10)';
-    svg.appendChild(refText);
+      const refText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      refText.setAttribute('x', String(randX));
+      refText.setAttribute('y', '132');
+      refText.setAttribute('text-anchor', 'middle');
+      refText.setAttribute('fill', 'var(--text-tertiary)');
+      refText.setAttribute('font-size', '8');
+      refText.setAttribute('font-family', 'ui-monospace, monospace');
+      refText.textContent = 'Random (' + random.toFixed(3) + ')';
+      svg.appendChild(refText);
+    }
 
     const candidates = [
       { name: 'Learned', val: lRecall, color: 'var(--sea-glass)', y: 25 },
@@ -997,7 +996,7 @@ async function initMl() {
       { name: 'Baseline', val: bRecall, color: 'var(--research-lavender)', y: 100 }
     ];
 
-    candidates.forEach(c => {
+    candidates.filter(c => c.val !== null).forEach(c => {
       const cx = Math.round(50 + (c.val / maxRecall) * 170);
 
       // Label
@@ -1042,7 +1041,7 @@ async function initMl() {
     const valSummary = el('div', '', 'muted mono');
     valSummary.style.fontSize = '11px';
     valSummary.style.marginTop = '6px';
-    valSummary.textContent = 'Learned: ' + Number(lRecall).toFixed(4) + ' | Shuffle: ' + Number(sRecall).toFixed(4) + ' | Constant: ' + Number(cRecall).toFixed(4);
+    valSummary.textContent = 'Learned: ' + (lRecall?.toFixed(4) ?? 'NO DATA') + ' | Shuffle: ' + (sRecall?.toFixed(4) ?? 'NO DATA') + ' | Constant: ' + (cRecall?.toFixed(4) ?? 'NO DATA');
     sCard.appendChild(valSummary);
 
     courtGrid.appendChild(sCard);
@@ -1059,16 +1058,9 @@ async function initMl() {
   const timelineList = el('div', '', 'timeline');
   timelineList.style.marginTop = '14px';
 
-  const LEDGER_STEPS = [
-    { title: 'Experiment 0: Protocol Baseline', id: 'exp0', status: 'done', src: 'results/exp0/rules_summary.json', desc: 'Pre-registered baseline analysis establishing event-rate bounds and feature boundaries.' },
-    { title: 'Null Control Diagnosis', id: 'NULL_DIAGNOSIS', status: 'exploratory', src: 'results/exp0/NULL_DIAGNOSIS.md', desc: 'Label-shuffling diagnosis reproducing identical ranking metrics under randomized labels.' },
-    { title: 'Post-Hoc ML Feasibility Evaluation', id: 'POSTHOC_ML_EVAL', status: 'exploratory', src: 'results/exp0/POSTHOC_ML_EVAL.md', desc: 'Ablation and leakage testing across temporal and group boundaries.' },
-    { title: 'Pre-Command Audit Inspection', id: 'PRECOMMAND_NOT_VERIFIABLE', status: 'inconclusive', src: 'results/exp0/PRECOMMAND_NOT_VERIFIABLE.md', desc: 'Audit establishing unobservability of pre-command features without live execution.' },
-    { title: 'Experiment 1: Audited Three-Day Evaluation', id: 'EXPERIMENT1_RESULT', status: 'inconclusive', src: 'results/exp1/EXPERIMENT1_RESULT.md', desc: 'Multi-day evaluation against null controls confirming no validated predictive gain.' },
-    { title: 'Root Cause Synthesis Report', id: 'ROOT_CAUSE', status: 'exploratory', src: 'results/exp1/ROOT_CAUSE.md', desc: 'Identification of label sparsity and uniform feature profiles causing baseline parity.' }
-  ];
-
-  LEDGER_STEPS.forEach(st => {
+  const evidenceItems = indexRes?.body?.items || [];
+  const ledgerIds = ['NULL_DIAGNOSIS', 'POSTHOC_ML_EVAL', 'PRECOMMAND_NOT_VERIFIABLE', 'EXPERIMENT1_RESULT', 'ROOT_CAUSE'];
+  evidenceItems.filter(st => ledgerIds.includes(st.id)).forEach(st => {
     const item = el('div', '', 'timeline-step');
     const iHead = el('div', '', 'tools');
     iHead.appendChild(el('strong', st.title));
@@ -1080,11 +1072,8 @@ async function initMl() {
     iHead.appendChild(evLink);
     item.appendChild(iHead);
 
-    const desc = el('p', st.desc, 'muted');
-    desc.style.margin = '4px 0';
-    item.appendChild(desc);
 
-    const src = el('div', 'Source: ' + st.src, 'mono muted');
+    const src = el('div', 'Source: ' + st.source_file, 'mono muted');
     src.style.fontSize = '11px';
     item.appendChild(src);
 
@@ -1158,15 +1147,8 @@ async function initMl() {
   secCard.appendChild(el('h2', 'Secondary Evidence & Extended Studies'));
   secCard.appendChild(el('p', 'Supporting investigations and downstream validations preserved in the Evidence Vault.', 'muted'));
 
-  const EXTENDED_SECTIONS = [
-    { title: 'Resource Cost Observatory', route: '/cost', status: 'exploratory', desc: 'Matched Docker measurements comparing T1 Lite vs T2 Hardened hardware utilization under cohabitation.' },
-    { title: 'Trace Replay Evaluation', route: '/replay', status: 'exploratory', desc: 'Reconstruction of command sequences from aggregate telemetry logs.' },
-    { title: 'Third-Party Detector Evaluation (EVAL H4)', route: '/detector', status: 'inconclusive', desc: 'Preliminary assessment of third-party detection heuristics.' },
-    { title: 'Structured Audit Logging', route: '/evidence', status: 'done', desc: 'Cryptographically masked session logging schema in SQLite audit store.' },
-    { title: 'Human Study Status', route: '/evidence', status: 'not run', desc: 'Interactive adversary evaluation deferred past current experimental boundary.' }
-  ];
-
-  EXTENDED_SECTIONS.forEach(s => {
+  const routes = {COST_PER_TIER: '/cost', REPLAY_RESULT: '/replay', DETECTOR_RESULT: '/detector', marker_consistency: '/evidence'};
+  evidenceItems.filter(s => Object.hasOwn(routes, s.id)).forEach(s => {
     const det = el('details');
     det.style.marginTop = '8px';
     const sum = el('summary');
@@ -1177,9 +1159,9 @@ async function initMl() {
     const body = el('div', '', 'card');
     body.style.background = 'var(--surface-inset)';
     body.style.margin = '8px 0 0 16px';
-    body.appendChild(el('p', s.desc, 'muted'));
+    body.appendChild(el('p', s.source_file, 'muted'));
     const link = document.createElement('a');
-    link.href = s.route;
+    link.href = routes[s.id];
     link.textContent = 'View full findings in ' + s.title + ' →';
     body.appendChild(link);
     det.appendChild(body);
@@ -1189,10 +1171,7 @@ async function initMl() {
 
   container.appendChild(secCard);
 
-  const takeaway = el('div', '', 'takeaway-banner');
-  takeaway.appendChild(el('strong', 'Core Scientific Thesis: '));
-  takeaway.appendChild(el('span', 'Rigorous empirical evaluation against null controls showed no validated ML gain over simple baselines.'));
-  container.appendChild(takeaway);
+
 
   content.replaceChildren(container);
 }
@@ -2330,43 +2309,31 @@ async function initDeception() {
       id: 'sensor',
       label: 'Cowrie SSH Sensor',
       sub: 'Ingress & Protocol Listener',
-      desc: 'In Internet-facing SSH honeypots, the overwhelming majority of sessions are one-shot automated scans and credential brute-force probes.',
       x: 30, y: 30, w: 160, h: 120, color: 'var(--surface-elevated)', border: 'var(--border-subtle)'
     },
     {
       id: 'adapter',
       label: 'AdaptiveSSHSession Adapter',
       sub: 'Twisted Conch Router (Plan A)',
-      desc: 'Twisted Conch Router (AdaptiveSSHSession Adapter) Plan A: in-process hook.',
       x: 230, y: 30, w: 170, h: 120, color: 'var(--surface-elevated)', border: 'var(--border-subtle)'
     },
     {
       id: 'gatekeeper',
       label: 'Gatekeeper Decision Engine',
       sub: 'Stages S1..S5 Policy Evaluator',
-      desc: 'A cheap gatekeeper can decide, from the first few events of a session, which sessions deserve a higher-fidelity (higher-cost) honeypot persona.',
       x: 440, y: 30, w: 180, h: 120, color: 'var(--t1-surface)', border: 'var(--sea-glass)'
     },
     {
       id: 't1',
       label: 'T1 Lite Persona',
       sub: 'Emulated Shell & Mock FS',
-      desc: 'Both personas run inside one sensor process. A T2-final session can spend early time in T1.',
       x: 660, y: 20, w: 140, h: 42, color: 'var(--t1-surface)', border: 'var(--t1-border)'
     },
     {
       id: 't2',
       label: 'T2 Hardened Persona',
       sub: 'Command Emulation & FS',
-      desc: 'Both personas run inside one sensor process. A T2-final session can spend early time in T1.',
       x: 660, y: 70, w: 140, h: 42, color: 'var(--t2-surface)', border: 'var(--t2-border)'
-    },
-    {
-      id: 't3',
-      label: 'T3 Real VM (Deferred)',
-      sub: 'Full Guest Virtualization',
-      desc: 'T3 is future work: full OS virtualization deferred at Gate 0.',
-      x: 660, y: 120, w: 140, h: 42, color: 'var(--t3-surface)', border: 'var(--t3-border)'
     }
   ];
 
@@ -2410,7 +2377,7 @@ async function initDeception() {
 
     const showPop = () => {
       popoverTitle.textContent = 'Component: ' + c.label;
-      popoverDesc.textContent = c.desc;
+      popoverDesc.textContent = c.sub;
     };
     g.addEventListener('click', showPop);
     g.addEventListener('focus', showPop);
@@ -2433,7 +2400,6 @@ async function initDeception() {
   drawConn(400, 90, 440, 90);
   drawConn(620, 90, 660, 41);
   drawConn(620, 90, 660, 91);
-  drawConn(620, 90, 660, 141);
 
   archSvgWrap.appendChild(svg);
   archCard.append(archPopover, archSvgWrap);
