@@ -1403,7 +1403,7 @@ async function initSession() {
   const sData = sessRes.body;
   setBanner(sData ? sData.metadata : null);
   const sessions = (sData && Array.isArray(sData.sessions)) ? sData.sessions : [];
-  setStatus(Loaded  recorded sessions);
+  setStatus(`Loaded ${sessions.length} recorded sessions`);
 
   const container = el('div');
   const grid = el('div', '', 'grid-forensics');
@@ -1621,8 +1621,8 @@ async function initSession() {
     const stageName = Stage ;
 
     const headRow = el('div', '', 'tools');
-    headRow.appendChild(el('h3', ${stageName} Decision Context));
-    headRow.appendChild(el('span', tier, adge ));
+    headRow.appendChild(el('h3', `${stageName} Decision Context`));
+    headRow.appendChild(el('span', tier, `badge ${tier}`));
     if (isTransition) {
       headRow.appendChild(el('span', 'Escalation Event (T1 → T2)', 'badge warn'));
     }
@@ -1666,7 +1666,7 @@ async function initSession() {
     addRow('Policy Source', dec.score_source || 'UNKNOWN');
 
     const latVal = (dec.latency_ms !== undefined && dec.latency_ms !== null)
-      ? ${Number(dec.latency_ms).toFixed(2)} ms
+      ? `${Number(dec.latency_ms).toFixed(2)} ms`
       : 'NO DATA';
     addRow('Compute Latency', latVal);
     addRow('Provenance', dec.provenance || 'LAB');
@@ -1685,13 +1685,13 @@ async function initSession() {
   async function loadTimeline(sessionId) {
     activeSessionId = sessionId;
     renderSessionList();
-    timelineMeta.replaceChildren(el('p', Loading decision log for ..., 'muted mono'));
+    timelineMeta.replaceChildren(el('p', `Loading decision log for ${sessionId}...`, 'muted mono'));
     timelineBody.replaceChildren();
     inspectorBody.replaceChildren(el('p', 'Loading decision context...', 'muted mono'));
     scrubberBox.style.display = 'none';
 
     try {
-      const res = await fetchJson(/api/session/);
+      const res = await fetchJson(`/api/session/${encodeURIComponent(sessionId)}`);
       timelineMeta.replaceChildren();
 
       const sessMeta = sessions.find(x => x.session_id === sessionId) || {};
@@ -1707,8 +1707,8 @@ async function initSession() {
 
       const vLine = el('div', '', 'tools');
       const vLink = document.createElement('a');
-      vLink.href = /visitors?id=;
-      vLink.textContent = Visitor: ;
+      vLink.href = `/visitors?id=${encodeURIComponent(visitorId)}`;
+      vLink.textContent = `Visitor: ${visitorId}`;
       vLink.className = 'mono';
       vLine.appendChild(vLink);
       if (returningVisitor) vLine.appendChild(el('span', 'Returning Visitor', 'badge done'));
@@ -1750,7 +1750,7 @@ async function initSession() {
         }
 
         const node = el('div', '', 'scrubber-stage-node');
-        node.setAttribute('aria-label', Stage : );
+        node.setAttribute('aria-label', `Stage ${d.stage}: ${tier}`);
         const dot = el('div', d.stage, 'scrubber-node-dot' + (tier === 'T2' ? ' escalated' : (idx === 0 ? ' active' : '')));
         const sub = el('span', tier, 'muted mono');
         sub.style.fontSize = '10px';
@@ -1762,7 +1762,7 @@ async function initSession() {
       if (escalationEvent) {
         escalationCallout.style.display = 'inline-flex';
         escalationCallout.replaceChildren();
-        escalationCallout.appendChild(el('span', ⚡ Escalation Moment at Stage :  →  ()));
+        escalationCallout.appendChild(el('span', `Escalation at ${escalationEvent.stage}: ${escalationEvent.from} to ${escalationEvent.to} (${escalationEvent.rule || 'UNKNOWN'})`));
         if (sessMeta.policy_profile === 'LAB_DEMO' || (decisions[0] && decisions[0].policy_profile === 'LAB_DEMO')) {
           const badgeDemo = el('span', 'LAB_DEMO_NOT_ML', 'badge warn');
           badgeDemo.style.marginLeft = '6px';
@@ -1781,24 +1781,24 @@ async function initSession() {
 
         const sRow = el('div', '', 'tools');
         sRow.appendChild(el('strong', Stage ));
-        sRow.appendChild(el('span', tier, adge ));
+        sRow.appendChild(el('span', tier, `badge ${tier}`));
         if (isTransition) {
-          sRow.appendChild(el('span', Escalation Event ( → ), 'badge warn'));
+          sRow.appendChild(el('span', `Escalation Event (${prevTier} to ${tier})`, 'badge warn'));
         }
         step.appendChild(sRow);
 
         const details = el('div', '', 'mono muted');
         details.style.marginTop = '6px';
-        const scoreText = (d.score !== undefined && d.score !== null) ? Score:  : 'Score: NO DATA';
-        const sourceText = d.score_source ? Source:  : 'Source: UNKNOWN';
+        const scoreText = (d.score !== undefined && d.score !== null) ? `Score: ${d.score}` : 'Score: NO DATA';
+        const sourceText = d.score_source ? `Source: ${d.score_source}` : 'Source: UNKNOWN';
         const latText = (d.latency_ms !== undefined && d.latency_ms !== null)
-          ? Engine compute latency, not end-to-end:  ms
+          ? `Engine compute latency, not end-to-end: ${Number(d.latency_ms).toFixed(2)} ms`
           : 'Engine compute latency, not end-to-end: NO DATA';
 
-        details.appendChild(el('div', ${scoreText} · ));
-        details.appendChild(el('div', Provenance:  · Policy: ));
+        details.appendChild(el('div', `${scoreText} · ${sourceText}`));
+        details.appendChild(el('div', `Provenance: ${d.provenance || 'UNKNOWN'} · Policy: ${d.policy_profile || 'UNKNOWN'}`));
         details.appendChild(el('div', latText));
-        if (d.timestamp) details.appendChild(el('div', Timestamp: , 'mono'));
+        if (d.timestamp) details.appendChild(el('div', `Timestamp: ${d.timestamp}`, 'mono'));
         step.appendChild(details);
 
         step.addEventListener('click', () => setScrubberIndex(idx));
@@ -1818,7 +1818,7 @@ async function initSession() {
     listWrap.replaceChildren();
     const q = queryText.trim().toLowerCase();
     const filtered = sessions.filter((s) => {
-      const matchText = ${s.session_id} .toLowerCase().includes(q);
+      const matchText = `${s.session_id} ${s.visitor_id}`.toLowerCase().includes(q);
       const matchTier = tierFilter === 'all' || (tierFilter === 'yes' ? s.reached_t2 : !s.reached_t2);
       const sProv = (s.decisions && s.decisions[0] && s.decisions[0].provenance) || 'LAB';
       const matchProv = provFilter === 'all' || sProv === provFilter;
@@ -1839,7 +1839,7 @@ async function initSession() {
       idLine.style.fontWeight = '600';
       btn.appendChild(idLine);
 
-      const subLine = el('div', Visitor: , 'muted mono');
+      const subLine = el('div', `Visitor: ${s.visitor_id}`, 'muted mono');
       btn.appendChild(subLine);
 
       const stageLine = el('div', '', 'tools');
@@ -1848,7 +1848,7 @@ async function initSession() {
         const stageOrder = { 'S1': 1, 'S2': 2, 'S3': 3, 'S4': 4, 'S5': 5 };
         const observedStages = Object.entries(s.stages).sort((a, b) => (stageOrder[a[0]] || 99) - (stageOrder[b[0]] || 99));
         for (const [st, tier] of observedStages) {
-          stageLine.appendChild(el('span', ${st}:, adge ));
+          stageLine.appendChild(el('span', `${st}:${tier}`, `badge ${tier}`));
         }
       } else {
         stageLine.appendChild(el('span', 'No stages observed', 'muted mono'));
