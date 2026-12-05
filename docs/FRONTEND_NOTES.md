@@ -83,3 +83,14 @@ Verification on Windows: baseline 343 passed, 5 skipped. Final suite 355 passed,
 
 Mission Control moved from / to /mission. Dashboard is the new first primary label, followed by the former five primary destinations. The Dashboard aliases /index.html and /research select the same navigation item. The footer now contains Evidence Vault, Resource Observatory, Replay, Detector and Lab Console.
 Verification: 386 passed, 5 skipped. Loopback smoke checked 55 URLs. Headless Edge loaded all 13 HTML routes at 360 and 1280 pixels with an empty DB and zero JS errors. Playwright NOT RUN (package unavailable in Python and Node); checks: python -c "import playwright" and node -e "require('playwright')".
+
+### Populated demonstration
+
+Follow the Python block and loopback launch command in docs/DEMO_RUNBOOK.md, under Populated dashboard on loopback. Keep the printed database path for repeat runs.
+- Dashboard shows synthetic decision rows alongside separately labelled recorded statistics and simulated arms.
+- Mission Control shows session KPIs, stage trajectories, the returning visitor and the recorded escalation.
+- Session Forensics shows the selected session timeline. Follow Investigate from the transition feed to see the PTY decision.
+- Visitor Atlas groups the repeated masked visitor across sessions.
+- Deception Engine shows the architecture and saved demonstration proofs.
+- Model & Research shows the recorded experiment verdict and controls.
+Headless Edge checked both requested widths. Screenshots were saved beside the scratch database. All HTML routes returned 200 on port 8105, and the traversal request returned 404. The overlap check measured visible HTML text rectangles; it excluded hidden details and SVG text. The browser check also exercised particle and visitor-node bounds.
