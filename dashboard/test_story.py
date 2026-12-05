@@ -190,3 +190,11 @@ def test_static_research_claims_and_tier_colors(name):
     assert not re.search(r"(?i)(?:--t3-|\.T3\s*\{[^}]*color)", html)
     content = re.sub(r"<style\b[^>]*>.*?</style>", "", html, flags=re.S | re.I)
     assert not re.search(r"(?<![\d.])(?:0\.10|10%)(?![\d.])", content)
+
+def test_populated_transition_uses_recorded_stage_and_decision_label():
+    live = (TEMPLATES_DIR / "live.html").read_text(encoding="utf-8")
+    shell = (TEMPLATES_DIR / "page_shell.html").read_text(encoding="utf-8")
+    assert "stages.indexOf(transition.stage)" in live and "p.x >= p.switchX" in live
+    assert "demoLabel: d.demo_label" in shell and "if (escalationEvent.demoLabel)" in shell
+    assert "tr.profile === 'LAB_DEMO'" in live
+    assert "Harness exit codes" in shell

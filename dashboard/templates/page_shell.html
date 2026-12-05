@@ -610,6 +610,7 @@ function renderJsonTree(value, keyLabel = null) {
     row.appendChild(el('span', value === null ? 'null' : String(value)));
     return row;
   }
+  if (keyLabel?.endsWith('_returncodes')) keyLabel = 'Harness exit codes';
   const details = document.createElement('details');
   details.open = keyLabel === null;
   const isArr = Array.isArray(value);
@@ -1726,7 +1727,7 @@ async function initSession() {
         const tier = d.tier_decided || d.tier || 'T1';
         const prevTier = idx > 0 ? (decisions[idx-1].tier_decided || decisions[idx-1].tier || 'T1') : null;
         if (prevTier !== null && prevTier !== tier && (tier === 'T2' || tier === 'T3')) {
-          escalationEvent = { stage: d.stage, from: prevTier, to: tier, rule: d.score_source, idx: idx };
+          escalationEvent = { stage: d.stage, from: prevTier, to: tier, rule: d.score_source, demoLabel: d.demo_label, idx: idx };
         }
 
         const node = el('div', '', 'scrubber-stage-node');
@@ -1743,8 +1744,8 @@ async function initSession() {
         escalationCallout.style.display = 'inline-flex';
         escalationCallout.replaceChildren();
         escalationCallout.appendChild(el('span', `Escalation at ${escalationEvent.stage}: ${escalationEvent.from} to ${escalationEvent.to} (${escalationEvent.rule || 'UNKNOWN'})`));
-        if (sessMeta.policy_profile === 'LAB_DEMO' || (decisions[0] && decisions[0].policy_profile === 'LAB_DEMO')) {
-          const badgeDemo = el('span', 'LAB_DEMO_NOT_ML', 'badge warn');
+        if (escalationEvent.demoLabel) {
+          const badgeDemo = el('span', escalationEvent.demoLabel, 'badge warn');
           badgeDemo.style.marginLeft = '6px';
           escalationCallout.appendChild(badgeDemo);
         }
@@ -1763,6 +1764,7 @@ async function initSession() {
         sRow.appendChild(el('strong', `Stage ${d.stage}`));
         sRow.appendChild(el('span', tier, `badge ${tier}`));
         if (isTransition) {
+          if (d.demo_label) sRow.appendChild(el('span', d.demo_label, 'badge warn'));
           sRow.appendChild(el('span', `Escalation Event (${prevTier} → ${tier})`, 'badge warn'));
         }
         step.appendChild(sRow);

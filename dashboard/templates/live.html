@@ -995,13 +995,16 @@ function initGalaxyParticles(sessions) {
     const maxStage = stageKeys.length ? stageKeys[stageKeys.length - 1] : 'S1';
     const targetStageIndex = Math.max(0, stages.indexOf(maxStage));
 
+    const transition = (s.transitions || []).find(t => t.to === 'T2');
+    const switchStage = transition ? stages.indexOf(transition.stage) : -1;
     galaxyParticles.push({
       sessionId: s.session_id,
       visitorId: s.visitor_id,
       reachedT2: reachedT2,
       tier: reachedT2 ? 'T2' : 'T1',
       x: 40,
-      y: 50 + (idx % 8) * 14,
+      y: 40 + (idx % 8) * 6,
+      switchX: switchStage < 0 ? null : 80 + switchStage * 160,
       targetX: 80 + targetStageIndex * 160 + (idx % 5) * 12,
       speed: 1.2 + (idx % 3) * 0.4,
       jumped: false,
@@ -1079,8 +1082,8 @@ function runGalaxyLoop() {
         p.x += p.speed;
       }
       // Vertical transition when escalating
-      if (p.reachedT2 && p.x > 180 && !p.jumped) {
-        p.y = Math.min(155, p.y + 40);
+      if (p.switchX !== null && p.x >= p.switchX && !p.jumped) {
+        p.y += 75;
         p.jumped = true;
       }
 
@@ -1279,7 +1282,8 @@ function renderTransitions(sessions) {
           visitorId: s.visitor_id,
           stage: t.stage,
           from: t.from,
-          to: t.to
+          to: t.to,
+          profile: s.decisions.find(d => d.stage === t.stage && d.tier === t.to)?.policy_profile
         });
       }
     }
@@ -1305,10 +1309,11 @@ function renderTransitions(sessions) {
     item.appendChild(left);
 
     const right = document.createElement('div');
-    right.style.whiteSpace = 'nowrap';
+    right.style.overflowWrap = 'anywhere';
     right.appendChild(text('span', `Stage ${tr.stage}: `, 'muted'));
     const tBadge = text('span', `${tr.from} → ${tr.to}`, 'traj-step T2 escalated');
     right.appendChild(tBadge);
+    if (tr.profile === 'LAB_DEMO') right.appendChild(text('span', 'LAB_DEMO_NOT_ML', 'badge warn'));
 
     const foreLink = document.createElement('a');
     foreLink.href = `/session?id=${encodeURIComponent(tr.sessionId)}`;
