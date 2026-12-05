@@ -18,3 +18,34 @@ Use a WSL-native checkout with the project's Cowrie environment active. All visi
 | Expected transition absent | Show the stored decisions and report the discrepancy. |
 
 **Claim limits.** This demonstration shows declared lab rules and simulated visitors. ML validation, monetary savings, superiority over other tools and a 200 ms deadline guarantee are unsupported. The dashboard reports engine compute time.
+
+## Populated dashboard on loopback
+
+From the repository root, run this Python block in the project interpreter. It creates a fresh scratch database and prints its path.
+
+```python
+from pathlib import Path
+from tempfile import mkdtemp
+from gatekeeper.decision_api import DecisionEngine
+
+db = Path(mkdtemp(prefix="dashboard-demo-")) / "decisions.db"
+engine = DecisionEngine(db_path=db, lab_mode=True)
+for name, address, pty in [
+    ("batch", "127.0.0.2", False),
+    ("terminal", "127.0.0.3", True),
+    ("return", "127.0.0.3", False),
+]:
+    for stage in ("S1", "S2", "S3"):
+        engine.decide(name, stage=stage, source_ip=address,
+                      features={"has_pty": int(pty and stage == "S3")},
+                      provenance="SYNTHETIC")
+print(db)
+```
+
+Use the printed path for DB_PATH:
+
+```sh
+python -m dashboard.app --db "DB_PATH" --mode LAB --host 127.0.0.1 --port 8105
+```
+
+Open http://127.0.0.1:8105/ and select Mission Control. The decision engine assigns tiers using its LAB_DEMO policy. All inputs carry SYNTHETIC provenance.
