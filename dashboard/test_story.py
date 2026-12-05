@@ -180,3 +180,13 @@ def test_all_new_css_classes_referenced():
     for c in new_shell_classes:
         assert c in shell_content, f"New CSS class '{c}' not referenced in page_shell.html"
 
+
+@pytest.mark.parametrize("name", TARGET_TEMPLATES)
+def test_static_research_claims_and_tier_colors(name):
+    html = (TEMPLATES_DIR / name).read_text(encoding="utf-8")
+    for term in ("validated", "saves", "cost saving", "reduces load", "blocks attacks",
+                 "real attackers", "safety pass", "rupee", "attacker"):
+        assert term not in html.lower()
+    assert not re.search(r"(?i)(?:--t3-|\.T3\s*\{[^}]*color)", html)
+    content = re.sub(r"<style\b[^>]*>.*?</style>", "", html, flags=re.S | re.I)
+    assert not re.search(r"(?<![\d.])(?:0\.10|10%)(?![\d.])", content)
