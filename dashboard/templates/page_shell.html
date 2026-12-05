@@ -1597,7 +1597,7 @@ async function initSession() {
     }
 
     const tier = dec.tier_decided || dec.tier || 'T1';
-    const stageName = Stage ;
+    const stageName = `Stage ${dec.stage}`;
 
     const headRow = el('div', '', 'tools');
     headRow.appendChild(el('h3', `${stageName} Decision Context`));
@@ -1759,10 +1759,10 @@ async function initSession() {
         const step = el('div', '', 'timeline-step' + (isTransition ? ' tier-transition' : ''));
 
         const sRow = el('div', '', 'tools');
-        sRow.appendChild(el('strong', Stage ));
+        sRow.appendChild(el('strong', `Stage ${d.stage}`));
         sRow.appendChild(el('span', tier, `badge ${tier}`));
         if (isTransition) {
-          sRow.appendChild(el('span', `Escalation Event (${prevTier} to ${tier})`, 'badge warn'));
+          sRow.appendChild(el('span', `Escalation Event (${prevTier} → ${tier})`, 'badge warn'));
         }
         step.appendChild(sRow);
 
@@ -1818,7 +1818,7 @@ async function initSession() {
       idLine.style.fontWeight = '600';
       btn.appendChild(idLine);
 
-      const subLine = el('div', `Visitor: ${s.visitor_id}`, 'muted mono');
+      const subLine = el('div', `Visitor: ${s.visitor_id}${s.returning_visitor ? ' (Returning)' : ''}`, 'muted mono');
       btn.appendChild(subLine);
 
       const stageLine = el('div', '', 'tools');
