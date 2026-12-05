@@ -10,7 +10,7 @@
 
 | Page / Route | One-Line Purpose ("What question this page answers") | One-Line Takeaway |
 |---|---|---|
-| **Mission Control** (`/`) | What is happening, and is the demo ready? | A cheap gatekeeper decides from initial events which sessions receive higher-fidelity deception. |
+| **Mission Control** (`/mission`) | What is happening, and is the demo ready? | A cheap gatekeeper decides from initial events which sessions receive higher-fidelity deception. |
 | **Session Forensics** (`/session`) | What exactly happened in one session? | Individual session progression reveals the exact moment and mechanism of tier escalation. |
 | **Visitor Atlas** (`/visitors`) | What happens when someone returns? | Visitor memory tracks past interactions across sessions while Docker bridge limitations merge lab identities. |
 | **Deception Engine** (`/deception`) | How does the technology work? | In-process session adaptation switches personas dynamically between T1 Lite and T2 Hardened. |
@@ -67,7 +67,7 @@ Start the dashboard locally on loopback IPv4:
 python -m dashboard.app --db gatekeeper/gatekeeper.db --mode LAB --port 8080
 ```
 Open your browser to:
-- Mission Control: `http://127.0.0.1:8080/`
+- Mission Control: `http://127.0.0.1:8080/mission`
 - Session Forensics: `http://127.0.0.1:8080/session`
 - Visitor Atlas: `http://127.0.0.1:8080/visitors`
 - Deception Engine: `http://127.0.0.1:8080/deception`

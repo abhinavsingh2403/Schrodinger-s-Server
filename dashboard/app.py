@@ -409,14 +409,14 @@ class DashboardServer:
 
     def render_live_html(self) -> str:
         """Render the session-first demo view, without research cost panels."""
-        return navigation((Path(__file__).resolve().parent / 'templates/live.html').read_text(encoding='utf-8'), '/')
+        return navigation((Path(__file__).resolve().parent / 'templates/live.html').read_text(encoding='utf-8'), '/mission')
 
     def render_index_html(self) -> str:
         """Renders responsive single page application with embedded charts."""
         template_path = Path(__file__).resolve().parent / "templates" / "index.html"
         if template_path.exists():
             try:
-                return navigation(template_path.read_text(encoding="utf-8"), "/research")
+                return navigation(template_path.read_text(encoding="utf-8"), "/")
             except Exception as e:
                 logger.warning("Could not read template %s: %s", template_path, e)
 
@@ -461,13 +461,13 @@ PAGE_TITLES = {
 }
 
 
-PRIMARY = ("/", "/session", "/visitors", "/deception", "/ml")
-SECONDARY = ("/evidence", "/cost", "/replay", "/detector", "/lab", "/research")
+PRIMARY = ("/", "/mission", "/session", "/visitors", "/deception", "/ml")
+SECONDARY = ("/evidence", "/cost", "/replay", "/detector", "/lab")
 
 
 def navigation(html, current):
     """Use the same page titles and accessible links across the three templates."""
-    titles = {**PAGE_TITLES, "/": "Mission Control", "/research": "Research Archive"}
+    titles = {**PAGE_TITLES, "/": "Dashboard", "/mission": "Mission Control"}
 
     def links(routes):
         result = []
@@ -623,7 +623,7 @@ def make_dashboard_handler(server_instance: DashboardServer):
                 self.wfile.write(json.dumps(data).encode("utf-8"))
                 return
 
-            if path == "/" or path == "/index.html":
+            if path == "/mission":
                 html = server_instance.render_live_html()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -638,7 +638,7 @@ def make_dashboard_handler(server_instance: DashboardServer):
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.end_headers()
                 self.wfile.write(html.encode("utf8"))
-            elif path == "/research":
+            elif path in ("/", "/index.html", "/research"):
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.end_headers()

@@ -28,14 +28,14 @@ def render_server_route(server: DashboardServer, path: str) -> tuple[int, str]:
 def test_cowrie_is_never_reported_as_online():
     """Requirement 1 & 2: Cowrie status must be NOT CHECKED, never statically ONLINE or ACTIVE."""
     server = DashboardServer()
-    for route in ["/", "/lab"]:
+    for route in ["/mission", "/lab"]:
         code, html = render_server_route(server, route)
         assert code == 200
         # Must not claim Cowrie is online/active
         assert "Cowrie Sensor</span></td><td>SSH deception listener & telemetry extractor</td><td>Port 2222 (Loopback strictly)</td><td><span class=\"badge done\">ONLINE / ACTIVE" not in html
         assert "Port 2222 (Cowrie Listener)" not in html
         # Must clearly designate as NOT CHECKED or Configured
-        if route == "/":
+        if route == "/mission":
             assert "Port 2222 (Configured · NOT CHECKED)" in html
         elif route == "/lab":
             assert "NOT CHECKED (SSH protocol requires probe)" in html
@@ -95,7 +95,7 @@ def test_empty_database_behavior():
         assert data["kpis"]["reached_t2"] == 0
 
         # 2. Mission Control renders clean empty state without crashing
-        code, html = render_server_route(server, "/")
+        code, html = render_server_route(server, "/mission")
         assert code == 200
         assert "Mission Control" in html
         assert "Port 2222 (Configured · NOT CHECKED)" in html

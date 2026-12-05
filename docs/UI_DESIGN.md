@@ -90,9 +90,9 @@
 
 ## 4. Workspaces & Navigation Structure
 
-Primary navigation: Mission Control, Session Forensics, Visitor Atlas, Deception Engine, Model & Research.
+Primary navigation: Dashboard, Mission Control, Session Forensics, Visitor Atlas, Deception Engine, Model & Research.
 
-Evidence & Proof footer: Evidence Vault, Resource Observatory, Replay, Detector, Lab Console, Research Archive.
+Evidence & Proof footer: Evidence Vault, Resource Observatory, Replay, Detector, Lab Console.
 
 ---
 

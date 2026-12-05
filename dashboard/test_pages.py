@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from dashboard.app import DashboardServer, PAGE_TITLES, make_dashboard_handler
 
-ROUTES = ["/", *PAGE_TITLES.keys()]
+ROUTES = ["/", "/mission", *PAGE_TITLES.keys()]
 
 FORBIDDEN_PHRASES = [
     "ML works",
@@ -133,13 +133,13 @@ def test_interactive_elements_have_accessible_labels():
 
 
 PRIMARY_LABELS = {
-    "/": "Mission Control", "/session": "Session Forensics", "/visitors": "Visitor Atlas",
+    "/": "Dashboard", "/mission": "Mission Control", "/session": "Session Forensics", "/visitors": "Visitor Atlas",
     "/deception": "Deception Engine", "/ml": "Model & Research",
 }
-FOOTER_ROUTES = ["/evidence", "/cost", "/replay", "/detector", "/lab", "/research"]
+FOOTER_ROUTES = ["/evidence", "/cost", "/replay", "/detector", "/lab"]
 
 
-@pytest.mark.parametrize("route", [*PRIMARY_LABELS, *FOOTER_ROUTES, "/index.html"])
+@pytest.mark.parametrize("route", [*PRIMARY_LABELS, *FOOTER_ROUTES, "/research", "/index.html"])
 def test_preserved_routes_and_navigation(route):
     from html import unescape
     import re
@@ -151,7 +151,7 @@ def test_preserved_routes_and_navigation(route):
     assert links == list(PRIMARY_LABELS.items())
     footer = re.search(r'<footer[^>]*>.*?<nav aria-label="Evidence &amp; Proof">(.*?)</nav>', html, re.S)[1]
     assert re.findall(r'href="([^"]+)"', footer) == FOOTER_ROUTES
-    current = "/" if route == "/index.html" else route
+    current = "/" if route in ("/research", "/index.html") else route
     assert re.findall(r'href="([^"]+)" class="active" aria-current="page"', nav + footer) == [current]
     title = re.search(r'<title>(.*?)</title>', html)[1]
     assert PRIMARY_LABELS.get(current, PAGE_TITLES.get(current, "Research Archive")) in unescape(title)

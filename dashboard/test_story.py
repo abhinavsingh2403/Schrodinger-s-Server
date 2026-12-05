@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES_DIR = ROOT / "dashboard" / "templates"
 TARGET_TEMPLATES = ["live.html", "page_shell.html", "index.html"]
 
-PRIMARY_ROUTES = ["/", "/session", "/visitors", "/deception", "/ml"]
+PRIMARY_ROUTES = ["/", "/mission", "/session", "/visitors", "/deception", "/ml"]
 FOOTER_ROUTES = ["/evidence", "/cost", "/replay", "/detector", "/lab", "/research"]
 
 FORBIDDEN_PHRASES = [
@@ -49,19 +49,19 @@ def render_route(path: str) -> tuple[int, str]:
 
 
 @pytest.mark.parametrize("route", PRIMARY_ROUTES)
-def test_primary_routes_render_200_with_five_nav_items(route: str):
+def test_primary_routes_render_200_with_six_nav_items(route: str):
     code, html = render_route(route)
     assert code == 200
     assert 'id="banner"' in html
     assert "<nav" in html
     assert "<footer" in html
 
-    # Exactly 5 items in primary navigation
+    # Exactly 6 items in primary navigation
     nav_match = re.search(r'<nav class="topnav"[^>]*>(.*?)</nav>', html, re.S)
     assert nav_match is not None, f"Top navigation missing in {route}"
     nav_html = nav_match.group(1)
     links = re.findall(r'<a href="([^"]+)"', nav_html)
-    assert len(links) == 5, f"Expected exactly 5 primary nav links, found {len(links)}: {links}"
+    assert len(links) == 6, f"Expected exactly 6 primary nav links, found {len(links)}: {links}"
     assert links == list(PRIMARY)
 
 

@@ -2907,7 +2907,7 @@ async function relatedEvidence(path) {
   else if (path === '/lab') initLab();
 
 // Presentation Mode Implementation
-const PRIMARY_PAGES = ['/', '/session', '/visitors', '/deception', '/ml'];
+const PRIMARY_PAGES = Array.from(document.querySelectorAll('.topnav a'), link => link.pathname);
 
 function initPresentationMode() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -2938,7 +2938,7 @@ function initPresentationMode() {
     }
     if (document.body.classList.contains('presentation-mode')) {
       const curPath = window.location.pathname.replace(/\/index\.html$/, '') || '/';
-      const curIdx = PRIMARY_PAGES.indexOf(curPath);
+      const curIdx = PRIMARY_PAGES.indexOf(curPath === '/research' ? '/' : curPath);
       if (e.key === 'ArrowRight' && curIdx !== -1) {
         const nextIdx = (curIdx + 1) % PRIMARY_PAGES.length;
         window.location.href = PRIMARY_PAGES[nextIdx] + '?present=1';
