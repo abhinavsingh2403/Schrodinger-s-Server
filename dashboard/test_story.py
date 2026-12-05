@@ -185,7 +185,7 @@ def test_all_new_css_classes_referenced():
 def test_static_research_claims_and_tier_colors(name):
     html = (TEMPLATES_DIR / name).read_text(encoding="utf-8")
     for term in ("validated", "saves", "cost saving", "reduces load", "blocks attacks",
-                 "real attackers", "safety pass", "rupee", "attacker"):
+                 "real attackers", "safety pass", "rupee", "attacker", "guarantee"):
         assert term not in html.lower()
     assert not re.search(r"(?i)(?:--t3-|\.T3\s*\{[^}]*color)", html)
     content = re.sub(r"<style\b[^>]*>.*?</style>", "", html, flags=re.S | re.I)
