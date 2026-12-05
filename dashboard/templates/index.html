@@ -607,7 +607,7 @@
             tbody.replaceChildren();
             for (const d of decData.decisions) {
               const tr = document.createElement('tr');
-              tr.dataset.tier = d.tier || 'T1';
+              tr.dataset.tier = d.tier || 'UNKNOWN';
 
               const tdSession = document.createElement('td');
               tdSession.className = 'font-mono';
@@ -625,18 +625,19 @@
 
               const tdScore = document.createElement('td');
               tdScore.className = 'font-mono';
-              tdScore.textContent = typeof d.score === 'number' ? d.score.toFixed(3) : String(d.score);
+              tdScore.textContent = Number.isFinite(d.score) ? d.score.toFixed(3) : 'NO DATA';
 
               const tdTier = document.createElement('td');
               tdTier.className = 'font-mono';
               const tierBadge = document.createElement('span');
               tierBadge.className = 'badge';
-              tierBadge.textContent = d.tier || 'T1';
+              tierBadge.textContent = d.tier || 'UNKNOWN';
               tdTier.appendChild(tierBadge);
+              if (d.policy_profile === 'LAB_DEMO') tdTier.append(' LAB_DEMO_NOT_ML');
 
               const tdLat = document.createElement('td');
               tdLat.className = 'font-mono';
-              tdLat.textContent = (d.latency_ms !== undefined ? d.latency_ms + ' ms' : 'NO DATA');
+              tdLat.textContent = (Number.isFinite(d.latency_ms) ? d.latency_ms + ' ms' : 'NO DATA');
 
               const tdAudit = document.createElement('td');
               tdAudit.style.textAlign = 'center';
@@ -645,7 +646,7 @@
               inspectBtn.textContent = 'INSPECT';
               inspectBtn.className = 'font-mono';
               inspectBtn.addEventListener('click', () => {
-                inspectSession(d.session_id, d.visitor_id, d.stage, d.score, d.tier, d.latency_ms + ' ms');
+                inspectSession(d.session_id, d.visitor_id, d.stage, tdScore.textContent, tierBadge.textContent, tdLat.textContent);
               });
               tdAudit.appendChild(inspectBtn);
 

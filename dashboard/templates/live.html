@@ -1456,14 +1456,12 @@ async function poll() {
     }
 
     const k = data.kpis || {};
-    const totalSess = (k.sessions !== undefined) ? k.sessions : (k.total_sessions !== undefined ? k.total_sessions : (data.sessions ? data.sessions.length : 0));
-    const reachedT2 = (k.reached_t2 !== undefined) ? k.reached_t2 : 0;
-    const fracVal = (k.escalation_fraction !== undefined) ? k.escalation_fraction : k.escalation_rate;
-    const fracText = (fracVal !== undefined && fracVal !== null) ? `${(Number(fracVal) * (Number(fracVal) <= 1 ? 100 : 1)).toFixed(1)}%` : '0.0%';
-    const latVal = (k.median_compute_ms !== undefined && k.median_compute_ms !== null)
-      ? k.median_compute_ms
-      : ((k.mean_latency_ms !== undefined && k.mean_latency_ms !== null) ? k.mean_latency_ms : null);
-    const latText = latVal !== null ? `${Number(latVal).toFixed(2)} ms` : 'NO DATA';
+    const totalSess = k.sessions ?? data.sessions?.length ?? 'NO DATA';
+    const reachedT2 = k.reached_t2 ?? 'NO DATA';
+    const fracText = Number.isFinite(k.escalation_fraction)
+      ? `${(k.escalation_fraction * 100).toFixed(1)}%` : 'NO DATA';
+    const latText = Number.isFinite(k.median_compute_ms)
+      ? `${k.median_compute_ms.toFixed(2)} ms` : 'NO DATA';
 
     el('sessions').textContent = totalSess;
     el('escalated').textContent = reachedT2;

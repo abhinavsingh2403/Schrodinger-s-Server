@@ -32,3 +32,9 @@ Locations refer to the reviewed base commit 3a1fa9d under dashboard/templates.
 
 
 Removed static ledger and secondary descriptions, model takeaway, architecture descriptions and T3 node. Chart budget and verdict use the experiment report. The random reference uses the matching recorded random recall. Missing records omit chart marks.
+
+### Populated dashboard audit
+
+The runbook database contained nine SYNTHETIC decisions, two T1-final sessions, one PTY-triggered T2-final session and one returning visitor. The decision log supplies the profile and the session-detail response supplies the demo label. The dashboard decision rows, transition feed and forensics escalation now show the lab qualification.
+Headless Edge checked six primary pages at 360 and 1280 px. The visible wording scan found the report-provided verdict on Model & Research. The Dashboard T3 entry belongs to the simulated-oracle arms panel. The proof tree now displays the harness exit codes with a reader-facing field name.
+Compared all four Mission Control KPI values with /api/sessions. Missing fractions and medians now display NO DATA. Chart geometry, stage identifiers, display caps and tour numbering are interface constants. Numeric reconciliation covered the Mission Control strip; the scan does not certify every numeric string in every research panel.

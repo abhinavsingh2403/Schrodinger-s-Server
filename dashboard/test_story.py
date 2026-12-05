@@ -198,3 +198,15 @@ def test_populated_transition_uses_recorded_stage_and_decision_label():
     assert "demoLabel: d.demo_label" in shell and "if (escalationEvent.demoLabel)" in shell
     assert "tr.profile === 'LAB_DEMO'" in live
     assert "Harness exit codes" in shell
+
+def test_dashboard_labels_profile_per_decision_and_handles_missing_values():
+    html = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
+    assert "if (d.policy_profile === 'LAB_DEMO') tdTier.append(' LAB_DEMO_NOT_ML')" in html
+    assert "Number.isFinite(d.latency_ms)" in html and "Number.isFinite(d.score)" in html
+    assert "d.tier || 'T1'" not in html
+
+def test_missing_median_and_fraction_are_unavailable():
+    live = (TEMPLATES_DIR / "live.html").read_text(encoding="utf-8")
+    assert "Number.isFinite(k.median_compute_ms)" in live
+    assert "Number.isFinite(k.escalation_fraction)" in live
+    assert "k.mean_latency_ms" not in live and ": '0.0%'" not in live
