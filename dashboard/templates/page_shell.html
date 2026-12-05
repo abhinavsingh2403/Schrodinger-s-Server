@@ -933,6 +933,7 @@ async function initMl() {
 
     const sHead = el('div', '', 'tools');
     sHead.appendChild(el('strong', 'Stage ' + st + ' Evaluation', 'mono'));
+    if (sObj?.verdict) sHead.appendChild(el('span', sObj.verdict, statusClass(sObj.verdict)));
     sCard.appendChild(sHead);
 
     if (!sObj || !sObj.metrics) {
@@ -2292,7 +2293,7 @@ async function initDeception() {
   archPopover.style.borderLeft = '3px solid var(--sea-glass)';
   const popoverTitle = el('strong', 'Component: Cowrie Ingress Sensor', 'mono');
   popoverTitle.style.color = 'var(--sea-glass)';
-  const popoverDesc = el('p', 'In Internet-facing SSH honeypots, the overwhelming majority of sessions are one-shot automated scans and credential brute-force probes.', 'muted');
+  const popoverDesc = el('p', 'Ingress & Protocol Listener', 'muted');
   popoverDesc.style.margin = '4px 0 0 0';
   archPopover.append(popoverTitle, popoverDesc);
 
