@@ -72,3 +72,4 @@ Open your browser to:
 - Visitor Atlas: `http://127.0.0.1:8080/visitors`
 - Deception Engine: `http://127.0.0.1:8080/deception`
 - Model & Research: `http://127.0.0.1:8080/ml`
+Decisions / Hour shows “Not enough time spread to draw a trend” when fewer than two distinct clock hours are observed. Trends cover up to the latest twenty hourly buckets.

@@ -1181,29 +1181,24 @@ function renderActivitySparkline(sessions) {
     }
   }
 
-  if (timestamps.length < 2) {
+  const bucketMs = TIME_BUCKET_MINUTES * 60 * 1000;
+  const hours = timestamps.map(ts => Math.floor(ts / bucketMs)).sort((a, b) => a - b);
+  if (!hours.length || hours[0] === hours[hours.length - 1]) {
     const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     txt.setAttribute('x', '150');
     txt.setAttribute('y', '20');
     txt.setAttribute('fill', 'var(--text-tertiary)');
     txt.setAttribute('font-size', '10');
     txt.setAttribute('text-anchor', 'middle');
-    txt.textContent = 'NO DATA · Insufficient temporal points';
+    txt.textContent = 'Not enough time spread to draw a trend';
     svg.appendChild(txt);
     return;
   }
 
-  timestamps.sort((a, b) => a - b);
-  const minTs = timestamps[0];
-  const maxTs = timestamps[timestamps.length - 1];
-  const duration = Math.max(maxTs - minTs, 1);
-  const bucketMs = TIME_BUCKET_MINUTES * 60 * 1000;
-  const numBuckets = Math.max(3, Math.min(20, Math.ceil(duration / bucketMs) || 5));
-  const counts = new Array(numBuckets).fill(0);
-
-  for (const t of timestamps) {
-    const b = Math.min(numBuckets - 1, Math.floor(((t - minTs) / duration) * numBuckets));
-    counts[b]++;
+  const firstHour = Math.max(hours[0], hours[hours.length - 1] - 19);
+  const counts = new Array(hours[hours.length - 1] - firstHour + 1).fill(0);
+  for (const hour of hours) {
+    if (hour >= firstHour) counts[hour - firstHour]++;
   }
 
   const maxVal = Math.max(...counts, 1);
