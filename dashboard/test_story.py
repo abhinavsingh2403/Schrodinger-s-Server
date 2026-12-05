@@ -210,3 +210,8 @@ def test_missing_median_and_fraction_are_unavailable():
     assert "Number.isFinite(k.median_compute_ms)" in live
     assert "Number.isFinite(k.escalation_fraction)" in live
     assert "k.mean_latency_ms" not in live and ": '0.0%'" not in live
+
+def test_source_badges_wrap_inside_the_card():
+    shell = (TEMPLATES_DIR / "page_shell.html").read_text(encoding="utf-8")
+    rule = re.search(r"\.badge\.mono \{([^}]+)", shell)[1]
+    assert "overflow-wrap: anywhere" in rule and "max-width:" in rule
