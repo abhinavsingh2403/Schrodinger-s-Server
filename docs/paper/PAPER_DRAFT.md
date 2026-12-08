@@ -34,6 +34,8 @@ The event-prefix design asks about subsequent activity among sessions that remai
 
 The constant-target fit goes further by removing session-specific target differences altogether, while the label-free comparison asks how much selection can be explained directly by the measured activity. [source: results/exp0/NULL_DIAGNOSIS.md:11, results/exp0/POSTHOC_ML_EVAL.md:9-13]
 
+The interpretation of recall depends on what is held fixed in each comparison. [source: results/exp0/POSTHOC_ML_EVAL.md:5-13] Holding the reached cohort fixed allows the activity ranking, the trained ranking and the random reference to be compared against the same set of positive sessions. [source: results/exp0/POSTHOC_ML_EVAL.md:5-13] The fitted rule belongs in a separate category from the activity sum because the rule itself used labels during training. [source: results/exp0/POSTHOC_ML_EVAL.md:11-13] Precision and recall describe the composition of the selected group, whereas the area under the precision–recall curve describes performance across operating points. [source: results/exp0/POSTHOC_ML_EVAL.md:7-16]
+
 ## 4 Results
 
 The registered gate recorded a mechanical PASS-ML outcome. [source: results/exp0/EXP0_RESULT.md:4] The observed model had recall 0.291966, while the session permutation gave 0.649042. [source: results/exp0/NULL_DIAGNOSIS.md:5] In the post-hoc fit, negative activity alone reached recall 0.648992 and the converged learned scorer reached 0.306654. [source: results/exp0/POSTHOC_ML_EVAL.md:10, results/exp0/POSTHOC_ML_EVAL.md:22]
@@ -48,6 +50,14 @@ In the refit, the discrepancy between the ranking from retained activity and the
 
 The later prefix study exposes a similar problem at the level of individual selections: the real and shuffled scorers differ in their ordering overall, yet assign identical selection weights at the operating cutoff. [source: results/exp1/ROOT_CAUSE.md:3-10] An unweighted activity sum also reproduces those selection weights, so agreement in recall at this budget can be explained without reproducing every fitted coefficient or every rank in the cohort. [source: results/exp1/ROOT_CAUSE.md:5-10] For the later command anchor, the scarcity of positive test sessions prevents a firm conclusion about predictive performance, which is a different limitation from matching the shuffle control. [source: results/exp1/EXPERIMENT1_RESULT.md:7-12]
 
+![S3 recall by scorer](figures/activity.svg)
+
+The activity comparison uses the same frozen test cohort throughout, but the volume-removed row changes the input columns, so it should be read as a diagnostic intervention in the scoring procedure. [source: results/exp0/POSTHOC_ML_EVAL.md:5-28]
+
+![Stage recall and shuffled controls](figures/stage.svg)
+
+The stage comparison shows how much of the positive cohort each ranking reaches at the specified budget, and the grey verdict labels retain the uncertainty associated with each stage. [source: results/exp1/EXPERIMENT1_RESULT.md:4-12] When the shuffled and learned bars coincide, it is the selection process at this budget that needs explaining before the learned ranking can be credited with an advantage. [source: results/exp1/ROOT_CAUSE.md:7-11]
+
 ## 5 Lab demonstration
 
 The native demo escalates through the deterministic LAB_DEMO_NOT_ML policy rule. [source: docs/VIVA_QA.md:125] The live S5 adapter dispatches at command two, while the offline audit anchors at command three. [source: docs/EXPERIMENT1.md:4] The operator can run a scripted terminal session, inspect the stored decision at the terminal request and follow the associated tier chips for that connection. [source: docs/DEMO_RUNBOOK.md:7-11]
@@ -59,6 +69,10 @@ A slower scripted session exercises the declared command-count transition, while
 T1-final and T2-final sessions were matched on count and pacing, but shared one sensor process and differed in terminal allocation. [source: results/cost/COST_PER_TIER.md:74] Sampling included pauses and early T1 time in the T2-final workload. [source: results/cost/COST_PER_TIER.md:74] Across paired repeats the difference in mean CPU ranged from -0.25 to +0.66 percentage points, and the difference in mean memory ranged from +0.48 to +1.14 MB. [source: results/cost/COST_PER_TIER.md:75, results/cost/COST_PER_TIER.md:76]
 
 Final tier identifies the outcome of a session rather than describing every instant during which the sensor worked on that session. [source: results/cost/COST_PER_TIER.md:3] The measured time shares credit each interval between consecutive decisions to the earlier tier, leaving the portions before the opening decision and after the closing decision unobserved. [source: results/cost/COST_PER_TIER.md:3] The repeat differences therefore describe two paced workloads as run, including their terminal allocation and pauses, and cannot isolate the resource effect of changing the persona alone. [source: results/cost/COST_PER_TIER.md:74-76]
+
+![Ranges of repeat means by final tier](figures/cost.svg)
+
+Each interval spans the observed repeat means for a workload, so its endpoints describe variation between runs and should not be interpreted as a confidence interval for an isolated persona effect. [source: results/cost/COST_PER_TIER.md:74-76] Matching the schedule helps make those workloads comparable, but does not remove the contribution of pauses or separate terminal allocation from the change of persona. [source: results/cost/COST_PER_TIER.md:74]
 
 ## 7 Replay and detector checks
 
@@ -75,6 +89,8 @@ The populated dashboard uses scripted SYNTHETIC inputs and the marker checks use
 Consequently, evidence that commands can be ordered in an archive does not by itself certify a pre-command feature set for the historical decision. [source: results/exp0/PRECOMMAND_NOT_VERIFIABLE.md:2-14] The difference between the live and offline command anchors also changes the information available at the decision, so the offline score cannot be transferred directly to the corresponding live stage. [source: docs/EXPERIMENT1.md:4-6] The address limitation matters specifically for repeated visits: if distinct clients receive the same masked identifier, a later connection may inherit history that belongs to another client. [source: README.md:41]
 
 The native loopback demonstration is the documented setting for showing distinct and returning visitors, whereas the Docker observation concerns isolation and the service path through the edge. [source: README.md:59]
+
+These limitations affect different parts of the argument. The archive audit concerns whether an observation was available in time for historical prediction, while the native switching demonstration concerns what an executing sensor can do with an explicit decision. [source: README.md:23-29] Evidence about receipt of commands can inform the latter engineering discussion without resolving the separate questions of response fidelity, detector behaviour or participant experience. [source: results/replay/REPLAY_RESULT.md:14, results/detector/DETECTOR_RESULT.md:2, README.md:31]
 
 ## 9 Conclusion
 
