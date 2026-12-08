@@ -1,5 +1,6 @@
 """Relay two fixed lab ports, preserving TCP half-closes."""
 import asyncio
+import os
 from contextlib import AsyncExitStack
 from functools import partial
 
@@ -24,10 +25,20 @@ async def forward(host, port, reader, writer):
         writer.close()
 
 
+def routes(mode):
+    # The optional relay represents a scripted lab identity, not the client address.
+    if mode == "relay":
+        return [("sensor", 2222, 2222)]
+    listeners = [("sensor", 2222, 2222), ("dashboard", 8080, 8080)]
+    if mode == "two-listeners":
+        listeners.append(("lab-relay", 2222, 2223))
+    return listeners
+
+
 async def main():
     async with AsyncExitStack() as stack:
-        for host, port in [('sensor', 2222), ('dashboard', 8080)]:
-            await stack.enter_async_context(await asyncio.start_server(partial(forward, host, port), '0.0.0.0', port))
+        for host, port, listener in routes(os.getenv('EDGE_LAB_MODE')):
+            await stack.enter_async_context(await asyncio.start_server(partial(forward, host, port), '0.0.0.0', listener))
         await asyncio.Event().wait()
 
 

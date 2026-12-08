@@ -1,0 +1,18 @@
+# Optional scripted lab identities: sensor observes edge or lab-relay as its peer.
+services:
+  edge:
+    environment:
+      EDGE_LAB_MODE: two-listeners
+    depends_on: [lab-relay]
+    ports:
+      - "127.0.0.1:2223:2223"
+  lab-relay:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.edge
+    environment:
+      EDGE_LAB_MODE: relay
+    networks: [internal_honeypot_net]
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
