@@ -44,3 +44,7 @@ Every bullet cites its primary supporting source document.
 ### Slide 10: Limitations & Future Milestones
 - High-interaction real VM execution (Tier T3) and live randomized field trials are deferred [SPEC.md, results/exp0/AUDIT.md].
 - The prefix logger exists. The participant study remains outstanding. (docs/EVENT_LOG.md)
+
+## Presentation evidence limits
+
+Experiment 0’s activity-volume artifact and Experiment 1’s shuffle controls leave no validated ML gain. S2 and S4 were INVALID and S5 was INCONCLUSIVE (results/exp0/NULL_ROOT_CAUSE.md, results/exp1/EXPERIMENT1_RESULT.md). The lab escalation follows the deterministic LAB_DEMO_NOT_ML rule (config/policy_lab.yaml). The matched T1-final and T2-final workloads share one sensor process and differ in terminal allocation. Sampling includes pauses and early T1 time (results/cost/COST_PER_TIER.md). Docker merges client source addresses. T3, human-study results and live internet deployment remain outstanding (HANDOFF.md).

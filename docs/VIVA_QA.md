@@ -116,3 +116,7 @@ H4 remains INCONCLUSIVE. The recorded handshake observations cannot distinguish 
 
 ### Q30: Which evaluations and capabilities remain outstanding?
 Human-study execution, the persona-effect study, a T3 guest and the public trial remain outstanding. Replay currently demonstrates input receipt. Further evaluation needs explicit outcomes and controls (docs/EVENT_LOG.md, docs/STUDY_PROTOCOL.md, HANDOFF.md, results/replay/REPLAY_RESULT.md).
+
+## Presentation evidence limits
+
+Experiment 0’s activity-volume artifact and Experiment 1’s shuffle controls leave no validated ML gain. S2 and S4 were INVALID and S5 was INCONCLUSIVE (results/exp0/NULL_ROOT_CAUSE.md, results/exp1/EXPERIMENT1_RESULT.md). The lab escalation follows the deterministic LAB_DEMO_NOT_ML rule (config/policy_lab.yaml). The matched T1-final and T2-final workloads share one sensor process and differ in terminal allocation. Sampling includes pauses and early T1 time (results/cost/COST_PER_TIER.md). Docker merges client source addresses. T3, human-study results and live internet deployment remain outstanding (HANDOFF.md).

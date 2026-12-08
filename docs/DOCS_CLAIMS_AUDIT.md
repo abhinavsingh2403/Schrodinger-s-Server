@@ -64,3 +64,35 @@ The former line inventory used text changes to assign verdicts. Its totals are w
 | README.md:96–151 | Pinned-source spike, tags and proposed deployment | SPIKE_RESULTS.md, SPEC.md, git refs eval-v1 and exp0-v1 | TRUE | Separate spike and proposed architecture from current runtime. |
 | README.md:156–242 | Location of live switch and historical test total | sensor/adaptive_server.py, pytest.ini, requirements.txt | STALE | Correct layout note and use the reproduction command. |
 | README.md:244 onward | External reference listings | CLAIMS.md source status, DATA.md | UNVERIFIABLE | Retain source ledger status; no independent external verification here. |
+
+## Integration presentation review
+
+Line references identify the reviewed revision. The merge retained independent documentation entries from both parents in CLAIMS.md and HANDOFF.md.
+
+- README.md:23 — Keep the negative verdict or controls caveat. Evidence: results/exp1/EXPERIMENT1_RESULT.md:6-8.
+- README.md:45 — Keep the negative verdict or controls caveat. Evidence: results/exp1/EXPERIMENT1_RESULT.md:6-8.
+- docs/ABYSSAL_OBSERVATORY_V3_REPORT.md:97 — Describe the health check directly. Evidence: dashboard/app.py:582-584.
+- docs/ABYSSAL_OBSERVATORY_V3_REPORT.md:140 — Keep the negative verdict or controls caveat. Evidence: results/exp1/EXPERIMENT1_RESULT.md:6-8.
+- docs/DEMO_RUNBOOK.md:20 — Keep the limit on financial interpretation. Evidence: results/cost/COST_PER_TIER.md:74.
+- docs/DOCS_CLAIMS_AUDIT.md:7 — Keep historical quotation and its recorded disposition. Evidence: SPEC.md (historical audit row 7).
+- docs/DOCS_CLAIMS_AUDIT.md:8 — Keep historical quotation and its recorded disposition. Evidence: results/cost/COST_PER_TIER.md (historical audit row 8).
+- docs/DOCS_CLAIMS_AUDIT.md:13 — Keep historical quotation and its recorded disposition. Evidence: results/exp0/NULL_ROOT_CAUSE.md (historical audit row 13).
+- docs/DOCS_CLAIMS_AUDIT.md:26 — Keep historical quotation and its recorded disposition. Evidence: results/cost/COST_PER_TIER.md (historical audit row 26).
+- docs/DOCS_CLAIMS_AUDIT.md:34 — Keep historical quotation and its recorded disposition. Evidence: results/cost/concurrency_probe.json (historical audit row 34).
+- docs/FINAL_FRONTEND_VERIFICATION.md:148 — Remove the blanket offline claim. Evidence: dashboard/templates/live.html:1.
+- docs/FRONTEND_AUDIT.md:29 — Keep the negative verdict or controls caveat. Evidence: results/exp1/EXPERIMENT1_RESULT.md:6-8.
+- docs/FRONTEND_AUDIT.md:30 — Keep the limit on financial interpretation. Evidence: results/cost/COST_PER_TIER.md:74.
+- docs/FRONTEND_AUDIT.md:58 — Remove the unsupported noise attribution. Evidence: results/cost/COST_PER_TIER.md:74.
+- docs/FRONTEND_AUDIT.md:65 — Keep the negative verdict or controls caveat. Evidence: results/exp1/EXPERIMENT1_RESULT.md:6-8.
+- docs/FRONTEND_CLAIMS_AUDIT.md:24 — Keep the negative verdict or controls caveat. Evidence: results/exp1/EXPERIMENT1_RESULT.md:6-8.
+- docs/FRONTEND_CONTRACT.md:17 — Correct the stage verdicts. Evidence: results/exp1/EXPERIMENT1_RESULT.md:6-8.
+- docs/FRONTEND_CONTRACT.md:18 — Keep the limit on financial interpretation. Evidence: results/cost/COST_PER_TIER.md:74.
+- docs/FRONTEND_CONTRACT.md:30 — Keep as prohibited example. Evidence: results/exp1/EXPERIMENT1_RESULT.md:6-8.
+- docs/FRONTEND_CONTRACT.md:31 — Keep as prohibited example. Evidence: results/cost/COST_PER_TIER.md:74.
+- docs/FRONTEND_CONTRACT.md:32 — Keep as prohibited example. Evidence: docs/DEMO_RUNBOOK.md:41.
+- docs/FRONTEND_CONTRACT.md:33 — Keep as prohibited example. Evidence: results/safety_check.json:1.
+- docs/FRONTEND_NOTES.md:17 — Correct the stage verdicts. Evidence: results/exp1/EXPERIMENT1_RESULT.md:6-8.
+- docs/FRONTEND_NOTES.md:18 — Keep the limit on financial interpretation. Evidence: results/cost/COST_PER_TIER.md:74.
+- docs/FRONTEND_NOTES.md:53 — Keep the negative verdict or controls caveat. Evidence: results/exp1/EXPERIMENT1_RESULT.md:6-8.
+- docs/FRONTEND_NOTES.md:58 — Correct the scope of the masking claim. Evidence: dashboard/decision_views.py:15-27.
+- docs/FRONTEND_NOTES.md:59 — Correct the scope of the masking claim. Evidence: dashboard/decision_views.py:15-27.

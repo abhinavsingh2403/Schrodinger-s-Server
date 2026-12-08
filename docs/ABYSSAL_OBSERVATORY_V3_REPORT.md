@@ -94,7 +94,7 @@ To prevent conflation, the system distinguishes three distinct session behaviors
 
 ## 5. Component Health Verification Architecture
 
-To guarantee absolute factual accuracy, health checking is decoupled from fragile client-side hacks:
+The dashboard obtains gatekeeper health through its server-side endpoint.
 
 | Component | Port / Interface | UI Status Display | Verification Mechanism |
 | :--- | :--- | :--- | :--- |

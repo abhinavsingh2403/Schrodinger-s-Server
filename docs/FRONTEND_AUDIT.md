@@ -55,7 +55,7 @@ The current system has a solid functional baseline (offline loopback capability,
     - Mean CPU % difference: -0.25 to +0.66 percentage points
     - Mean Memory MB difference: +0.48 to +1.14 MB
   - **T3 (Real VM)**: Deferred (`NOT RUN` - pre-registered Gate 0 containment boundary).
-- **Action:** Avoid misleading claims that T1 is "cheaper" or "saves cloud infrastructure budget". Both personas run within the same Python sensor process in Cowrie; memory consumption difference is sub-1.2 MB (~96 MB vs ~97 MB) and CPU difference is within measurement noise (-0.25 to +0.66 percentage points). Terminal allocation (PTY) is the primary mechanical difference. Use dynamic chart bounds and include the verbatim limitation text from `COST_PER_TIER.md`.
+- Report the matched final-tier measurements with the limitations in results/cost/COST_PER_TIER.md. PTY allocation differs and both workloads share one sensor process.
 
 ### 3.3 ML Experiments & Negative Result Integrity
 - Pre-registration and Experiment 1 results clearly demonstrate:

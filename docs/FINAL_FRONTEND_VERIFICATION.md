@@ -145,7 +145,7 @@ python -m pytest -q dashboard
 ## 8. Remaining Defects & Future Work
 
 1. **Static File Serving (Low Priority)**:
-   All CSS, SVG renderers, and vanilla JS are currently inlined within `dashboard/templates/page_shell.html` and `dashboard/templates/live.html`. While this guarantees 100% offline self-containment with zero external dependencies, adding a dedicated `/static/` handler to `dashboard/app.py` in a future backend sprint would allow separate asset caching.
+   The dashboard templates include inline scripts and styles.
 2. **Command Replay Streaming (Enhancement)**:
    Session Forensics currently inspects decision metadata and stage transitions. If a future sensor revision records full PTY stdin/stdout byte streams in a privacy-compliant format, a keystroke terminal player can be attached to the timeline.
 
