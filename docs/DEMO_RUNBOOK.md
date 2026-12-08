@@ -49,3 +49,7 @@ python -m dashboard.app --db "DB_PATH" --mode LAB --host 127.0.0.1 --port 8105
 ```
 
 Open http://127.0.0.1:8105/ and select Mission Control. The decision engine assigns tiers using its LAB_DEMO policy. All inputs carry SYNTHETIC provenance.
+
+## Dashboard navigation
+
+Dashboard (/), Mission Control (/mission), Session Forensics (/session), Visitor Atlas (/visitors), Deception Engine (/deception) and Model & Research (/ml). The Evidence & Proof footer links to Evidence Vault, Resource Observatory, Replay, Detector and Lab Console.

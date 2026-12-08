@@ -76,7 +76,7 @@ To route the new workspaces while preserving backend isolation:
 Baseline HTML routes (including alias): /, /index.html, /session, /visitors, /deception, /ml, /cost, /evidence, /lab, /replay, /detector, /research.
 
 Previous navigation: Mission Control, Session Forensics, Visitor Atlas, Deception Studio, Model Observatory, Resource Observatory, Evidence Vault, Lab Console, Replay, Detector, Research Archive.
-Current navigation: Mission Control, Session Forensics, Visitor Atlas, Deception Engine, Model & Research. Remaining destinations share the Evidence & Proof footer.
+Earlier five-page navigation: Mission Control, Session Forensics, Visitor Atlas, Deception Engine, Model & Research. Remaining destinations share the Evidence & Proof footer.
 New labels: Deception Engine, Model & Research, Evidence & Proof, System health (Lab Console), Resource cost, Replay, Detector, All evidence, Replay evidence, Decision evidence.
 Lab consolidation NOT DONE inline: the Lab renderer owns its page content. Mission Control links to it. Model & Research links to the original cost, replay and detector renderers in collapsed sections with evidence-index status chips. Session Forensics links to replay and decision evidence.
 Verification on Windows: baseline 343 passed, 5 skipped. Final suite 355 passed, 5 skipped. The loopback smoke check covered 54 URLs including the traversal rejection. Headless Edge captured all five primary pages at both requested widths. Screenshot dimensions were checked automatically.
@@ -94,3 +94,7 @@ Follow the Python block and loopback launch command in docs/DEMO_RUNBOOK.md, und
 - Deception Engine shows the architecture and saved demonstration proofs.
 - Model & Research shows the recorded experiment verdict and controls.
 Headless Edge checked both requested widths. Screenshots were saved beside the scratch database. All HTML routes returned 200 on port 8105, and the traversal request returned 404. The overlap check measured visible HTML text rectangles; it excluded hidden details and SVG text. The browser check also exercised particle and visitor-node bounds.
+
+## Dashboard navigation
+
+Dashboard (/), Mission Control (/mission), Session Forensics (/session), Visitor Atlas (/visitors), Deception Engine (/deception) and Model & Research (/ml). The Evidence & Proof footer links to Evidence Vault, Resource Observatory, Replay, Detector and Lab Console.
