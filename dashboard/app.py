@@ -428,8 +428,8 @@ class DashboardServer:
 
     def start(self) -> None:
         """Run the dashboard HTTP server."""
-        if self.host != "127.0.0.1":
-            raise ValueError("Dashboard requires IPv4 loopback")
+        if self.host not in ("127.0.0.1", "0.0.0.0"):
+            raise ValueError("Dashboard host must be IPv4 loopback or Docker interface")
         handler_cls = make_dashboard_handler(self)
         self.httpd = http.server.HTTPServer((self.host, self.port), handler_cls)
         logger.info("Serving Schrödinger's Server dashboard at http://%s:%d", self.host, self.port)
