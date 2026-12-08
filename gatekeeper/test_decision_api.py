@@ -31,7 +31,8 @@ def test_decision_engine_basic_flow(tmp_path: Path) -> None:
     assert d1["fail_cheap"] is False
     assert d1["latency_ms"] < 50.0  # Under 50ms latency target
 
-    # S2 Stage with successful login
+    # S2 Stage with uncorroborated successful login:
+    # Sprint 3 keeps fresh sessions in T1 as a supporting signal (score=0.50 < tau_v2.S2=0.70).
     s2_features = {"s2_has_success": 1, "s2_failed_logins": 0}
     d2 = engine.decide(
         session_id="sess_001",
@@ -41,10 +42,24 @@ def test_decision_engine_basic_flow(tmp_path: Path) -> None:
         current_tier="T1",
     )
 
-    # The first unique session has no admission slot despite exceeding threshold.
     assert d2["tier"] == "T1"
-    assert d2['budget']['blocked']
-    assert d2["score"] >= 0.50
+    assert d2["budget"]["blocked"] is False
+    assert d2["score"] == 0.50
+    assert d2["decision_reason"] == "s2_login_success_supporting_held_t1"
+
+    # S3 Stage with corroborated PTY request exceeds tau_v2.S3=0.65,
+    # and the first unique session hits the 10% SessionBudget admission cap.
+    d3 = engine.decide(
+        session_id="sess_001",
+        source_ip="192.168.1.50",
+        stage="S3",
+        features={"cnt_login_success": 1, "has_pty": 1},
+        current_tier="T1",
+    )
+    assert d3["tier"] == "T1"
+    assert d3["budget"]["blocked"] is True
+    assert d3["score_source"] == "ml_model_s3"
+    assert d3["decision_reason"] == "s3_ml_corroborated_by_pty_budget_blocked"
 
 
 def test_decision_engine_logs_to_db(tmp_path: Path) -> None:
@@ -104,8 +119,9 @@ def test_decision_engine_sensor_feature_key_reconciliation(tmp_path: Path) -> No
     )
 
     assert decision["tier"] == "T1"
-    assert decision['budget']['blocked']
-    assert decision["score"] == 0.70
+    assert decision["budget"]["blocked"] is False
+    assert decision["score"] == 0.50
+    assert decision["decision_reason"] == "s2_login_success_supporting_held_t1"
 
 
 def test_decision_engine_record_session_lifecycle(tmp_path: Path) -> None:
@@ -153,16 +169,29 @@ def test_gatekeeper_http_service_and_client_lifecycle(tmp_path: Path) -> None:
             data = resp.read().decode("utf-8")
             assert "gatekeeper" in data
 
-        # 2. Client decide over HTTP
+        # 2. Client decide over HTTP (S2 login-only stays T1; corroborated S3 hits budget cap)
         client = GatekeeperClient(base_url=f"http://127.0.0.1:{port}", timeout=2.0)
-        res = client.decide(
+        res_s2 = client.decide(
             session_id="sess_http_01",
             source_ip="192.168.1.99",
             stage="S2",
             features={"login_success": 1},
         )
+        assert res_s2["tier"] == "T1"
+        assert res_s2["budget"]["blocked"] is False
+        assert res_s2["score"] == 0.50
+        assert res_s2["fail_cheap"] is False
+
+        res = client.decide(
+            session_id="sess_http_01",
+            source_ip="192.168.1.99",
+            stage="S3",
+            features={"login_success": 1, "has_pty": 1},
+        )
         assert res["tier"] == "T1"
-        assert res['budget']['blocked']
+        assert res["budget"]["blocked"] is True
+        assert res["score_source"] == "ml_model_s3"
+        assert res["decision_reason"] == "s3_ml_corroborated_by_pty_budget_blocked"
         assert res["fail_cheap"] is False
 
         # 3. Client record_session over HTTP

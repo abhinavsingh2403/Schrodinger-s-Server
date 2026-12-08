@@ -136,12 +136,12 @@ def test_escalation_budget_cap_enforcement():
             )
             assert d["tier"] == "T1"
 
-        # Now 1 session escalates to T2 (1 out of 11 = 9.09% <= 10% budget)
+        # Now 1 session escalates to T2 via corroborated S3 PTY activity (1 out of 11 = 9.09% <= 10% budget)
         d_esc = engine.decide(
             session_id="sess_allowed_esc",
             source_ip="192.0.2.99",
-            stage="S2",
-            features={"login_success": 1},  # rule_r1_login_success yields score 0.70 > 0.50
+            stage="S3",
+            features={"login_success": 1, "has_pty": 1},  # rule_r2_pty_requested yields 0.80 >= tau_v2.S3=0.65
             current_tier="T1",
             provenance="LAB",
         )
@@ -153,8 +153,8 @@ def test_escalation_budget_cap_enforcement():
         d_blocked = engine.decide(
             session_id="sess_blocked_esc",
             source_ip="192.0.2.100",
-            stage="S2",
-            features={"login_success": 1},
+            stage="S3",
+            features={"login_success": 1, "has_pty": 1},
             current_tier="T1",
             provenance="LAB",
         )

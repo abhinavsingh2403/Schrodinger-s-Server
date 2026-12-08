@@ -31,7 +31,17 @@ def test_captured_profiles(tmp_path):
                 responses = [engine.decide(session['session'], stage=row['stage'], features=row['features'],
                                            current_tier=current[i]) for i, engine in enumerate((lab,default,old))]
                 current = [r['tier'] for r in responses]
-                assert [(responses[1][k], responses[2][k]) for k in ('score','tier','threshold_applied')] == [
-                    (responses[1][k], responses[1][k]) for k in ('score','tier','threshold_applied')]
+                if row['stage'] == 'S2' and row['features'].get('cnt_login_success', 0) > 0:
+                    # Sprint 3: uncorroborated S2 login is a supporting signal (0.50 < tau_v2.S2=0.70)
+                    # rather than the legacy 0.70 threshold trigger that relied on budget blocking.
+                    assert responses[1]['score'] == 0.50
+                    assert responses[1]['tier'] == 'T1'
+                    assert responses[1]['decision_reason'] == 's2_login_success_supporting_held_t1'
+                    assert responses[1]['budget']['blocked'] is False
+                    assert responses[1]['threshold_applied'] == responses[2]['threshold_applied'] == 0.70
+                    assert responses[2]['score'] == 0.70
+                else:
+                    assert [(responses[1][k], responses[2][k]) for k in ('score','tier','threshold_applied')] == [
+                        (responses[1][k], responses[1][k]) for k in ('score','tier','threshold_applied')]
                 tiers.append(current[0])
         assert ('T2' in tiers) == (name == 'interactive')

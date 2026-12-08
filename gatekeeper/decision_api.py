@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import http.server
 import json
+import math
 import os
 from pathlib import Path
 import sqlite3
@@ -32,6 +33,31 @@ from gatekeeper.policy import EscalationPolicy, SessionBudget
 from gatekeeper.visitor_memory import VisitorMemory, derive_visitor_id, get_masked_id
 
 VALID_PROVENANCES = frozenset({"SYNTHETIC", "LAB", "LIVE", "UNKNOWN"})
+
+# Scale-compatible S3 feature aliases only. Excludes mismatched semantic scales
+# such as s1_ver_len, s1_kex_count, s3_term_width, or raw strings (version, hassh).
+SAFE_S3_FEATURE_ALIASES: dict[str, tuple[str, ...]] = {
+    "cnt_session_connect": ("cnt_session_connect", "s1_session_connect", "session_connect"),
+    "cnt_client_version": ("cnt_client_version",),
+    "cnt_client_kex": ("cnt_client_kex",),
+    "cnt_client_fingerprint": ("cnt_client_fingerprint",),
+    "cnt_login_failed": ("cnt_login_failed", "s2_failed_logins", "n_login_failed"),
+    "cnt_login_success": ("cnt_login_success", "s2_has_success", "login_success"),
+    "cnt_client_size": ("cnt_client_size",),
+    "cnt_client_var": ("cnt_client_var", "s3_client_var", "client_var"),
+    "cnt_session_params": ("cnt_session_params", "s3_session_params", "session_params"),
+}
+
+
+def _finite_float(val: Any, default: float = 0.0) -> float:
+    """Safely convert value to a finite float, defaulting on None/NaN/Inf/invalid."""
+    if val is None:
+        return default
+    try:
+        f_val = float(val)
+        return f_val if math.isfinite(f_val) else default
+    except (ValueError, TypeError):
+        return default
 
 try:
     from analysis.exp0_rules import PurePythonLogisticRegression
@@ -195,16 +221,16 @@ class DecisionEngine:
                     val = None
                     if fname in features:
                         val = features[fname]
-                    elif fname in aliases:
-                        for alt in aliases[fname]:
-                            if alt in features:
+                    else:
+                        # Restrict alias resolution to scale-compatible counters so
+                        # string lengths, alg counts, or terminal widths never skew logits.
+                        safe_alts = SAFE_S3_FEATURE_ALIASES.get(fname, ())
+                        meta_alts = aliases.get(fname, ()) if isinstance(aliases, dict) else ()
+                        for alt in safe_alts:
+                            if alt in features and (not meta_alts or alt in meta_alts or alt in safe_alts):
                                 val = features[alt]
                                 break
-                    try:
-                        f_val = float(val) if val is not None else 0.0
-                    except (ValueError, TypeError):
-                        f_val = 0.0
-                    normalized[fname] = f_val
+                    normalized[fname] = _finite_float(val, 0.0)
                 if feature_names != STAGE_ALLOWED_FEATURES['S3']:
                     raise ValueError('Saved model feature schema does not match canonical S3')
                 row = stage_vector('S3', normalized)
@@ -231,37 +257,70 @@ class DecisionEngine:
 
         # 3. Placeholder heuristic scores, not fitted rule probabilities.
         # In particular, the R7-labelled branch below does not execute a trained tree.
-        has_success = features.get("s2_has_success", features.get("cnt_login_success", features.get("login_success", 0)))
-        failed_logins = features.get("s2_failed_logins", features.get("cnt_login_failed", features.get("n_login_failed", 0)))
-        has_pty = features.get("s3_has_pty", features.get("has_pty", 0))
+        has_success = _finite_float(features.get("s2_has_success", features.get("cnt_login_success", features.get("login_success", 0))))
+        failed_logins = _finite_float(features.get("s2_failed_logins", features.get("cnt_login_failed", features.get("n_login_failed", 0))))
+        has_pty = _finite_float(features.get("s3_has_pty", features.get("has_pty", 0)))
 
         if stage in ("S0", "S1"):
             return 0.05, "rule_r0_random", "R0_random"
 
         elif stage == "S2":
+            has_pty_s2, has_transfer_s2 = self._s3_corroboration_signals(features)
+            if has_pty_s2:
+                return 0.80, "rule_r2_pty_requested", "R2_pty_requested"
+            if has_transfer_s2:
+                return 0.80, "heuristic_file_transfer", "HeuristicTransfer"
             if has_success > 0:
-                return 0.70, "rule_r1_login_success", "R1_login_success"
+                # Supporting signal only (< tau_v2.S2=0.70 in DEFAULT mode):
+                # successful login alone must not escalate bots at S2.
+                return 0.50, "rule_r1_login_success", "R1_login_success"
             if failed_logins > 3:
                 return 0.40, "rule_r6_failed_logins", "R6_failed_logins"
             return 0.10, "rule_r7_decision_tree", "R7_decision_tree"
 
         elif stage == "S3":
-            if has_pty > 0:
+            if has_pty > 0 or _finite_float(features.get("cnt_client_size", 0)) > 0:
                 return 0.80, "rule_r2_pty_requested", "R2_pty_requested"
+            if (
+                _finite_float(features.get("cnt_file_download", 0)) > 0
+                or _finite_float(features.get("cnt_file_upload", 0)) > 0
+                or _finite_float(features.get("cnt_direct_tcpip_request", 0)) > 0
+            ):
+                return 0.80, "heuristic_file_transfer", "HeuristicTransfer"
             if failed_logins > 0:
                 return 0.35, "rule_r6_failed_logins", "R6_failed_logins"
             return 0.1151, "rule_r6_failed_logins", "R6_failed_logins"
 
         elif stage in ("S4", "S5"):
             if (
-                features.get("s4_cmd1_has_pipe", 0) > 0
-                or features.get("s4_cmd1_has_chain", 0) > 0
-                or features.get("chaining_ops_count", 0) > 0
+                _finite_float(features.get("cnt_file_download", 0)) > 0
+                or _finite_float(features.get("cnt_file_upload", 0)) > 0
+                or _finite_float(features.get("cnt_direct_tcpip_request", 0)) > 0
+            ):
+                return 0.85, "heuristic_file_transfer", "HeuristicTransfer"
+            if (
+                _finite_float(features.get("s4_cmd1_has_pipe", 0)) > 0
+                or _finite_float(features.get("s4_cmd1_has_chain", 0)) > 0
+                or _finite_float(features.get("chaining_ops_count", 0)) > 0
             ):
                 return 0.85, "heuristic_command_chain", "HeuristicCommand"
             return 0.20, "heuristic_command_base", "HeuristicCommand"
 
         return 0.05, "rule_r0_random", "R0_random"
+
+    @staticmethod
+    def _s3_corroboration_signals(features: dict[str, Any]) -> tuple[bool, bool]:
+        """Return (has_pty, has_transfer_or_pivot) behavioral signals for Stage S3."""
+        has_pty = (
+            _finite_float(features.get("s3_has_pty", features.get("has_pty", 0))) > 0
+            or _finite_float(features.get("cnt_client_size", 0)) > 0
+        )
+        has_transfer = (
+            _finite_float(features.get("cnt_file_download", 0)) > 0
+            or _finite_float(features.get("cnt_file_upload", 0)) > 0
+            or _finite_float(features.get("cnt_direct_tcpip_request", 0)) > 0
+        )
+        return has_pty, has_transfer
 
     def decide(
         self,
@@ -301,11 +360,46 @@ class DecisionEngine:
                 visitor_profile=visitor,
                 stage=stage,
             )
+            memory_tier = (visitor or {}).get('highest_tier_served', 'T1')
+            decision_reason = score_source
+
+            if not self.lab_mode and stage == "S2":
+                if current_tier != "T1" or memory_tier != "T1":
+                    decision_reason = "s2_monotone_tier_retention"
+                elif score_source == "rule_r1_login_success" and target_tier == "T1":
+                    decision_reason = "s2_login_success_supporting_held_t1"
+                elif score_source == "rule_r2_pty_requested":
+                    decision_reason = "s2_pty_corroborated"
+                elif score_source == "heuristic_file_transfer":
+                    decision_reason = "s2_transfer_corroborated"
+
+            # DEFAULT Stage S3 safety guard: the unvalidated S3 ML model must not
+            # escalate fresh sessions to T2 on score alone (bot_like, transfer_like,
+            # and empty vectors all exceed 0.045197). Require corroborating PTY or
+            # transfer/direct-TCPIP evidence for discretionary S3 escalation while
+            # strictly preserving monotone upward-only current/memory retention.
+            if not self.lab_mode and stage == "S3" and score_source == "ml_model_s3":
+                if current_tier != "T1" or memory_tier != "T1":
+                    decision_reason = "s3_monotone_tier_retention"
+                else:
+                    has_pty, has_transfer = self._s3_corroboration_signals(feats)
+                    if has_pty:
+                        target_tier = "T2"
+                        decision_reason = "s3_ml_corroborated_by_pty"
+                    elif has_transfer:
+                        target_tier = "T2"
+                        decision_reason = "s3_ml_corroborated_by_transfer"
+                    else:
+                        target_tier = "T1"
+                        decision_reason = "s3_held_t1_uncorroborated_ml"
+
             # One transaction admits the session and logs its decision atomically.
             with self._connection() as conn:
                 target_tier, budget = self.budget.apply(session_id, target_tier, current_tier,
-                    (visitor or {}).get('highest_tier_served', 'T1'),
+                    memory_tier,
                     self.policy.max_escalation_fraction, connection=conn)
+                if budget.get("blocked") and target_tier == "T1":
+                    decision_reason = f"{decision_reason}_budget_blocked"
                 latency_ms = (time.perf_counter() - start_time) * 1000.0
                 conn.execute(
                     """INSERT INTO decision_log (
@@ -328,6 +422,7 @@ class DecisionEngine:
                 "budget": budget,
                 "policy_profile": self.policy_profile,
                 "provenance": provenance,
+                "decision_reason": decision_reason,
             }
 
         except Exception:
@@ -347,6 +442,7 @@ class DecisionEngine:
                 "latency_ms": round(latency_ms, 3),
                 "fail_cheap": True,
                 "provenance": provenance,
+                "decision_reason": "fail_cheap_error",
             }
 
     def record_session(

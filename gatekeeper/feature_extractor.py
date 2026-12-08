@@ -51,6 +51,9 @@ class SessionFeatureExtractor:
         self.cnt_client_size: int = 0
         self.cnt_client_var: int = 0
         self.cnt_session_params: int = 0
+        self.cnt_file_download: int = 0
+        self.cnt_file_upload: int = 0
+        self.cnt_direct_tcpip_request: int = 0
         self.counters = {name: 0 for name in EVENT_COUNTERS.values()}
 
     @staticmethod
@@ -61,12 +64,35 @@ class SessionFeatureExtractor:
             return [x.strip() for x in val.split(",") if x.strip()]
         return []
 
+    @staticmethod
+    def _parse_bool_flag(val: Any) -> bool:
+        """Parse explicit boolean flag without treating string 'false'/'0' as True."""
+        if isinstance(val, bool):
+            return val
+        if isinstance(val, (int, float)):
+            return val != 0
+        if isinstance(val, str):
+            return val.strip().lower() in ("1", "true", "yes")
+        return False
+
+    @staticmethod
+    def _safe_nonneg_int(val: Any) -> int:
+        if val is None or isinstance(val, bool):
+            return int(val) if isinstance(val, bool) else 0
+        try:
+            return max(0, int(val))
+        except (ValueError, TypeError):
+            return 0
+
     def ingest_event(self, event: dict[str, Any]) -> None:
         """Process a single Cowrie event dict and update cumulative state.
 
         Handles live events and raw data_all.zip flat records.
         """
-        event_id = str(event.get("eventid", "") or "")
+        if not isinstance(event, dict):
+            return
+        raw_ev = event.get("eventid", "")
+        event_id = str(raw_ev).strip() if raw_ev is not None else ""
         if event_id in EVENT_COUNTERS:
             self.counters[EVENT_COUNTERS[event_id]] += 1
 
@@ -94,6 +120,19 @@ class SessionFeatureExtractor:
             self.macs = self._to_list(event.get("macCS"))
         if event.get("compCS"):
             self.compressions = self._to_list(event.get("compCS"))
+
+        # Flat aggregate execution / transfer counters (only when not streaming an eventid)
+        if not event_id:
+            if (
+                self._safe_nonneg_int(event.get("cnt_command_input")) > 0
+                or self._safe_nonneg_int(event.get("cnt_command_success")) > 0
+                or self._parse_bool_flag(event.get("is_exec"))
+                or self._parse_bool_flag(event.get("s3_is_exec"))
+            ):
+                self.is_exec = True
+            self.cnt_file_download += self._safe_nonneg_int(event.get("cnt_file_download"))
+            self.cnt_file_upload += self._safe_nonneg_int(event.get("cnt_file_upload"))
+            self.cnt_direct_tcpip_request += self._safe_nonneg_int(event.get("cnt_direct_tcpip_request"))
 
         # Event-specific parsing
         if event_id == "cowrie.session.connect":
@@ -146,12 +185,46 @@ class SessionFeatureExtractor:
 
         elif event_id == "cowrie.session.params":
             self.cnt_session_params += 1
+            channel_mode = str(event.get("channel") or event.get("subsystem") or event.get("mode") or "").strip().lower()
+            exec_cmd = event.get("exec") if event.get("exec") is not None else (event.get("command") or event.get("cmd"))
+            if (
+                channel_mode == "exec"
+                or self._parse_bool_flag(event.get("is_exec"))
+                or (isinstance(exec_cmd, str) and bool(exec_cmd.strip()))
+                or (isinstance(exec_cmd, bool) and exec_cmd)
+            ):
+                self.is_exec = True
 
-        elif event_id in ("cowrie.command.input", "cowrie.command.failed"):
-            cmd = str(event.get("input", "") or "")
-            if not self.commands and "ts" in event:
-                self.ts_cmd1 = str(event["ts"])
-            self.commands.append(cmd)
+        elif event_id in ("cowrie.session.exec", "cowrie.channel.exec") or event_id.startswith("cowrie.exec"):
+            exec_cmd = event.get("input") or event.get("command") or event.get("cmd") or event.get("exec")
+            explicit_false = ("is_exec" in event and not self._parse_bool_flag(event.get("is_exec")))
+            if not explicit_false and (
+                isinstance(exec_cmd, str) and bool(exec_cmd.strip())
+                or self._parse_bool_flag(event.get("is_exec"))
+                or exec_cmd is None
+            ):
+                self.is_exec = True
+
+        elif event_id in ("cowrie.command.input", "cowrie.command.failed", "cowrie.command.success"):
+            raw_cmd = event.get("input")
+            if raw_cmd is None:
+                raw_cmd = event.get("command") if event.get("command") is not None else event.get("cmd")
+            if isinstance(raw_cmd, str) and raw_cmd.strip():
+                self.is_exec = True
+            cmd = raw_cmd.strip() if isinstance(raw_cmd, str) else ""
+            if event_id in ("cowrie.command.input", "cowrie.command.failed"):
+                if not self.commands and "ts" in event:
+                    self.ts_cmd1 = str(event["ts"])
+                self.commands.append(cmd)
+
+        elif event_id == "cowrie.session.file_download":
+            self.cnt_file_download += 1
+
+        elif event_id == "cowrie.session.file_upload":
+            self.cnt_file_upload += 1
+
+        elif event_id == "cowrie.direct-tcpip.request":
+            self.cnt_direct_tcpip_request += 1
 
     def extract_stage_features(self, stage: str) -> dict[str, float | int]:
         """Extract cumulative numeric features for a given stage ('S1', 'S2', 'S3', 'S4', 'S5').
@@ -206,6 +279,9 @@ class SessionFeatureExtractor:
             "s4_cmd1_has_pipe": 1 if "|" in cmd1 else 0,
             "s4_cmd1_has_redirect": 1 if (">" in cmd1 or "<" in cmd1) else 0,
             "s4_cmd1_has_chain": 1 if ("&&" in cmd1 or ";" in cmd1) else 0,
+            "cnt_file_download": self.cnt_file_download,
+            "cnt_file_upload": self.cnt_file_upload,
+            "cnt_direct_tcpip_request": self.cnt_direct_tcpip_request,
         })
         if stage == "S4":
             return feats

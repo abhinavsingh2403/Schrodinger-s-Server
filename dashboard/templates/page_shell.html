@@ -1271,8 +1271,9 @@ const RULE_EXPLANATIONS = {
   'LAB_DEMO_NOT_ML_s5_command_count': 'Command Count Threshold (Lab) — Triggers escalation after observed benign command threshold in synthetic demonstration.',
   'heuristic_command_chain': 'Command Chaining Heuristic — Identifies multi-command pipelines or shell scripting operators.',
   'heuristic_command_base': 'Baseline Single-Command Heuristic — Evaluates individual executable invocation without shell piping.',
+  'heuristic_file_transfer': 'File Transfer / Direct-TCPIP Heuristic — Identifies file download, upload, or TCP forwarding activity.',
   'fail_cheap_fallback': 'Fail-Cheap Safeguard — Defaults safely to T1 on missing features or evaluation timeouts.',
-  'ml_model_s3': 'Trained Decision Tree Model (Stage S3) — Evaluates extracted feature vector against supervised training split.'
+  'ml_model_s3': 'Logistic Regression (C=0.01, Stage S3) — PurePythonLogisticRegression over 9 Stage S3 event counters; unvalidated pre-command predictive signal requiring behavioral corroboration in DEFAULT mode.'
 };
 
 async function initSession() {
