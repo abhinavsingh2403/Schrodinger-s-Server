@@ -34,6 +34,8 @@ The official weighted checklist records **52.5% (10.5/20)**. Experiment 1 is rep
 
 ### Known issues to fix or verify
 
+The live adapter first evaluates S5 at the second command, while the [offline S5 audit](docs/EXPERIMENT1.md) anchors at the third command.
+
 | Issue | Observable effect | Next check |
 |---|---|---|
 | Docker edge hides the client address | Visitor memory merges distinct clients under one masked ID. | Verify that ingress preserves the source and that two loopback clients receive distinct masked IDs. [Handoff](HANDOFF.md) |
