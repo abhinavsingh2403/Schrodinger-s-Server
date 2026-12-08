@@ -1,7 +1,2960 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{title}} · Schrödinger's Server</title>
-<style>:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#080e19;color:#edf3ff}body{padding:24px}a{color:#abedff;margin-right:1em}</style>
-<nav aria-label="Dashboard"><a href="/">Overview</a><a href="/evidence">Evidence Vault</a><a href="/cost">Cost</a><a href="/ml">ML Experiments</a><a href="/session">Session Timeline</a></nav>
-<main><h1>{{title}}</h1><p id="banner">Scope UNKNOWN · Policy profile UNKNOWN</p>
-<div id="content" aria-live="polite">NO DATA · No evidence loaded.</div></main></html>
+<style>
+:root {
+  color-scheme: dark;
+  --canvas: #0B141B;
+  --surface: #14232C;
+  --surface-elevated: #1B2D35;
+  --surface-inset: #101D25;
+
+  --border-subtle: #2B4048;
+  --border-strong: #3E5B66;
+  --border-focus: #87C6B9;
+
+  --text-primary: #F0F3EF;
+  --text-secondary: #A5B6BA;
+  --text-tertiary: #7C9297;
+
+  --sea-glass: #87C6B9;
+  --soft-brass: #D6B48D;
+  --muted-coral: #D88D81;
+  --research-lavender: #9A9BCF;
+
+  --t1: #BCE8DC;
+  --t2: #E7C7A7;
+
+  --success: #9ACBB2;
+  --warning: #E7CDA0;
+  --invalid: #E8ABA6;
+
+  --t1-surface: #163336;
+  --t1-border: #2B575B;
+  --t2-surface: #38281F;
+  --t2-border: #634735;
+
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--canvas);
+  color: var(--text-primary);
+}
+* { box-sizing: border-box; }
+*:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+body {
+  margin: 0;
+  padding: 14px;
+  line-height: 1.55;
+  min-width: 320px;
+}
+@media (min-width: 768px) {
+  body { padding: 24px; }
+}
+a { color: var(--accent-seaglass); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.topnav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.topnav a {
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-inset);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: background .15s, border-color .15s, color .15s;
+}
+.topnav a:hover {
+  background: var(--surface-elevated);
+  border-color: var(--border-focus);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.topnav a.active {
+  background: var(--surface-elevated);
+  border-color: var(--border-focus);
+  color: var(--accent-seaglass);
+}
+header.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+h1 { font-size: 24px; margin: 0; font-weight: 700; letter-spacing: -0.025em; }
+h2 { font-size: 17px; margin: 0 0 10px 0; font-weight: 600; }
+h3 { font-size: 14px; margin: 0 0 8px 0; font-weight: 600; }
+.muted { color: var(--text-secondary); font-size: 13px; }
+.mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; }
+#banner {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+#banner.warn {
+  background: #3d2812;
+  border: 2px solid #fb923c;
+  color: #fed7aa;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 16px;
+}
+@media (max-width: 900px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}
+.grid-forensics {
+  display: grid;
+  grid-template-columns: 310px 1.25fr 340px;
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 1200px) {
+  .grid-forensics {
+    grid-template-columns: 290px 1fr;
+  }
+  .forensics-inspector {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 768px) {
+  .grid-forensics {
+    grid-template-columns: 1fr;
+  }
+  .forensics-inspector {
+    grid-column: span 1;
+  }
+}
+.context-inspector-panel {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 16px;
+  position: sticky;
+  top: 16px;
+}
+.timeline-step.selected {
+  outline: 2px solid var(--border-focus);
+  background: var(--surface-elevated);
+}
+.timeline-step {
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.timeline-step:hover {
+  background: var(--surface-elevated);
+}
+.constellation-wrap {
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface-inset);
+  padding: 12px;
+  margin-top: 12px;
+  overflow: hidden;
+}
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.card.warn {
+  border-color: #fb923c;
+  background: #23180f;
+}
+.card.highlight {
+  border-color: var(--accent-seaglass);
+}
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.kpi-title { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+.kpi-value { font-size: 24px; font-weight: 700; margin: 4px 0 2px 0; font-family: ui-monospace, monospace; }
+.kpi-sub { font-size: 12px; color: var(--text-tertiary); }
+.badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  margin: 2px 4px 2px 0;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: ui-monospace, monospace;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-inset);
+}
+.badge.mono { max-width: calc(100% - 4px); box-sizing: border-box; white-space: normal; overflow-wrap: anywhere; }
+.badge.done { background: #133327; color: #a3e6cd; border-color: #27634c; }
+.badge.exploratory { background: #153243; color: #bde0fe; border-color: #265573; }
+.badge.invalid { background: #3b171c; color: #fca5a5; border-color: #7f232e; }
+.badge.inconclusive, .badge.warn { background: #3d2812; color: #fed7aa; border-color: #fb923c; }
+.badge.T1 { background: var(--t1-surface); color: var(--t1-text); border-color: var(--t1-border); }
+.badge.T2 { background: var(--t2-surface); color: var(--t2-text); border-color: var(--t2-border); }
+.tools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 12px;
+}
+input, select {
+  font: inherit;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface-inset);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+input { min-width: 220px; }
+button {
+  font: inherit;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-inset);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 12px;
+  transition: background .15s, border-color .15s;
+}
+button:hover {
+  background: var(--surface-elevated);
+  border-color: var(--border-focus);
+}
+button.active-filter {
+  background: var(--surface-elevated);
+  border-color: var(--accent-seaglass);
+  color: var(--accent-seaglass);
+  font-weight: 600;
+}
+.scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  max-height: 520px;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+}
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-elevated);
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-strong);
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  color: var(--text-secondary);
+  z-index: 2;
+}
+td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: top;
+}
+tr:hover { background: rgba(135, 198, 185, 0.04); }
+.item-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 12px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface-inset);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.item-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-elevated);
+}
+.item-btn.selected {
+  border-color: var(--border-focus);
+  background: #152c33;
+}
+pre.md-view {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 14px;
+  overflow: auto;
+  max-height: 480px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+}
+.tree details { margin-left: 12px; margin-top: 4px; }
+.tree summary { cursor: pointer; font-weight: 600; color: var(--accent-seaglass); }
+.tree-leaf {
+  margin-left: 12px;
+  padding: 3px 0;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+.timeline {
+  border-left: 2px solid var(--border-strong);
+  padding-left: 18px;
+  margin-left: 10px;
+  position: relative;
+}
+.timeline-step {
+  position: relative;
+  margin-bottom: 16px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 12px;
+}
+.timeline-step::before {
+  content: '';
+  position: absolute;
+  left: -25px;
+  top: 16px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent-seaglass);
+  border: 2px solid var(--canvas);
+}
+.timeline-step.tier-transition::before {
+  background: var(--accent-brass);
+  box-shadow: 0 0 8px var(--accent-brass);
+}
+.timeline-step.tier-transition {
+  border-color: var(--accent-brass);
+  background: #231b14;
+}
+svg.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.chart-bar {
+  transition: opacity .15s;
+}
+.chart-bar:hover {
+  opacity: 0.8;
+}
+footer.page-foot {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 12px;
+  color: var(--text-tertiary);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: ui-monospace, monospace;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media print {
+  body { background: #fff; color: #000; }
+  .topnav, #banner { display: none; }
+  .card { border: 1px solid #ccc; background: #fff; color: #000; }
+}
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.card, .grid-2 > * { min-width: 0; }
+.tools { max-width: 100%; overflow-x: auto; }
+
+.scrubber-card {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+.scrubber-track-horiz {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  margin: 16px 8px 12px 8px;
+}
+.scrubber-track-line {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 14px;
+  height: 4px;
+  background: var(--border-subtle);
+  z-index: 1;
+}
+.scrubber-stage-node {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.scrubber-node-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--surface-elevated);
+  border: 2px solid var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  transition: all .2s ease;
+}
+.scrubber-node-dot.active {
+  border-color: var(--sea-glass);
+  background: var(--t1-surface);
+  color: var(--sea-glass);
+}
+.scrubber-node-dot.escalated {
+  border-color: var(--soft-brass);
+  background: var(--t2-surface);
+  color: var(--t2);
+}
+.escalation-moment-badge {
+  background: rgba(214, 180, 141, 0.15);
+  border: 1px solid var(--soft-brass);
+  color: var(--soft-brass);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.highlight-300ms {
+  animation: flash-highlight 300ms ease;
+}
+@keyframes flash-highlight {
+  0% { outline: 2px solid var(--soft-brass); box-shadow: 0 0 14px rgba(214, 180, 141, 0.8); }
+  100% { outline: 2px solid transparent; box-shadow: none; }
+}
+.takeaway-banner {
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-left: 4px solid var(--sea-glass);
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-top: 20px;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+
+/* Presentation Mode & Print Stylesheet */
+body.presentation-mode {
+  font-size: 18px;
+  line-height: 1.6;
+  padding: 32px 48px;
+}
+body.presentation-mode .topnav,
+body.presentation-mode footer,
+body.presentation-mode .tools,
+body.presentation-mode .scroll {
+  display: none !important;
+}
+body.presentation-mode h1 { font-size: 34px; }
+body.presentation-mode h2 { font-size: 24px; }
+body.presentation-mode .kpi-value { font-size: 36px; }
+
+@media print {
+  body { background: #fff !important; color: #000 !important; font-size: 10pt; padding: 0; }
+  .topnav, #banner, button, input, select, .tools, .scroll, footer nav { display: none !important; }
+  .card { border: 1px solid #ccc !important; background: #fff !important; color: #000 !important; box-shadow: none !important; break-inside: avoid; margin-bottom: 12px; }
+  .badge { border: 1px solid #666 !important; background: #eee !important; color: #000 !important; }
+  .takeaway-banner { border: 1px solid #000 !important; background: #f5f5f5 !important; color: #000 !important; }
+  svg text { fill: #000 !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+</style>
+</head>
+<body>
+<nav class="topnav" aria-label="Dashboard">{{primary}}</nav>
+
+<main>
+  <header class="page-head">
+    <div>
+      <div class="muted mono" style="font-size: 11px; letter-spacing: 0.05em;">SCHRÖDINGER'S SERVER · RESEARCH OBSERVATORY</div>
+      <h1>{{title}}</h1>
+    </div>
+    <div id="page-status" class="muted mono" role="status" aria-live="polite">NO DATA · waiting for API</div>
+  </header>
+  <p id="banner">Scope UNKNOWN · Policy profile UNKNOWN</p>
+  <div id="content" aria-live="polite">NO DATA · No evidence loaded.</div>
+</main>
+
+<footer class="page-foot">
+  <nav aria-label="Evidence &amp; Proof"><strong>Evidence &amp; Proof</strong> {{secondary}}</nav>
+  <div id="foot-left">SCHRÖDINGER'S SERVER &bull; RESEARCH DEFENSE ARTIFACT</div>
+  <div id="foot-right">Scope: UNKNOWN &bull; Profile: UNKNOWN &bull; Mode: Loopback</div>
+</footer>
+
+<script>
+'use strict';
+
+const el = (tag, textValue = '', cls = '') => {
+  const node = document.createElement(tag);
+  if (textValue !== null && textValue !== undefined && textValue !== '') {
+    node.textContent = String(textValue);
+  }
+  if (cls) node.className = cls;
+  return node;
+};
+
+const statusClass = (s) => {
+  const v = String(s || '').toUpperCase();
+  if (v === 'DONE' || v === 'RECORDED') return 'badge done';
+  if (v === 'EXPLORATORY') return 'badge exploratory';
+  if (v === 'INVALID') return 'badge invalid';
+  if (v === 'NOT RUN' || v === 'INCONCLUSIVE') return 'badge inconclusive';
+  return 'badge';
+};
+
+function updateFooter(meta) {
+  const right = document.getElementById('foot-right');
+  if (!right) return;
+  const scope = (meta && meta.scope) ? meta.scope : 'UNKNOWN';
+  const profile = (meta && meta.policy_profile) ? meta.policy_profile : 'UNKNOWN';
+  right.textContent = `Scope: ${scope} • Profile: ${profile} • Mode: Loopback`;
+}
+
+function setBanner(meta, extraWarnText = '') {
+  const banner = document.getElementById('banner');
+  const scope = (meta && meta.scope) ? meta.scope : 'UNKNOWN';
+  const profile = (meta && meta.policy_profile) ? meta.policy_profile : 'UNKNOWN';
+  const parts = [`Scope ${scope}`, `Policy profile ${profile}`];
+  if (meta && meta.demo_label) parts.push(meta.demo_label);
+  if (meta && meta.status) parts.push(`Status ${meta.status}`);
+  if (meta && meta.source_file) parts.push(`Source ${meta.source_file}`);
+  if (extraWarnText) {
+    parts.push(extraWarnText);
+    banner.className = 'warn';
+  } else if (meta && (meta.demo_label || ['badge invalid', 'badge inconclusive'].includes(statusClass(meta.status)))) {
+    banner.className = 'warn';
+  } else {
+    banner.className = '';
+  }
+  banner.textContent = parts.join(' · ');
+  updateFooter(meta);
+}
+
+function setStatus(msg) {
+  const st = document.getElementById('page-status');
+  if (st) st.textContent = msg;
+}
+
+async function fetchJson(url) {
+  const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+  const body = await res.json();
+  return { ok: res.ok, status: res.status, body };
+}
+
+function renderJsonTree(value, keyLabel = null) {
+  if (value === null || typeof value !== 'object') {
+    const row = el('div', '', 'tree-leaf');
+    if (keyLabel !== null) {
+      const k = el('span', keyLabel + ': ', 'muted');
+      row.appendChild(k);
+    }
+    row.appendChild(el('span', value === null ? 'null' : String(value)));
+    return row;
+  }
+  if (keyLabel?.endsWith('_returncodes')) keyLabel = 'Harness exit codes';
+  const details = document.createElement('details');
+  details.open = keyLabel === null;
+  const isArr = Array.isArray(value);
+  const keys = Object.keys(value);
+  const label = keyLabel !== null
+    ? `${keyLabel} (${isArr ? value.length + ' items' : keys.length + ' keys'})`
+    : (isArr ? `Array (${value.length})` : `Object (${keys.length})`);
+  details.appendChild(el('summary', label));
+  for (const k of keys) {
+    details.appendChild(renderJsonTree(value[k], k));
+  }
+  return details;
+}
+
+function makeBadgeRow(meta) {
+  const wrap = el('div');
+  const seen = new Set();
+  if (meta.scope) wrap.appendChild(el('span', `Scope: ${meta.scope}`, 'badge'));
+  if (meta.status) wrap.appendChild(el('span', meta.status, statusClass(meta.status)));
+  if (meta.policy_profile) {
+    wrap.appendChild(el('span', `Profile: ${meta.policy_profile}`, 'badge'));
+    seen.add(meta.policy_profile);
+  }
+  if (meta.demo_label && !seen.has(meta.demo_label)) {
+    wrap.appendChild(el('span', meta.demo_label, 'badge warn'));
+    seen.add(meta.demo_label);
+  }
+  if (meta.source_file) wrap.appendChild(el('span', meta.source_file, 'badge mono'));
+  return wrap;
+}
+
+function makeCopyButton(textToCopy, label = 'Copy') {
+  const btn = el('button', label);
+  btn.type = 'button';
+  btn.style.marginLeft = '8px';
+  btn.style.fontSize = '11px';
+  btn.style.padding = '3px 8px';
+  btn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = label; }, 1500);
+    } catch (e) {
+      btn.textContent = 'Failed';
+    }
+  });
+  return btn;
+}
+
+// =============================================================
+// 1. Evidence Vault (/evidence)
+// =============================================================
+async function initEvidence() {
+  const content = document.getElementById('content');
+  content.replaceChildren(el('p', 'Loading evidence index and progress...', 'muted mono'));
+  let idxRes, progRes;
+  try {
+    [idxRes, progRes] = await Promise.all([
+      fetchJson('/api/evidence/index'),
+      fetchJson('/api/progress')
+    ]);
+  } catch (e) {
+    setStatus('NO DATA · API unavailable');
+    content.replaceChildren(el('div', 'NO DATA · Failed to reach evidence endpoints.', 'card'));
+    return;
+  }
+
+  const idx = idxRes.body;
+  setBanner(idx);
+  setStatus(`Loaded ${idx.items ? idx.items.length : 0} evidence items`);
+
+  const container = el('div');
+
+  // Evidence Index + Detail Drawer
+  const grid = el('div', '', 'grid-2');
+  const listCard = el('section', '', 'card');
+  listCard.appendChild(el('h2', 'Allowlisted Research Evidence Catalog'));
+  const items = (idx && Array.isArray(idx.items)) ? idx.items : [];
+  if (!items.length) {
+    listCard.appendChild(el('p', idx.empty || 'NO DATA · No evidence items indexed.', 'muted'));
+    grid.appendChild(listCard);
+    container.appendChild(grid);
+    content.replaceChildren(container);
+    return;
+  }
+
+  let activeStatusFilter = 'ALL';
+  let activeKindFilter = 'ALL';
+  let sortField = 'title';
+  let searchText = '';
+  let selectedId = null;
+
+  const tools = el('div', '', 'tools');
+  const searchInput = document.createElement('input');
+  searchInput.placeholder = 'Search by ID, title, or source path...';
+  searchInput.setAttribute('aria-label', 'Filter evidence');
+  tools.appendChild(searchInput);
+
+  const sortSelect = document.createElement('select');
+  sortSelect.setAttribute('aria-label', 'Sort evidence items');
+  const sortTitle = el('option', 'Sort by Title'); sortTitle.value = 'title';
+  const sortStatus = el('option', 'Sort by Status'); sortStatus.value = 'status';
+  const sortKind = el('option', 'Sort by Kind'); sortKind.value = 'kind';
+  sortSelect.append(sortTitle, sortStatus, sortKind);
+  sortSelect.addEventListener('change', () => {
+    sortField = sortSelect.value;
+    renderList();
+  });
+  tools.appendChild(sortSelect);
+
+  // Status filter chips
+  const filterStatuses = ['ALL', ...new Set(items.map(item => item.status))];
+  const statusFilterBtns = [];
+  for (const fs of filterStatuses) {
+    const btn = el('button', fs === 'ALL' ? 'All Status' : fs, fs === 'ALL' ? 'active-filter' : '');
+    btn.type = 'button';
+    btn.addEventListener('click', () => {
+      activeStatusFilter = fs;
+      for (const b of statusFilterBtns) b.className = (b === btn) ? 'active-filter' : '';
+      renderList();
+    });
+    statusFilterBtns.push(btn);
+    tools.appendChild(btn);
+  }
+
+  const divider = el('span', '|', 'muted');
+  divider.style.margin = '0 6px';
+  divider.style.userSelect = 'none';
+  tools.appendChild(divider);
+
+  // Kind filter chips (All, JSON, Markdown)
+  const filterKinds = ['ALL', 'json', 'markdown'];
+  const kindFilterBtns = [];
+  for (const fk of filterKinds) {
+    const btn = el('button', fk === 'ALL' ? 'All Kinds' : fk.toUpperCase(), fk === 'ALL' ? 'active-filter' : '');
+    btn.type = 'button';
+    btn.addEventListener('click', () => {
+      activeKindFilter = fk;
+      for (const b of kindFilterBtns) b.className = (b === btn) ? 'active-filter' : '';
+      renderList();
+    });
+    kindFilterBtns.push(btn);
+    tools.appendChild(btn);
+  }
+
+  listCard.appendChild(tools);
+  const listWrap = el('div', '', 'scroll');
+  listCard.appendChild(listWrap);
+
+  const inspectorCard = el('section', '', 'card');
+  inspectorCard.appendChild(el('h2', 'Evidence Inspector & Payload Viewer'));
+  const inspectorMeta = el('div', '', 'muted');
+  inspectorMeta.appendChild(el('p', 'Select an evidence item from the catalog to inspect verified raw contents.'));
+  const inspectorBody = el('div');
+  inspectorCard.append(inspectorMeta, inspectorBody);
+
+  async function inspectItem(item) {
+    selectedId = item.id;
+    renderList();
+    inspectorMeta.replaceChildren(el('p', `Loading ${item.id}...`, 'muted mono'));
+    inspectorBody.replaceChildren();
+
+    try {
+      const res = await fetchJson(`/api/evidence/${encodeURIComponent(item.id)}`);
+      const payload = res.body;
+      inspectorMeta.replaceChildren();
+      const topTitleRow = el('div', '', 'tools');
+      topTitleRow.appendChild(el('h3', payload.title || item.id));
+      if (payload.source_file) {
+        topTitleRow.appendChild(makeCopyButton(payload.source_file, 'Copy Source Path'));
+      }
+      inspectorMeta.appendChild(topTitleRow);
+      inspectorMeta.appendChild(makeBadgeRow(payload));
+
+      if (!res.ok || payload.data === null || payload.data === undefined) {
+        inspectorBody.replaceChildren(el('p', payload.empty || 'NO DATA · Evidence unavailable.', 'muted mono'));
+        return;
+      }
+
+      if (payload.kind === 'markdown') {
+        const copyMdBtn = makeCopyButton(payload.data.text || '', 'Copy Markdown Text');
+        inspectorBody.appendChild(copyMdBtn);
+        const pre = el('pre', payload.data.text || '', 'md-view');
+        pre.style.marginTop = '10px';
+        inspectorBody.appendChild(pre);
+      } else {
+        const copyJsonBtn = makeCopyButton(JSON.stringify(payload.data, null, 2), 'Copy JSON Payload');
+        inspectorBody.appendChild(copyJsonBtn);
+        const treeWrap = el('div', '', 'tree scroll');
+        treeWrap.style.marginTop = '10px';
+        treeWrap.appendChild(renderJsonTree(payload.data));
+        inspectorBody.appendChild(treeWrap);
+      }
+    } catch (e) {
+      inspectorMeta.replaceChildren(el('p', 'NO DATA · Failed to load evidence item.', 'muted mono'));
+      inspectorBody.replaceChildren();
+    }
+  }
+
+  function renderList() {
+    listWrap.replaceChildren();
+    const q = searchText.trim().toLowerCase();
+    const filtered = items.filter((it) => {
+      if (activeStatusFilter !== 'ALL' && String(it.status).toUpperCase() !== activeStatusFilter.toUpperCase()) return false;
+      if (activeKindFilter !== 'ALL' && it.kind !== activeKindFilter) return false;
+      if (!q) return true;
+      return `${it.id} ${it.title} ${it.source_file}`.toLowerCase().includes(q);
+    });
+
+    filtered.sort((a, b) => {
+      if (sortField === 'status') return String(a.status).localeCompare(String(b.status));
+      if (sortField === 'kind') return String(a.kind).localeCompare(String(b.kind));
+      return String(a.title || a.id).localeCompare(String(b.title || b.id));
+    });
+
+    if (!filtered.length) {
+      listWrap.appendChild(el('p', 'No matching evidence items found.', 'muted'));
+      return;
+    }
+
+    for (const it of filtered) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'item-btn' + (selectedId === it.id ? ' selected' : '');
+      const headRow = el('div', '', 'tools');
+      headRow.appendChild(el('strong', it.title || it.id));
+      headRow.appendChild(el('span', (it.kind || 'json').toUpperCase(), 'badge mono'));
+      btn.append(headRow, makeBadgeRow(it));
+      btn.addEventListener('click', () => inspectItem(it));
+      listWrap.appendChild(btn);
+    }
+  }
+
+  searchInput.addEventListener('input', () => {
+    searchText = searchInput.value;
+    renderList();
+  });
+
+  renderList();
+  grid.append(listCard, inspectorCard);
+  container.appendChild(grid);
+  content.replaceChildren(container);
+
+  if (items.length > 0) {
+    inspectItem(items[0]);
+  }
+}
+
+// =============================================================
+// 2. Model Observatory (/ml)
+// =============================================================
+async function initMl() {
+  const content = document.getElementById('content');
+  content.replaceChildren(el('p', 'Loading ML experiment metrics, controls court, and diagnostic reports...', 'muted mono'));
+
+  const settled = await Promise.allSettled([
+    fetchJson('/api/evidence/metrics'),
+    fetchJson('/api/evidence/EXPERIMENT1_RESULT'),
+    fetchJson('/api/evidence/NULL_ROOT_CAUSE'),
+    fetchJson('/api/evidence/ROOT_CAUSE'),
+    fetchJson('/api/progress'),
+    fetchJson('/api/evidence/index')
+  ]);
+
+  const getBody = (idx) => (settled[idx].status === 'fulfilled' ? settled[idx].value : null);
+  const metricsRes = getBody(0);
+  const exp1Res = getBody(1);
+  const nullRcRes = getBody(2);
+  const rcRes = getBody(3);
+  const progressRes = getBody(4);
+  const indexRes = getBody(5);
+
+  const metricsMeta = metricsRes ? metricsRes.body : null;
+  const report = (exp1Res && exp1Res.body && exp1Res.body.data && exp1Res.body.data.text) ? exp1Res.body.data.text : '';
+  const overallVerdict = report.split(/\r?\n/).find(line => /^NO [A-Z ]+GAIN$/.test(line)) || '';
+
+  setBanner(metricsMeta, overallVerdict);
+  if (!metricsRes && !exp1Res && !nullRcRes && !rcRes) {
+    setStatus('NO DATA · API unavailable');
+    content.replaceChildren(el('div', 'NO DATA · ML evidence endpoints unavailable.', 'card'));
+    return;
+  }
+  setStatus("Loaded ML empirical evidence and controls court");
+
+  const container = el('div');
+
+  // Page Heading & Full-Width Verdict Banner
+  const headBox = el('div', '', 'card');
+  headBox.style.marginBottom = '18px';
+  const h1 = el('h1', 'What we measured, and what we could not prove');
+  h1.style.fontSize = '24px';
+  h1.style.margin = '0 0 8px 0';
+  headBox.appendChild(h1);
+  headBox.appendChild(el('div', 'Pre-registered empirical evaluation of the core Gatekeeper hypothesis against null controls.', 'muted'));
+
+  if (overallVerdict) {
+    const vBanner = el('div', '', 'card warn');
+    vBanner.style.marginTop = '12px';
+    vBanner.style.borderLeft = '4px solid var(--invalid)';
+    vBanner.appendChild(el('strong', 'Official Empirical Finding: ' + overallVerdict, 'mono'));
+    headBox.appendChild(vBanner);
+  }
+  container.appendChild(headBox);
+
+  // Section 1: "Controls Court" - Grouped Bar / Lollipop Visualization
+  const courtCard = el('section', '', 'card');
+  courtCard.appendChild(el('h2', 'Controls Court: Recall Under Null Hypotheses'));
+  courtCard.appendChild(el('p', 'Per-stage comparison of recall at the report budget across Learned Model, Shuffled-Label Control, Constant-Label Control, and Strongest Baseline. Dashed line denotes random-selection reference.', 'muted'));
+
+  const mData = metricsMeta && metricsMeta.data ? metricsMeta.data : {};
+  const stages = ['S2', 'S4', 'S5'];
+
+  const courtGrid = el('div', '', 'grid-3');
+  courtGrid.style.marginTop = '14px';
+
+  stages.forEach(st => {
+    const sObj = mData[st];
+    const sCard = el('div', '', 'card');
+    sCard.style.background = 'var(--surface-inset)';
+    sCard.style.padding = '14px';
+
+    const sHead = el('div', '', 'tools');
+    sHead.appendChild(el('strong', 'Stage ' + st + ' Evaluation', 'mono'));
+    if (sObj?.verdict) sHead.appendChild(el('span', sObj.verdict, statusClass(sObj.verdict)));
+    sCard.appendChild(sHead);
+
+    if (!sObj || !sObj.metrics) {
+      sCard.appendChild(el('p', 'NO DATA for ' + st, 'muted mono'));
+      courtGrid.appendChild(sCard);
+      return;
+    }
+
+    const mModels = sObj.metrics;
+    const baseName = sObj.baseline || 'baseline';
+    const match = report.match(/recall at the ([\d.]+)% budget/i);
+    const budgetKey = match ? String(Number(match[1]) / 100) : '';
+
+    const getRecall = (mKey) => {
+      const bObj = mModels[mKey] && mModels[mKey].budgets && mModels[mKey].budgets[budgetKey];
+      return bObj && Number.isFinite(bObj.recall) ? bObj.recall : null;
+    };
+
+    const lRecall = getRecall('learned');
+    const sRecall = getRecall('shuffle');
+    const cRecall = getRecall('constant');
+    const bRecall = getRecall(baseName);
+    const random = getRecall('random');
+    const maxRecall = Math.max(lRecall, sRecall, cRecall, bRecall, random) || 1;
+
+    // SVG Lollipop Chart
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 240 140');
+    svg.setAttribute('class', 'chart');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Stage ' + st + ' controls court lollipop chart');
+    svg.style.maxHeight = '140px';
+
+    if (random !== null) {
+      const randX = Math.round(50 + (random / maxRecall) * 170);
+      const refLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      refLine.setAttribute('x1', String(randX));
+      refLine.setAttribute('y1', '10');
+      refLine.setAttribute('x2', String(randX));
+      refLine.setAttribute('y2', '120');
+      refLine.setAttribute('stroke', 'var(--text-tertiary)');
+      refLine.setAttribute('stroke-width', '1');
+      refLine.setAttribute('stroke-dasharray', '3,3');
+      svg.appendChild(refLine);
+
+      const refText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      refText.setAttribute('x', String(randX));
+      refText.setAttribute('y', '132');
+      refText.setAttribute('text-anchor', 'middle');
+      refText.setAttribute('fill', 'var(--text-tertiary)');
+      refText.setAttribute('font-size', '8');
+      refText.setAttribute('font-family', 'ui-monospace, monospace');
+      refText.textContent = 'Random (' + random.toFixed(3) + ')';
+      svg.appendChild(refText);
+    }
+
+    const candidates = [
+      { name: 'Learned', val: lRecall, color: 'var(--sea-glass)', y: 25 },
+      { name: 'Shuffle', val: sRecall, color: 'var(--muted-coral)', y: 50 },
+      { name: 'Constant', val: cRecall, color: 'var(--soft-brass)', y: 75 },
+      { name: 'Baseline', val: bRecall, color: 'var(--research-lavender)', y: 100 }
+    ];
+
+    candidates.filter(c => c.val !== null).forEach(c => {
+      const cx = Math.round(50 + (c.val / maxRecall) * 170);
+
+      // Label
+      const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      txt.setAttribute('x', '45');
+      txt.setAttribute('y', String(c.y + 3));
+      txt.setAttribute('text-anchor', 'end');
+      txt.setAttribute('fill', 'var(--text-secondary)');
+      txt.setAttribute('font-size', '9');
+      txt.setAttribute('font-family', 'ui-monospace, monospace');
+      txt.textContent = c.name;
+      svg.appendChild(txt);
+
+      // Stem
+      const stem = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      stem.setAttribute('class', 'chart-bar');
+      stem.setAttribute('x1', '50');
+      stem.setAttribute('y1', String(c.y));
+      stem.setAttribute('x2', String(cx));
+      stem.setAttribute('y2', String(c.y));
+      stem.setAttribute('stroke', c.color);
+      stem.setAttribute('stroke-width', '1.5');
+      svg.appendChild(stem);
+
+      // Circle head
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', String(cx));
+      circle.setAttribute('cy', String(c.y));
+      circle.setAttribute('r', '4');
+      circle.setAttribute('fill', c.color);
+      circle.setAttribute('tabindex', '0');
+      const tipText = c.name + ' Recall: ' + Number(c.val).toFixed(4) + ' (results/exp1/metrics.json)';
+      circle.setAttribute('aria-label', tipText);
+      const titleElem = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+      titleElem.textContent = tipText;
+      circle.appendChild(titleElem);
+      svg.appendChild(circle);
+    });
+
+    sCard.appendChild(svg);
+
+    const valSummary = el('div', '', 'muted mono');
+    valSummary.style.fontSize = '11px';
+    valSummary.style.marginTop = '6px';
+    valSummary.textContent = 'Learned: ' + (lRecall?.toFixed(4) ?? 'NO DATA') + ' | Shuffle: ' + (sRecall?.toFixed(4) ?? 'NO DATA') + ' | Constant: ' + (cRecall?.toFixed(4) ?? 'NO DATA');
+    sCard.appendChild(valSummary);
+
+    courtGrid.appendChild(sCard);
+  });
+
+  courtCard.appendChild(courtGrid);
+  container.appendChild(courtCard);
+
+  // Section 2: Experiment Ledger Timeline
+  const ledgerCard = el('section', '', 'card');
+  ledgerCard.appendChild(el('h2', 'Experiment Ledger Timeline'));
+  ledgerCard.appendChild(el('p', 'Chronological investigation sequence from pre-registered protocol through null diagnostics and root-cause analysis.', 'muted'));
+
+  const timelineList = el('div', '', 'timeline');
+  timelineList.style.marginTop = '14px';
+
+  const evidenceItems = indexRes?.body?.items || [];
+  const ledgerIds = ['NULL_DIAGNOSIS', 'POSTHOC_ML_EVAL', 'PRECOMMAND_NOT_VERIFIABLE', 'EXPERIMENT1_RESULT', 'ROOT_CAUSE'];
+  evidenceItems.filter(st => ledgerIds.includes(st.id)).forEach(st => {
+    const item = el('div', '', 'timeline-step');
+    const iHead = el('div', '', 'tools');
+    iHead.appendChild(el('strong', st.title));
+    iHead.appendChild(el('span', st.status, statusClass(st.status)));
+    const evLink = document.createElement('a');
+    evLink.href = '/evidence';
+    evLink.className = 'mono muted';
+    evLink.textContent = '[Vault: ' + st.id + ']';
+    iHead.appendChild(evLink);
+    item.appendChild(iHead);
+
+
+    const src = el('div', 'Source: ' + st.source_file, 'mono muted');
+    src.style.fontSize = '11px';
+    item.appendChild(src);
+
+    timelineList.appendChild(item);
+  });
+
+  ledgerCard.appendChild(timelineList);
+  container.appendChild(ledgerCard);
+
+  // Section 3: "Proved / Not Proved" Two-Column Panel (from /api/progress)
+  const provedCard = el('section', '', 'card');
+  provedCard.appendChild(el('h2', 'Evidence-Based Progress: Proved vs Not Proved'));
+
+  const pData = progressRes && progressRes.body && progressRes.body.data;
+  const pItems = pData && Array.isArray(pData.items) ? pData.items : [];
+  const pNote = (progressRes && progressRes.body && progressRes.body.note) || 'Weighted checklist of project work, not a performance measure.';
+
+  const provedGrid = el('div', '', 'grid-2');
+  provedGrid.style.marginTop = '12px';
+
+  const colProved = el('div', '', 'card');
+  colProved.style.background = 'var(--surface-inset)';
+  colProved.appendChild(el('h3', 'Proved & Verified Milestones', ''));
+  const provedList = el('div');
+
+  const colUnproved = el('div', '', 'card');
+  colUnproved.style.background = 'var(--surface-inset)';
+  colUnproved.appendChild(el('h3', 'Not Proved / Open Limitations', ''));
+  const unprovedList = el('div');
+
+  pItems.forEach(it => {
+    const title = it[0];
+    const weight = it[1];
+    const status = String(it[2] || '');
+    const evText = it[3];
+
+    const row = el('div', '', 'card');
+    row.style.padding = '8px 12px';
+    row.style.margin = '6px 0';
+
+    const rHead = el('div', '', 'tools');
+    rHead.appendChild(el('strong', title, 'mono'));
+    rHead.appendChild(el('span', status, statusClass(status)));
+    row.appendChild(rHead);
+
+    const rSub = el('div', 'Weight: ' + weight + ' · ' + evText, 'muted mono');
+    rSub.style.fontSize = '11px';
+    rSub.style.marginTop = '4px';
+    row.appendChild(rSub);
+
+    if (status.toLowerCase() === 'done') {
+      provedList.appendChild(row);
+    } else {
+      unprovedList.appendChild(row);
+    }
+  });
+
+  colProved.appendChild(provedList);
+  colUnproved.appendChild(unprovedList);
+  provedGrid.append(colProved, colUnproved);
+  provedCard.appendChild(provedGrid);
+
+  const noteBox = el('div', pNote, 'muted mono');
+  noteBox.style.marginTop = '10px';
+  noteBox.style.fontSize = '11px';
+  provedCard.appendChild(noteBox);
+  container.appendChild(provedCard);
+
+  // Section 4: Collapsible Cards for Secondary Evidence
+  const secCard = el('section', '', 'card');
+  secCard.appendChild(el('h2', 'Secondary Evidence & Extended Studies'));
+  secCard.appendChild(el('p', 'Supporting investigations and downstream validations preserved in the Evidence Vault.', 'muted'));
+
+  const routes = {COST_PER_TIER: '/cost', REPLAY_RESULT: '/replay', DETECTOR_RESULT: '/detector', marker_consistency: '/evidence'};
+  evidenceItems.filter(s => Object.hasOwn(routes, s.id)).forEach(s => {
+    const det = el('details');
+    det.style.marginTop = '8px';
+    const sum = el('summary');
+    sum.appendChild(el('strong', s.title + ' '));
+    sum.appendChild(el('span', s.status, statusClass(s.status)));
+    det.appendChild(sum);
+
+    const body = el('div', '', 'card');
+    body.style.background = 'var(--surface-inset)';
+    body.style.margin = '8px 0 0 16px';
+    body.appendChild(el('p', s.source_file, 'muted'));
+    const link = document.createElement('a');
+    link.href = routes[s.id];
+    link.textContent = 'View full findings in ' + s.title + ' →';
+    body.appendChild(link);
+    det.appendChild(body);
+
+    secCard.appendChild(det);
+  });
+
+  container.appendChild(secCard);
+
+
+
+  content.replaceChildren(container);
+}
+
+
+async function initCost() {
+  const content = document.getElementById('content');
+  content.replaceChildren(el('p', 'Loading matched resource measurements and cost study...', 'muted mono'));
+  const settled = await Promise.allSettled([
+    fetchJson('/api/evidence/COST_PER_TIER'),
+    fetchJson('/api/evidence/cost_T1_only'),
+    fetchJson('/api/evidence/cost_T2_only'),
+    fetchJson('/api/evidence/cost_model'),
+    fetchJson('/api/evidence/concurrency_probe')
+  ]);
+
+  const getBody = (idx) => (settled[idx].status === 'fulfilled' ? settled[idx].value : null);
+  const costTierRes = getBody(0);
+  const t1Res = getBody(1);
+  const t2Res = getBody(2);
+  const modelRes = getBody(3);
+  const probeRes = getBody(4);
+
+  const costMeta = costTierRes ? costTierRes.body : (t1Res ? t1Res.body : null);
+  setBanner(costMeta);
+  if (!costTierRes && !t1Res && !t2Res && !modelRes) {
+    setStatus('NO DATA · API unavailable');
+    content.replaceChildren(el('div', 'NO DATA · Cost endpoints unavailable.', 'card'));
+    return;
+  }
+  setStatus('Loaded resource measurements and cost study');
+
+  const container = el('div');
+
+  // Mandatory verbatim limitation callout from COST_PER_TIER
+  const limitCard = el('section', '', 'card warn');
+  limitCard.appendChild(el('h2', 'Matched Laboratory Methodology & Confounding Limitation'));
+  let matchedParagraph = 'NO DATA';
+  if (costTierRes && costTierRes.body && costTierRes.body.data && typeof costTierRes.body.data.text === 'string') {
+    const rawText = costTierRes.body.data.text;
+    const parts = rawText.split(/\r?\n\r?\n/);
+    const found = parts.find((p) => p.trim().startsWith('Matched session count'));
+    if (found) matchedParagraph = found.trim();
+  }
+  limitCard.appendChild(el('p', matchedParagraph));
+  if (costTierRes && costTierRes.body) limitCard.appendChild(makeBadgeRow(costTierRes.body));
+  container.appendChild(limitCard);
+
+  // Range-Bar Visuals with DYNAMIC scale (no fixed 20% cap)
+  const t1Runs = (t1Res && t1Res.body && t1Res.body.data && Array.isArray(t1Res.body.data.runs)) ? t1Res.body.data.runs : [];
+  const t2Runs = (t2Res && t2Res.body && t2Res.body.data && Array.isArray(t2Res.body.data.runs)) ? t2Res.body.data.runs : [];
+
+  if (t1Runs.length || t2Runs.length) {
+    const rangeCard = el('section', '', 'card');
+    rangeCard.appendChild(el('h2', 'Resource Spread by Repeat (Min-Max Range Bars)'));
+    rangeCard.appendChild(el('p', 'Visualizing mean and max CPU percentage across repeated runs with dynamically bounded chart scale.', 'muted'));
+
+    const allRuns = [
+      ...t1Runs.map((r) => ({ target: 'T1', ...r })),
+      ...t2Runs.map((r) => ({ target: 'T2', ...r }))
+    ].filter(r => Number.isFinite(r.stats?.mean_cpu_pct) && Number.isFinite(r.stats?.max_cpu_pct));
+
+    let peakCpu = 0;
+    for (const r of allRuns) {
+      const c = r.stats.max_cpu_pct;
+      if (c > peakCpu) peakCpu = c;
+    }
+    const maxCpu = Math.max(peakCpu * 1.25, 2.5);
+
+    const rangeWrap = el('div', '', 'scroll');
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 620 220');
+    svg.setAttribute('class', 'chart');
+    svg.style.maxHeight = '220px';
+
+    const chartH = 140;
+    const chartW = 520;
+    const startX = 65;
+    const startY = 25;
+
+    // Grid lines
+    for (let i = 0; i <= 4; i++) {
+      const val = (maxCpu * i) / 4;
+      const y = startY + chartH - (val / maxCpu) * chartH;
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', String(startX));
+      line.setAttribute('x2', String(startX + chartW));
+      line.setAttribute('y1', String(y));
+      line.setAttribute('y2', String(y));
+      line.setAttribute('stroke', '#2B4048');
+      svg.appendChild(line);
+
+      const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      txt.setAttribute('x', String(startX - 8));
+      txt.setAttribute('y', String(y + 4));
+      txt.setAttribute('text-anchor', 'end');
+      txt.setAttribute('fill', '#A5B6BA');
+      txt.setAttribute('font-size', '10');
+      txt.setAttribute('font-family', 'ui-monospace');
+      txt.textContent = `${val.toFixed(2)}%`;
+      svg.appendChild(txt);
+    }
+
+    const slotW = Math.floor(chartW / (allRuns.length || 1));
+    for (let i = 0; i < allRuns.length; i++) {
+      const r = allRuns[i];
+      const meanCpu = r.stats.mean_cpu_pct;
+      const maxC = r.stats.max_cpu_pct;
+      const x = startX + i * slotW + slotW / 2;
+
+      const yMax = startY + chartH - Math.min(chartH, (maxC / maxCpu) * chartH);
+      const yMean = startY + chartH - Math.min(chartH, (meanCpu / maxCpu) * chartH);
+
+      const whisker = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      whisker.setAttribute('x1', String(x));
+      whisker.setAttribute('x2', String(x));
+      whisker.setAttribute('y1', String(yMax));
+      whisker.setAttribute('y2', String(startY + chartH));
+      whisker.setAttribute('stroke', r.target === 'T1' ? '#87C6B9' : '#D6B48D');
+      whisker.setAttribute('stroke-width', '3');
+      svg.appendChild(whisker);
+
+      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      dot.setAttribute('cx', String(x));
+      dot.setAttribute('cy', String(yMean));
+      dot.setAttribute('r', '4');
+      dot.setAttribute('fill', '#fff');
+      svg.appendChild(dot);
+
+      const lbl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      lbl.setAttribute('x', String(x));
+      lbl.setAttribute('y', String(startY + chartH + 16));
+      lbl.setAttribute('text-anchor', 'middle');
+      lbl.setAttribute('fill', '#A5B6BA');
+      lbl.setAttribute('font-size', '9');
+      lbl.setAttribute('font-family', 'ui-monospace');
+      lbl.textContent = `${r.target}-R${r.repeat}`;
+      svg.appendChild(lbl);
+    }
+
+    rangeWrap.appendChild(svg);
+    rangeCard.appendChild(rangeWrap);
+    container.appendChild(rangeCard);
+  }
+
+  // Matched Measurements Table (T1 vs T2)
+  const measCard = el('section', '', 'card');
+  measCard.appendChild(el('h2', 'Matched Hardware Resource Measurements'));
+  measCard.appendChild(el('p', 'Comparative CPU and memory observed across isolated pure runs (Spike S2 protocol).', 'muted'));
+
+  if (!t1Runs.length && !t2Runs.length) {
+    measCard.appendChild(el('p', 'NO DATA · Pure tier measurements unavailable.', 'muted mono'));
+  } else {
+    const tbl = el('table');
+    const thead = el('thead');
+    const htr = el('tr');
+    for (const h of ['Target Tier', 'Repeat', 'Wall Time (s)', 'Mean CPU %', 'Max CPU %', 'Mean MB', 'Max MB']) {
+      htr.appendChild(el('th', h));
+    }
+    thead.appendChild(htr);
+    const tbody = el('tbody');
+
+    const addRunRows = (target, runs) => {
+      for (const r of runs) {
+        const tr = el('tr');
+        const st = r.stats || {};
+        tr.appendChild(el('td', target, 'mono'));
+        tr.appendChild(el('td', String(r.repeat || ''), 'mono'));
+        tr.appendChild(el('td', st.wall_time !== undefined ? String(st.wall_time) : 'NO DATA', 'mono'));
+        tr.appendChild(el('td', st.mean_cpu_pct !== undefined ? String(st.mean_cpu_pct) : 'NO DATA', 'mono'));
+        tr.appendChild(el('td', st.max_cpu_pct !== undefined ? String(st.max_cpu_pct) : 'NO DATA', 'mono'));
+        tr.appendChild(el('td', st.mean_memory_mb !== undefined ? String(st.mean_memory_mb) : 'NO DATA', 'mono'));
+        tr.appendChild(el('td', st.max_memory_mb !== undefined ? String(st.max_memory_mb) : 'NO DATA', 'mono'));
+        tbody.appendChild(tr);
+      }
+    };
+    addRunRows('T1', t1Runs);
+    addRunRows('T2', t2Runs);
+    tbl.append(thead, tbody);
+    measCard.appendChild(el('div', '', 'scroll')).appendChild(tbl);
+  }
+  container.appendChild(measCard);
+
+  content.replaceChildren(container);
+}
+
+// =============================================================
+// 4. Session Forensics (/session) — 3-Level Investigative Architecture
+// =============================================================
+const RULE_EXPLANATIONS = {
+  'ml_model_s3': 'Logistic regression score.', // models/model_s3.json
+  'rule_r7_decision_tree': 'Constant-score fallback labelled R7.' // gatekeeper/decision_api.py
+};
+
+async function initSession() {
+  const content = document.getElementById('content');
+  content.replaceChildren(el('p', 'Loading recorded sessions and decision logs...', 'muted mono'));
+
+  let sessRes;
+  try {
+    sessRes = await fetchJson('/api/sessions');
+  } catch (e) {
+    setStatus('NO DATA · API unavailable');
+    content.replaceChildren(el('div', 'NO DATA · Failed to load sessions list.', 'card'));
+    return;
+  }
+
+  const sData = sessRes.body;
+  setBanner(sData ? sData.metadata : null);
+  const sessions = (sData && Array.isArray(sData.sessions)) ? sData.sessions : [];
+  setStatus(`Loaded ${sessions.length} recorded sessions`);
+
+  const container = el('div');
+  const grid = el('div', '', 'grid-forensics');
+
+  // Level 1: Left — Session Navigator
+  const listCard = el('section', '', 'card');
+  listCard.appendChild(el('h2', 'Session Navigator'));
+
+  let queryText = '';
+  let tierFilter = 'all';
+  let provFilter = 'all';
+  let activeSessionId = null;
+
+  const urlParamId = new URLSearchParams(window.location.search).get('id');
+  if (urlParamId) activeSessionId = urlParamId;
+
+  const tools = el('div', '', 'tools');
+  const searchInput = document.createElement('input');
+  searchInput.placeholder = 'Search by session or visitor ID...';
+  searchInput.value = queryText;
+  searchInput.setAttribute('aria-label', 'Filter sessions');
+  tools.appendChild(searchInput);
+
+  const filterSelect = document.createElement('select');
+  filterSelect.setAttribute('aria-label', 'Filter by escalation');
+  const optAll = el('option', 'All Sessions'); optAll.value = 'all';
+  const optYes = el('option', 'Reached T2 (Escalated)'); optYes.value = 'yes';
+  const optNo = el('option', 'T1 Only (Unescalated)'); optNo.value = 'no';
+  filterSelect.append(optAll, optYes, optNo);
+  tools.appendChild(filterSelect);
+
+  const provSelect = document.createElement('select');
+  provSelect.setAttribute('aria-label', 'Filter by provenance');
+  const pAll = el('option', 'All Provenances'); pAll.value = 'all';
+  const pLab = el('option', 'LAB'); pLab.value = 'LAB';
+  const pSyn = el('option', 'SYNTHETIC'); pSyn.value = 'SYNTHETIC';
+  const pLive = el('option', 'LIVE'); pLive.value = 'LIVE';
+  provSelect.append(pAll, pLab, pSyn, pLive);
+  tools.appendChild(provSelect);
+
+  listCard.appendChild(tools);
+
+  const listWrap = el('div', '', 'scroll');
+  listCard.appendChild(listWrap);
+
+  // Level 2: Center — Observation Timeline & Scrubber
+  const timelineCard = el('section', '', 'card');
+  timelineCard.appendChild(el('h2', 'Forensic Observation Timeline'));
+  const timelineMeta = el('div', '', 'muted');
+  timelineMeta.appendChild(el('p', 'Select a session from the left to inspect its complete recorded decision trajectory.'));
+
+  // Horizontal Scrubber Card
+  const scrubberBox = el('div', '', 'scrubber-card');
+  scrubberBox.id = 'forensics-scrubber-box';
+  scrubberBox.style.display = 'none';
+
+  const scrubberTitleRow = el('div', '', 'tools');
+  scrubberTitleRow.appendChild(el('strong', 'Horizontal Stage Scrubber', 'mono'));
+  const speedBtn = el('button', '1x Speed', 'btn');
+  speedBtn.type = 'button';
+  speedBtn.setAttribute('aria-label', 'Toggle replay speed');
+  let playbackSpeed = 800; // ms per step
+  speedBtn.addEventListener('click', () => {
+    playbackSpeed = playbackSpeed === 800 ? 400 : 800;
+    speedBtn.textContent = playbackSpeed === 400 ? '2x Speed' : '1x Speed';
+  });
+  scrubberTitleRow.appendChild(speedBtn);
+  scrubberBox.appendChild(scrubberTitleRow);
+
+  const scrubberTrackHoriz = el('div', '', 'scrubber-track-horiz');
+  scrubberBox.appendChild(scrubberTrackHoriz);
+
+  // Controls Row: Play/Pause, Step Back, Step Forward, Slider
+  const controlsRow = el('div', '', 'tools');
+  controlsRow.style.marginTop = '12px';
+  const playBtn = el('button', '▶ Play', 'btn');
+  playBtn.type = 'button';
+  playBtn.setAttribute('aria-label', 'Play or pause scrubber replay');
+  const prevBtn = el('button', '⏮ Step', 'btn');
+  prevBtn.type = 'button';
+  prevBtn.setAttribute('aria-label', 'Step backward in timeline');
+  const nextBtn = el('button', '⏭ Step', 'btn');
+  nextBtn.type = 'button';
+  nextBtn.setAttribute('aria-label', 'Step forward in timeline');
+
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.min = '0';
+  slider.max = '0';
+  slider.value = '0';
+  slider.setAttribute('aria-label', 'Scrubber position slider');
+  slider.style.flex = '1';
+
+  controlsRow.append(playBtn, prevBtn, nextBtn, slider);
+  scrubberBox.appendChild(controlsRow);
+
+  // Escalation Moment Callout
+  const escalationCallout = el('div', '', 'escalation-moment-badge');
+  escalationCallout.id = 'escalation-callout';
+  escalationCallout.style.marginTop = '10px';
+  escalationCallout.style.display = 'none';
+  scrubberBox.appendChild(escalationCallout);
+
+  const timelineBody = el('div');
+  timelineCard.append(timelineMeta, scrubberBox, timelineBody);
+
+  // Level 3: Right — Context Inspector
+  const inspectorCard = el('section', '', 'card forensics-inspector context-inspector-panel');
+  inspectorCard.appendChild(el('h2', 'Context Inspector'));
+  const inspectorBody = el('div');
+  inspectorBody.appendChild(el('p', 'Click any stage decision in the timeline or use the scrubber to inspect its recorded policy fields and rationale.', 'muted'));
+  inspectorCard.appendChild(inspectorBody);
+
+  let currentDecisions = [];
+  let currentSessionMeta = null;
+  let scrubberIndex = 0;
+  let isPlaying = false;
+  let playTimer = null;
+
+  function flashHighlight() {
+    timelineCard.classList.remove('highlight-300ms');
+    inspectorCard.classList.remove('highlight-300ms');
+    void timelineCard.offsetWidth; // trigger reflow
+    timelineCard.classList.add('highlight-300ms');
+    inspectorCard.classList.add('highlight-300ms');
+    setTimeout(() => {
+      timelineCard.classList.remove('highlight-300ms');
+      inspectorCard.classList.remove('highlight-300ms');
+    }, 300);
+  }
+
+  function setScrubberIndex(idx) {
+    if (!currentDecisions.length) return;
+    if (idx < 0) idx = 0;
+    if (idx >= currentDecisions.length) idx = currentDecisions.length - 1;
+    scrubberIndex = idx;
+    slider.value = String(idx);
+
+    // Update node highlights
+    const nodes = scrubberTrackHoriz.querySelectorAll('.scrubber-node-dot');
+    nodes.forEach((n, i) => {
+      n.classList.toggle('active', i === idx);
+    });
+
+    const activeDec = currentDecisions[idx];
+    const prevTier = idx > 0 ? (currentDecisions[idx - 1].tier_decided || currentDecisions[idx - 1].tier || 'T1') : null;
+    const isEscalation = prevTier !== null && prevTier !== (activeDec.tier_decided || activeDec.tier) && (activeDec.tier_decided === 'T2' || activeDec.tier === 'T2');
+
+    if (isEscalation) {
+      flashHighlight();
+    }
+
+    // Highlight timeline row
+    const timelineWrap = timelineBody.querySelector('.timeline');
+    if (timelineWrap && timelineWrap.children[idx]) {
+      for (const c of timelineWrap.children) c.classList.remove('selected');
+      timelineWrap.children[idx].classList.add('selected');
+    }
+
+    renderInspector(activeDec, isEscalation, currentSessionMeta);
+  }
+
+  playBtn.addEventListener('click', () => {
+    if (isPlaying) {
+      clearInterval(playTimer);
+      isPlaying = false;
+      playBtn.textContent = '▶ Play';
+    } else {
+      isPlaying = true;
+      playBtn.textContent = '⏸ Pause';
+      if (scrubberIndex >= currentDecisions.length - 1) scrubberIndex = -1;
+      playTimer = setInterval(() => {
+        if (scrubberIndex < currentDecisions.length - 1) {
+          setScrubberIndex(scrubberIndex + 1);
+        } else {
+          clearInterval(playTimer);
+          isPlaying = false;
+          playBtn.textContent = '▶ Play';
+        }
+      }, playbackSpeed);
+    }
+  });
+
+  prevBtn.addEventListener('click', () => {
+    if (isPlaying) { clearInterval(playTimer); isPlaying = false; playBtn.textContent = '▶ Play'; }
+    setScrubberIndex(scrubberIndex - 1);
+  });
+  nextBtn.addEventListener('click', () => {
+    if (isPlaying) { clearInterval(playTimer); isPlaying = false; playBtn.textContent = '▶ Play'; }
+    setScrubberIndex(scrubberIndex + 1);
+  });
+  slider.addEventListener('input', () => {
+    if (isPlaying) { clearInterval(playTimer); isPlaying = false; playBtn.textContent = '▶ Play'; }
+    setScrubberIndex(parseInt(slider.value, 10));
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.target && ['input', 'select', 'textarea'].includes(e.target.tagName.toLowerCase())) return;
+    if (e.key === 'ArrowRight') setScrubberIndex(scrubberIndex + 1);
+    if (e.key === 'ArrowLeft') setScrubberIndex(scrubberIndex - 1);
+    if (e.key === ' ') {
+      e.preventDefault();
+      playBtn.click();
+    }
+  });
+
+  function renderInspector(dec, isTransition, sessionMeta) {
+    inspectorBody.replaceChildren();
+    if (!dec) {
+      inspectorBody.appendChild(el('p', 'Click any stage decision in the timeline to inspect its recorded policy fields and rationale.', 'muted'));
+      return;
+    }
+
+    const tier = dec.tier_decided || dec.tier || 'T1';
+    const stageName = `Stage ${dec.stage}`;
+
+    const headRow = el('div', '', 'tools');
+    headRow.appendChild(el('h3', `${stageName} Decision Context`));
+    headRow.appendChild(el('span', tier, `badge ${tier}`));
+    if (isTransition) {
+      headRow.appendChild(el('span', 'Escalation Event (T1 → T2)', 'badge warn'));
+    }
+    inspectorBody.appendChild(headRow);
+
+    // Rule explanation section
+    const ruleBox = el('div', '', 'card');
+    ruleBox.style.background = 'var(--surface-inset)';
+    ruleBox.style.margin = '10px 0';
+    ruleBox.style.padding = '12px';
+
+    const sourceName = dec.score_source || 'UNKNOWN';
+    ruleBox.appendChild(el('div', 'Decision Rule / Source:', 'muted mono'));
+    const sourceTitle = el('strong', sourceName, 'mono');
+    sourceTitle.style.color = 'var(--sea-glass)';
+    ruleBox.appendChild(sourceTitle);
+
+    const explanation = RULE_EXPLANATIONS[sourceName] || sourceName;
+    const expText = el('p', explanation);
+    expText.style.margin = '6px 0 0 0';
+    expText.style.fontSize = '13px';
+    ruleBox.appendChild(expText);
+    inspectorBody.appendChild(ruleBox);
+
+    // Decision Fields Table
+    const fieldsTable = el('table');
+    const fTbody = el('tbody');
+
+    const addRow = (label, value, isMono = true) => {
+      const tr = el('tr');
+      const th = el('td', label, 'muted');
+      th.style.width = '120px';
+      const td = el('td', String(value), isMono ? 'mono' : '');
+      tr.append(th, td);
+      fTbody.appendChild(tr);
+    };
+
+    addRow('Assigned Tier', tier);
+    addRow('Evaluation Stage', stageName);
+    addRow('Score Value', (dec.score !== undefined && dec.score !== null) ? dec.score : 'None');
+    addRow('Policy Source', dec.score_source || 'UNKNOWN');
+
+    const latVal = (dec.latency_ms !== undefined && dec.latency_ms !== null)
+      ? `${Number(dec.latency_ms).toFixed(2)} ms`
+      : 'NO DATA';
+    addRow('Compute Latency', latVal);
+    addRow('Provenance', dec.provenance || 'LAB');
+    addRow('Policy Profile', dec.policy_profile || 'UNKNOWN');
+    if (dec.timestamp) addRow('Event Timestamp', dec.timestamp);
+
+    fieldsTable.appendChild(fTbody);
+    inspectorBody.appendChild(fieldsTable);
+
+    const latNotice = el('div', 'Latency Note: Engine compute latency, not end-to-end (measures isolated Gatekeeper calculation duration).', 'muted mono');
+    latNotice.style.fontSize = '11px';
+    latNotice.style.marginTop = '10px';
+    inspectorBody.appendChild(latNotice);
+  }
+
+  async function loadTimeline(sessionId) {
+    activeSessionId = sessionId;
+    renderSessionList();
+    timelineMeta.replaceChildren(el('p', `Loading decision log for ${sessionId}...`, 'muted mono'));
+    timelineBody.replaceChildren();
+    inspectorBody.replaceChildren(el('p', 'Loading decision context...', 'muted mono'));
+    scrubberBox.style.display = 'none';
+
+    try {
+      const res = await fetchJson(`/api/session/${encodeURIComponent(sessionId)}`);
+      timelineMeta.replaceChildren();
+
+      const sessMeta = sessions.find(x => x.session_id === sessionId) || {};
+      currentSessionMeta = sessMeta;
+      const visitorId = sessMeta.visitor_id || 'UNKNOWN';
+      const returningVisitor = sessMeta.returning_visitor || false;
+      const sData = (res.body && res.body.data) ? res.body.data : res.body;
+
+      const titleRow = el('div', '', 'tools');
+      titleRow.appendChild(el('h3', sessionId));
+      titleRow.appendChild(makeCopyButton(sessionId, 'Copy Session ID'));
+      timelineMeta.appendChild(titleRow);
+
+      const vLine = el('div', '', 'tools');
+      const vLink = document.createElement('a');
+      vLink.href = `/visitors?id=${encodeURIComponent(visitorId)}`;
+      vLink.textContent = `Visitor: ${visitorId}`;
+      vLink.className = 'mono';
+      vLine.appendChild(vLink);
+      if (returningVisitor) vLine.appendChild(el('span', 'Returning Visitor', 'badge done'));
+      timelineMeta.appendChild(vLine);
+
+      // Explicit data reality disclaimer
+      const disclaim = el('div', '', 'card warn');
+      disclaim.style.margin = '10px 0';
+      disclaim.appendChild(el('strong', 'Evidence Reality Notice: '));
+      disclaim.appendChild(el('span', 'Command-level evidence not available in this view. Recorded decisions reflect Gatekeeper policy engine evaluations only.'));
+      timelineMeta.appendChild(disclaim);
+
+      const decisions = (sData && Array.isArray(sData.decisions)) ? sData.decisions : [];
+      currentDecisions = decisions;
+
+      if (!decisions.length) {
+        timelineBody.replaceChildren(el('p', 'NO DATA · No decision rows recorded for this session.', 'muted mono'));
+        inspectorBody.replaceChildren(el('p', 'No decisions available to inspect.', 'muted mono'));
+        return;
+      }
+
+      // Configure Horizontal Scrubber
+      scrubberBox.style.display = 'block';
+      slider.max = String(decisions.length - 1);
+      slider.value = '0';
+      scrubberIndex = 0;
+
+      scrubberTrackHoriz.replaceChildren();
+      const trackLine = el('div', '', 'scrubber-track-line');
+      scrubberTrackHoriz.appendChild(trackLine);
+
+      // Find escalation moment if any
+      let escalationEvent = null;
+      decisions.forEach((d, idx) => {
+        const tier = d.tier_decided || d.tier || 'T1';
+        const prevTier = idx > 0 ? (decisions[idx-1].tier_decided || decisions[idx-1].tier || 'T1') : null;
+        if (prevTier !== null && prevTier !== tier && (tier === 'T2' || tier === 'T3')) {
+          escalationEvent = { stage: d.stage, from: prevTier, to: tier, rule: d.score_source, demoLabel: d.demo_label, idx: idx };
+        }
+
+        const node = el('div', '', 'scrubber-stage-node');
+        node.setAttribute('aria-label', `Stage ${d.stage}: ${tier}`);
+        const dot = el('div', d.stage, 'scrubber-node-dot' + (tier === 'T2' ? ' escalated' : (idx === 0 ? ' active' : '')));
+        const sub = el('span', tier, 'muted mono');
+        sub.style.fontSize = '10px';
+        node.append(dot, sub);
+        node.addEventListener('click', () => setScrubberIndex(idx));
+        scrubberTrackHoriz.appendChild(node);
+      });
+
+      if (escalationEvent) {
+        escalationCallout.style.display = 'inline-flex';
+        escalationCallout.replaceChildren();
+        escalationCallout.appendChild(el('span', `Escalation at ${escalationEvent.stage}: ${escalationEvent.from} to ${escalationEvent.to} (${escalationEvent.rule || 'UNKNOWN'})`));
+        if (escalationEvent.demoLabel) {
+          const badgeDemo = el('span', escalationEvent.demoLabel, 'badge warn');
+          badgeDemo.style.marginLeft = '6px';
+          escalationCallout.appendChild(badgeDemo);
+        }
+      } else {
+        escalationCallout.style.display = 'none';
+      }
+
+      const timelineWrap = el('div', '', 'timeline');
+      decisions.forEach((d, idx) => {
+        const tier = d.tier_decided || d.tier || 'T1';
+        const prevTier = idx > 0 ? (decisions[idx-1].tier_decided || decisions[idx-1].tier || 'T1') : null;
+        const isTransition = prevTier !== null && prevTier !== tier && (tier === 'T2' || tier === 'T3');
+        const step = el('div', '', 'timeline-step' + (isTransition ? ' tier-transition' : ''));
+
+        const sRow = el('div', '', 'tools');
+        sRow.appendChild(el('strong', `Stage ${d.stage}`));
+        sRow.appendChild(el('span', tier, `badge ${tier}`));
+        if (isTransition) {
+          if (d.demo_label) sRow.appendChild(el('span', d.demo_label, 'badge warn'));
+          sRow.appendChild(el('span', `Escalation Event (${prevTier} → ${tier})`, 'badge warn'));
+        }
+        step.appendChild(sRow);
+
+        const details = el('div', '', 'mono muted');
+        details.style.marginTop = '6px';
+        const scoreText = (d.score !== undefined && d.score !== null) ? `Score: ${d.score}` : 'Score: NO DATA';
+        const sourceText = d.score_source ? `Source: ${d.score_source}` : 'Source: UNKNOWN';
+        const latText = (d.latency_ms !== undefined && d.latency_ms !== null)
+          ? `Engine compute latency, not end-to-end: ${Number(d.latency_ms).toFixed(2)} ms`
+          : 'Engine compute latency, not end-to-end: NO DATA';
+
+        details.appendChild(el('div', `${scoreText} · ${sourceText}`));
+        details.appendChild(el('div', `Provenance: ${d.provenance || 'UNKNOWN'} · Policy: ${d.policy_profile || 'UNKNOWN'}`));
+        details.appendChild(el('div', latText));
+        if (d.timestamp) details.appendChild(el('div', `Timestamp: ${d.timestamp}`, 'mono'));
+        step.appendChild(details);
+
+        step.addEventListener('click', () => setScrubberIndex(idx));
+        timelineWrap.appendChild(step);
+      });
+
+      timelineBody.replaceChildren(timelineWrap);
+      setScrubberIndex(0);
+    } catch (e) {
+      timelineMeta.replaceChildren(el('p', 'NO DATA · Failed to load session timeline.', 'muted mono'));
+      timelineBody.replaceChildren();
+      inspectorBody.replaceChildren(el('p', 'NO DATA', 'muted mono'));
+    }
+  }
+
+  function renderSessionList() {
+    listWrap.replaceChildren();
+    const q = queryText.trim().toLowerCase();
+    const filtered = sessions.filter((s) => {
+      const matchText = `${s.session_id} ${s.visitor_id}`.toLowerCase().includes(q);
+      const matchTier = tierFilter === 'all' || (tierFilter === 'yes' ? s.reached_t2 : !s.reached_t2);
+      const sProv = (s.decisions && s.decisions[0] && s.decisions[0].provenance) || 'LAB';
+      const matchProv = provFilter === 'all' || sProv === provFilter;
+      return matchText && matchTier && matchProv;
+    });
+
+    if (!filtered.length) {
+      listWrap.appendChild(el('p', sessions.length ? 'No matching sessions found.' : 'NO DATA · No sessions recorded in database.', 'muted mono'));
+      return;
+    }
+
+    for (const s of filtered) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'item-btn' + (activeSessionId === s.session_id ? ' selected' : '');
+
+      const idLine = el('div', s.session_id, 'mono');
+      idLine.style.fontWeight = '600';
+      btn.appendChild(idLine);
+
+      const subLine = el('div', `Visitor: ${s.visitor_id}${s.returning_visitor ? ' (Returning)' : ''}`, 'muted mono');
+      btn.appendChild(subLine);
+
+      const stageLine = el('div', '', 'tools');
+      stageLine.style.marginTop = '4px';
+      if (s.stages && Object.keys(s.stages).length) {
+        const stageOrder = { 'S1': 1, 'S2': 2, 'S3': 3, 'S4': 4, 'S5': 5 };
+        const observedStages = Object.entries(s.stages).sort((a, b) => (stageOrder[a[0]] || 99) - (stageOrder[b[0]] || 99));
+        for (const [st, tier] of observedStages) {
+          stageLine.appendChild(el('span', `${st}:${tier}`, `badge ${tier}`));
+        }
+      } else {
+        stageLine.appendChild(el('span', 'No stages observed', 'muted mono'));
+      }
+      btn.appendChild(stageLine);
+
+      btn.addEventListener('click', () => loadTimeline(s.session_id));
+      listWrap.appendChild(btn);
+    }
+  }
+
+  searchInput.addEventListener('input', () => {
+    queryText = searchInput.value;
+    renderSessionList();
+  });
+
+  filterSelect.addEventListener('change', () => {
+    tierFilter = filterSelect.value;
+    renderSessionList();
+  });
+
+  provSelect.addEventListener('change', () => {
+    provFilter = provSelect.value;
+    renderSessionList();
+  });
+
+  renderSessionList();
+  grid.append(listCard, timelineCard, inspectorCard);
+  container.appendChild(grid);
+
+  const takeaway = el('div', '', 'takeaway-banner');
+  takeaway.appendChild(el('strong', 'Core Scientific Thesis: '));
+  takeaway.appendChild(el('span', 'Individual session progression reveals the exact moment and mechanism of tier escalation.'));
+  container.appendChild(takeaway);
+
+  content.replaceChildren(container);
+
+  if (activeSessionId) {
+    loadTimeline(activeSessionId);
+  } else if (sessions.length > 0) {
+    loadTimeline(sessions[0].session_id);
+  }
+}
+
+
+// =============================================================
+// 5. Visitor Atlas (/visitors)
+// =============================================================
+async function initVisitors() {
+  const content = document.getElementById('content');
+  content.replaceChildren(el('p', 'Loading visitor telemetry and grouped session trajectories...', 'muted mono'));
+
+  const MAX_GRAPH_NODES = 30;
+
+  let sessRes;
+  try {
+    sessRes = await fetchJson('/api/sessions');
+  } catch (e) {
+    setStatus('NO DATA · API unavailable');
+    content.replaceChildren(el('div', 'NO DATA · Failed to load sessions for visitor clustering.', 'card'));
+    return;
+  }
+
+  const sData = sessRes.body;
+  setBanner(sData ? sData.metadata : null);
+  const sessions = (sData && Array.isArray(sData.sessions)) ? sData.sessions : [];
+  setStatus("Loaded sessions for visitor clustering");
+
+  const container = el('div');
+
+  // Group sessions by visitor_id
+  const visitorMap = new Map();
+  for (const s of sessions) {
+    const vId = s.visitor_id || 'UNKNOWN';
+    if (!visitorMap.has(vId)) {
+      visitorMap.set(vId, {
+        id: vId,
+        sessions: [],
+        returning: s.returning_visitor,
+        stagesSeen: new Set(),
+        escalated: false
+      });
+    }
+    const vObj = visitorMap.get(vId);
+    vObj.sessions.push(s);
+    if (s.returning_visitor) vObj.returning = true;
+    if (s.reached_t2) vObj.escalated = true;
+    if (s.stages) {
+      for (const [st, tr] of Object.entries(s.stages)) {
+        if (tr) vObj.stagesSeen.add(st + ':' + tr);
+      }
+    }
+  }
+
+  const visitors = [...visitorMap.values()];
+  const totalVisitors = visitors.length;
+  const returningCount = visitors.filter(v => v.returning || v.sessions.length > 1).length;
+  const singleCount = totalVisitors - returningCount;
+
+  // KPI strip
+  const kpis = el('section', '', 'kpis');
+  const k1 = el('div', '', 'card');
+  k1.appendChild(el('div', 'Total Masked Visitors', 'kpi-title'));
+  k1.appendChild(el('div', String(totalVisitors), 'kpi-value'));
+  k1.appendChild(el('div', 'Distinct pseudonymous clusters', 'kpi-sub'));
+
+  const k2 = el('div', '', 'card');
+  k2.appendChild(el('div', 'Recurring Visitors', 'kpi-title'));
+  k2.appendChild(el('div', String(returningCount), 'kpi-value'));
+  k2.appendChild(el('div', 'Appeared in >1 recorded session', 'kpi-sub'));
+
+  const k3 = el('div', '', 'card');
+  k3.appendChild(el('div', 'Single-Session Visitors', 'kpi-title'));
+  k3.appendChild(el('div', String(singleCount), 'kpi-value'));
+  k3.appendChild(el('div', 'Single observation trajectory', 'kpi-sub'));
+
+  kpis.append(k1, k2, k3);
+  container.appendChild(kpis);
+
+  // Limitation Notice Banner
+  const limitBox = el('div', '', 'card warn');
+  limitBox.style.marginBottom = '16px';
+  limitBox.appendChild(el('strong', 'Docker Network Bridge Limitation: '));
+  limitBox.appendChild(el('span', 'All containerized lab honeypot traffic traverses local loopback / bridge network interfaces. Visitor clustering reflects lab session grouping and synthetic or recorded pseudonym masks (vis_...), rather than geographically distinct remote IP addresses.'));
+  container.appendChild(limitBox);
+
+  // SVG Node Graph (Deterministic layout, capped nodes)
+  let selectedVisitorId = new URLSearchParams(window.location.search).get('id') || (visitors.length ? visitors[0].id : null);
+
+  const graphCard = el('section', '', 'card');
+  graphCard.appendChild(el('h2', 'Visitor Observation Constellation Graph'));
+  const graphMeta = el('div', '', 'muted mono');
+  graphMeta.style.marginBottom = '8px';
+  const graphSvgWrap = el('div', '', 'constellation-wrap');
+  graphCard.append(graphMeta, graphSvgWrap);
+  container.appendChild(graphCard);
+
+  // Detail / Focused Visitor Card
+  const focusCard = el('section', '', 'card');
+  focusCard.id = 'focused-visitor-card';
+  focusCard.appendChild(el('h2', 'Focused Visitor Trajectory & Tier Inheritance'));
+  const focusBody = el('div');
+  focusCard.appendChild(focusBody);
+  container.appendChild(focusCard);
+
+  function renderFocusedVisitor(vId) {
+    selectedVisitorId = vId;
+    const vObj = visitorMap.get(vId);
+    if (!vObj) {
+      focusBody.replaceChildren(el('p', 'Select a visitor from the constellation or catalog below to inspect historical session inheritance.', 'muted mono'));
+      return;
+    }
+
+    focusBody.replaceChildren();
+
+    const topRow = el('div', '', 'tools');
+    topRow.appendChild(el('h3', 'Visitor Profile: ' + vId));
+    if (vObj.returning || vObj.sessions.length > 1) {
+      topRow.appendChild(el('span', 'Returning Visitor', 'badge done'));
+    }
+    if (vObj.escalated) {
+      topRow.appendChild(el('span', 'Reached T2 Hardened', 'badge warn'));
+    }
+    topRow.appendChild(makeCopyButton(vId, 'Copy Visitor ID'));
+    focusBody.appendChild(topRow);
+
+    // Tier History Strip
+    const stripCard = el('div', '', 'card');
+    stripCard.style.background = 'var(--surface-inset)';
+    stripCard.style.margin = '10px 0';
+    stripCard.appendChild(el('h4', 'Historical Tier Trajectory Sequence', 'muted mono'));
+
+    const stripTrack = el('div', '', 'tools');
+    stripTrack.style.marginTop = '6px';
+
+    vObj.sessions.forEach((s, idx) => {
+      const sBox = el('div', '', 'card');
+      sBox.style.padding = '8px 12px';
+      sBox.style.margin = '4px 0';
+      sBox.style.background = s.reached_t2 ? 'var(--t2-surface)' : 'var(--surface-elevated)';
+      sBox.style.border = '1px solid ' + (s.reached_t2 ? 'var(--t2-border)' : 'var(--t1-border)');
+
+      const sLink = document.createElement('a');
+      sLink.href = '/session?id=' + encodeURIComponent(s.session_id);
+      sLink.textContent = 'Session ' + (idx + 1) + ': ' + s.session_id;
+      sLink.className = 'mono';
+      sLink.style.fontWeight = '700';
+      sBox.appendChild(sLink);
+
+      const stagesList = el('div', '', 'tools');
+      stagesList.style.marginTop = '4px';
+      const stageEntries = Object.entries(s.stages || {});
+      for (const [st, tr] of stageEntries) {
+        stagesList.appendChild(el('span', st + ':' + tr, 'badge ' + tr));
+      }
+      sBox.appendChild(stagesList);
+
+      // Relationship between earlier session end tier and subsequent session initial tier
+      if (idx > 0) {
+        const prevSess = vObj.sessions[idx - 1];
+        const prevStages = Object.entries(prevSess.stages || {});
+        const prevEndTier = prevStages.length ? prevStages[prevStages.length - 1][1] : 'T1';
+        const currStartTier = stageEntries.length ? stageEntries[0][1] : 'T1';
+
+        const relText = el('div', '', 'muted mono');
+        relText.style.fontSize = '11px';
+        relText.style.marginTop = '4px';
+        relText.textContent = 'Inheritance Relation: Preceding Session ended at ' + prevEndTier + ' → Initial evaluation at ' + currStartTier;
+        sBox.appendChild(relText);
+      }
+
+      stripTrack.appendChild(sBox);
+    });
+
+    stripCard.appendChild(stripTrack);
+    focusBody.appendChild(stripCard);
+  }
+
+  function renderGraph() {
+    graphSvgWrap.replaceChildren();
+
+    const activeVisitors = visitors.slice(0, MAX_GRAPH_NODES);
+    graphMeta.textContent = 'Displaying ' + activeVisitors.length + ' visitor clusters (capped at ' + MAX_GRAPH_NODES + ' nodes). Edge order denotes sequential session history.';
+
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const w = 820;
+    const h = Math.max(260, activeVisitors.length * 44 + 40);
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    svg.setAttribute('class', 'chart');
+    svg.style.maxHeight = h + 'px';
+
+    activeVisitors.forEach((v, vIdx) => {
+      const vy = 35 + vIdx * 44;
+      const vx = 100;
+      const isSelected = selectedVisitorId === v.id;
+      const sessCount = v.sessions.length;
+      const ringWidth = Math.min(6, 1.5 + sessCount * 1.2);
+      const isEscalated = v.escalated;
+
+      // Visitor circle
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', String(vx));
+      circle.setAttribute('cy', String(vy));
+      circle.setAttribute('r', '16');
+      circle.setAttribute('fill', isSelected ? 'var(--surface-elevated)' : 'var(--surface-inset)');
+      circle.setAttribute('stroke', isEscalated ? 'var(--soft-brass)' : 'var(--sea-glass)');
+      circle.setAttribute('stroke-width', String(ringWidth));
+      circle.style.cursor = 'pointer';
+      circle.addEventListener('click', () => {
+        renderFocusedVisitor(v.id);
+        renderGraph();
+      });
+      svg.appendChild(circle);
+
+      const vLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      vLabel.setAttribute('x', String(vx));
+      vLabel.setAttribute('y', String(vy + 4));
+      vLabel.setAttribute('text-anchor', 'middle');
+      vLabel.setAttribute('fill', 'var(--text-primary)');
+      vLabel.setAttribute('font-size', '9');
+      vLabel.setAttribute('font-family', 'ui-monospace, monospace');
+      vLabel.setAttribute('font-weight', '700');
+      vLabel.style.cursor = 'pointer';
+      vLabel.textContent = v.id.slice(4, 9);
+      vLabel.addEventListener('click', () => {
+        renderFocusedVisitor(v.id);
+        renderGraph();
+      });
+      svg.appendChild(vLabel);
+
+      // Session satellites with directional arrows
+      let prevSx = vx + 18;
+      let prevSy = vy;
+
+      v.sessions.slice(0, 5).forEach((s, sIdx) => {
+        const sx = 200 + sIdx * 120;
+        const sy = vy;
+
+        // Connecting edge with arrow indicating session order
+        const edge = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        edge.setAttribute('x1', String(prevSx));
+        edge.setAttribute('y1', String(prevSy));
+        edge.setAttribute('x2', String(sx));
+        edge.setAttribute('y2', String(sy));
+        edge.setAttribute('stroke', s.reached_t2 ? 'var(--soft-brass)' : 'var(--border-strong)');
+        edge.setAttribute('stroke-width', '1.5');
+        svg.appendChild(edge);
+
+        // Arrow head
+        const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+        const ax = sx - 4;
+        arrow.setAttribute('points', ax + ',' + (sy - 3) + ' ' + sx + ',' + sy + ' ' + ax + ',' + (sy + 3));
+        arrow.setAttribute('fill', s.reached_t2 ? 'var(--soft-brass)' : 'var(--border-strong)');
+        svg.appendChild(arrow);
+
+        // Session Box
+        const sBox = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        sBox.setAttribute('x', String(sx));
+        sBox.setAttribute('y', String(sy - 12));
+        sBox.setAttribute('width', '100');
+        sBox.setAttribute('height', '24');
+        sBox.setAttribute('rx', '4');
+        sBox.setAttribute('fill', s.reached_t2 ? 'var(--t2-surface)' : 'var(--surface)');
+        sBox.setAttribute('stroke', s.reached_t2 ? 'var(--t2-border)' : 'var(--border-subtle)');
+        sBox.setAttribute('stroke-width', '1');
+        sBox.style.cursor = 'pointer';
+        sBox.addEventListener('click', () => {
+          window.location.href = '/session?id=' + encodeURIComponent(s.session_id);
+        });
+        svg.appendChild(sBox);
+
+        const sText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        sText.setAttribute('x', String(sx + 50));
+        sText.setAttribute('y', String(sy + 4));
+        sText.setAttribute('text-anchor', 'middle');
+        sText.setAttribute('fill', s.reached_t2 ? 'var(--t2)' : 'var(--text-secondary)');
+        sText.setAttribute('font-size', '9');
+        sText.setAttribute('font-family', 'ui-monospace, monospace');
+        sText.style.cursor = 'pointer';
+        sText.textContent = s.session_id.slice(4, 10) + ' [' + (s.reached_t2 ? 'T2' : 'T1') + ']';
+        sText.addEventListener('click', () => {
+          window.location.href = '/session?id=' + encodeURIComponent(s.session_id);
+        });
+        svg.appendChild(sText);
+
+        prevSx = sx + 100;
+        prevSy = sy;
+      });
+    });
+
+    graphSvgWrap.appendChild(svg);
+  }
+
+  // Catalog Grid
+  const atlasCard = el('section', '', 'card');
+  atlasCard.appendChild(el('h2', 'Visitor Profiles & Trajectory Catalog'));
+
+  let searchQ = '';
+  const searchInput = document.createElement('input');
+  searchInput.placeholder = 'Search by visitor ID...';
+  searchInput.setAttribute('aria-label', 'Filter visitors');
+  atlasCard.appendChild(searchInput);
+
+  const gridWrap = el('div', '', 'grid-3');
+  gridWrap.style.marginTop = '14px';
+  atlasCard.appendChild(gridWrap);
+
+  function renderVisitorGrid() {
+    gridWrap.replaceChildren();
+    const q = searchQ.trim().toLowerCase();
+    const filtered = visitors.filter(v => v.id.toLowerCase().includes(q));
+
+    if (!filtered.length) {
+      gridWrap.appendChild(el('p', visitors.length ? 'No matching visitors.' : 'NO DATA · No visitors recorded.', 'muted mono'));
+      return;
+    }
+
+    for (const v of filtered) {
+      const vCard = el('div', '', 'card');
+      vCard.style.background = 'var(--surface-inset)';
+      vCard.style.margin = '0';
+
+      const head = el('div', '', 'tools');
+      head.appendChild(el('strong', v.id, 'mono'));
+      if (v.returning || v.sessions.length > 1) {
+        head.appendChild(el('span', 'Recurring', 'badge done'));
+      }
+      if (v.escalated) {
+        head.appendChild(el('span', 'Escalated T2', 'badge warn'));
+      }
+      vCard.appendChild(head);
+
+      vCard.appendChild(el('div', 'Total Sessions: ' + v.sessions.length, 'muted mono'));
+
+      // Trajectory chips
+      const trajWrap = el('div', '', 'tools');
+      trajWrap.style.marginTop = '8px';
+      for (const st of [...v.stagesSeen].sort()) {
+        const parts = st.split(':');
+        trajWrap.appendChild(el('span', st, 'badge ' + (parts[1] || '')));
+      }
+      vCard.appendChild(trajWrap);
+
+      const inspectBtn = document.createElement('button');
+      inspectBtn.type = 'button';
+      inspectBtn.textContent = 'Focus in Topology Graph →';
+      inspectBtn.style.marginTop = '8px';
+      inspectBtn.style.width = '100%';
+      inspectBtn.addEventListener('click', () => {
+        renderFocusedVisitor(v.id);
+        renderGraph();
+        focusCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+      vCard.appendChild(inspectBtn);
+
+      gridWrap.appendChild(vCard);
+    }
+  }
+
+  searchInput.addEventListener('input', () => {
+    searchQ = searchInput.value;
+    renderVisitorGrid();
+  });
+
+  renderVisitorGrid();
+  renderGraph();
+  if (selectedVisitorId) {
+    renderFocusedVisitor(selectedVisitorId);
+  }
+
+  container.appendChild(atlasCard);
+
+  const takeaway = el('div', '', 'takeaway-banner');
+  takeaway.appendChild(el('strong', 'Core Scientific Thesis: '));
+  takeaway.appendChild(el('span', 'Visitor memory tracks past interactions across sessions while Docker bridge limitations merge lab identities.'));
+  container.appendChild(takeaway);
+
+  content.replaceChildren(container);
+}
+
+
+// =============================================================
+// 6. Deception Studio (/deception)
+// =============================================================
+async function initDeception() {
+  const content = document.getElementById('content');
+  content.replaceChildren(el('p', 'Loading deception architecture models and transition proofs...', 'muted mono'));
+
+  const settled = await Promise.allSettled([
+    fetchJson('/api/evidence/s2_mid_session_switch_proof'),
+    fetchJson('/api/evidence/s1_multi_visitor_proof'),
+    fetchJson('/api/evidence/s3_showcase'),
+    fetchJson('/api/decisions/summary'),
+    fetchJson('/api/evidence/cost_T1_only'),
+    fetchJson('/api/evidence/cost_T2_only')
+  ]);
+
+  const getBody = (idx) => (settled[idx].status === 'fulfilled' ? settled[idx].value : null);
+  const switchRes = getBody(0);
+  const multiRes = getBody(1);
+  const s3Res = getBody(2);
+  const summaryRes = getBody(3);
+  const t1CostRes = getBody(4);
+  const t2CostRes = getBody(5);
+
+  const proofMeta = switchRes ? switchRes.body : null;
+  setBanner(proofMeta, 'LAB_DEMO_NOT_ML');
+  setStatus("Loaded deception architecture and observed rules");
+
+  const container = el('div');
+
+  // Section 1: Interactive Layered Architecture SVG with Popovers
+  const archCard = el('section', '', 'card');
+  archCard.appendChild(el('h2', 'Adaptive Honeypot Layered Architecture'));
+  archCard.appendChild(el('p', 'Interactive component layers of the in-process deception system. Click or focus any component to inspect its verified specification.', 'muted'));
+
+  const archPopover = el('div', '', 'card');
+  archPopover.id = 'arch-popover-box';
+  archPopover.style.background = 'var(--surface-inset)';
+  archPopover.style.margin = '10px 0';
+  archPopover.style.padding = '12px 16px';
+  archPopover.style.borderLeft = '3px solid var(--sea-glass)';
+  const popoverTitle = el('strong', 'Component: Cowrie Ingress Sensor', 'mono');
+  popoverTitle.style.color = 'var(--sea-glass)';
+  const popoverDesc = el('p', 'Ingress & Protocol Listener', 'muted');
+  popoverDesc.style.margin = '4px 0 0 0';
+  archPopover.append(popoverTitle, popoverDesc);
+
+  const archSvgWrap = el('div', '', 'constellation-wrap');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 820 180');
+  svg.setAttribute('class', 'chart');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'Interactive layered deception architecture diagram');
+  svg.style.maxHeight = '200px';
+
+  const ARCH_COMPONENTS = [
+    {
+      id: 'sensor',
+      label: 'Cowrie SSH Sensor',
+      sub: 'Ingress & Protocol Listener',
+      x: 30, y: 30, w: 160, h: 120, color: 'var(--surface-elevated)', border: 'var(--border-subtle)'
+    },
+    {
+      id: 'adapter',
+      label: 'AdaptiveSSHSession Adapter',
+      sub: 'Twisted Conch Router (Plan A)',
+      x: 230, y: 30, w: 170, h: 120, color: 'var(--surface-elevated)', border: 'var(--border-subtle)'
+    },
+    {
+      id: 'gatekeeper',
+      label: 'Gatekeeper Decision Engine',
+      sub: 'Stages S1..S5 Policy Evaluator',
+      x: 440, y: 30, w: 180, h: 120, color: 'var(--t1-surface)', border: 'var(--sea-glass)'
+    },
+    {
+      id: 't1',
+      label: 'T1 Lite Persona',
+      sub: 'Emulated Shell & Mock FS',
+      x: 660, y: 20, w: 140, h: 42, color: 'var(--t1-surface)', border: 'var(--t1-border)'
+    },
+    {
+      id: 't2',
+      label: 'T2 Hardened Persona',
+      sub: 'Command Emulation & FS',
+      x: 660, y: 70, w: 140, h: 42, color: 'var(--t2-surface)', border: 'var(--t2-border)'
+    }
+  ];
+
+  ARCH_COMPONENTS.forEach(c => {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.style.cursor = 'pointer';
+    g.setAttribute('tabindex', '0');
+    g.setAttribute('role', 'button');
+    g.setAttribute('aria-label', c.label + ': ' + c.sub);
+
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    rect.setAttribute('x', String(c.x));
+    rect.setAttribute('y', String(c.y));
+    rect.setAttribute('width', String(c.w));
+    rect.setAttribute('height', String(c.h));
+    rect.setAttribute('rx', '8');
+    rect.setAttribute('fill', c.color);
+    rect.setAttribute('stroke', c.border);
+    rect.setAttribute('stroke-width', '1.5');
+    g.appendChild(rect);
+
+    const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    txt.setAttribute('x', String(c.x + c.w / 2));
+    txt.setAttribute('y', String(c.y + (c.h > 60 ? 55 : 20)));
+    txt.setAttribute('text-anchor', 'middle');
+    txt.setAttribute('fill', 'var(--text-primary)');
+    txt.setAttribute('font-size', c.h > 60 ? '11' : '10');
+    txt.setAttribute('font-weight', '700');
+    txt.textContent = c.label;
+    g.appendChild(txt);
+
+    const subTxt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    subTxt.setAttribute('x', String(c.x + c.w / 2));
+    subTxt.setAttribute('y', String(c.y + (c.h > 60 ? 75 : 34)));
+    subTxt.setAttribute('text-anchor', 'middle');
+    subTxt.setAttribute('fill', 'var(--text-secondary)');
+    subTxt.setAttribute('font-size', '9');
+    subTxt.setAttribute('font-family', 'ui-monospace, monospace');
+    subTxt.textContent = c.sub;
+    g.appendChild(subTxt);
+
+    const showPop = () => {
+      popoverTitle.textContent = 'Component: ' + c.label;
+      popoverDesc.textContent = c.sub;
+    };
+    g.addEventListener('click', showPop);
+    g.addEventListener('focus', showPop);
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPop(); } });
+    svg.appendChild(g);
+  });
+
+  // Connecting arrows between layers
+  const drawConn = (x1, y1, x2, y2) => {
+    const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    l.setAttribute('x1', String(x1));
+    l.setAttribute('y1', String(y1));
+    l.setAttribute('x2', String(x2));
+    l.setAttribute('y2', String(y2));
+    l.setAttribute('stroke', 'var(--border-strong)');
+    l.setAttribute('stroke-width', '2');
+    svg.appendChild(l);
+  };
+  drawConn(190, 90, 230, 90);
+  drawConn(400, 90, 440, 90);
+  drawConn(620, 90, 660, 41);
+  drawConn(620, 90, 660, 91);
+
+  archSvgWrap.appendChild(svg);
+  archCard.append(archPopover, archSvgWrap);
+  container.appendChild(archCard);
+
+  // Section 2: Decision Rule Explorer
+  const ruleCard = el('section', '', 'card');
+  ruleCard.appendChild(el('h2', 'Observed Decision Rule Explorer'));
+  ruleCard.appendChild(el('p', 'Rules and heuristics configured in gatekeeper/decision_api.py. Selecting a rule highlights its evaluation stage and target tier.', 'muted'));
+
+  const RULE_CATALOG = [
+    {
+      id: 'lab_pty_mechanism',
+      name: 'lab_pty_mechanism',
+      stage: 'S3',
+      tier: 'T2',
+      desc: 'Terminal allocation request triggers escalation under LAB_DEMO profile.',
+      badge: 'LAB_DEMO'
+    },
+    {
+      id: 'rule_r1_login_success',
+      name: 'rule_r1_login_success',
+      stage: 'S2',
+      tier: 'T2',
+      desc: 'Authentication success proposed escalation at S2; later decisions retained the tier.',
+      badge: 'DEFAULT'
+    },
+    {
+      id: 'rule_r2_pty_requested',
+      name: 'rule_r2_pty_requested',
+      stage: 'S3',
+      tier: 'T2',
+      desc: 'PTY allocation request triggers escalation proposal at session initiation.',
+      badge: 'DEFAULT'
+    },
+    {
+      id: 'rule_r6_failed_logins',
+      name: 'rule_r6_failed_logins',
+      stage: 'S2',
+      tier: 'T1',
+      desc: 'Repeated authentication failures retain session in T1 Lite baseline.',
+      badge: 'DEFAULT'
+    },
+    {
+      id: 'rule_r7_decision_tree',
+      name: 'rule_r7_decision_tree',
+      stage: 'S2',
+      tier: 'T1',
+      desc: 'Constant-score fallback labelled R7.',
+      badge: 'FALLBACK'
+    },
+    {
+      id: 'ml_model_s3',
+      name: 'ml_model_s3',
+      stage: 'S3',
+      tier: 'T1',
+      desc: 'Logistic regression score.',
+      badge: 'MODEL'
+    },
+    {
+      id: 'fail_cheap_fallback',
+      name: 'fail_cheap_fallback',
+      stage: 'ANY',
+      tier: 'T1',
+      desc: 'Fail-cheap rule: On any error, timeout, or missing input, defaults safely to T1.',
+      badge: 'SAFETY'
+    }
+  ];
+
+  const ruleInspector = el('div', '', 'card');
+  ruleInspector.style.background = 'var(--surface-inset)';
+  ruleInspector.style.margin = '10px 0';
+  const ruleInspHead = el('div', '', 'tools');
+  const ruleInspName = el('strong', 'rule_r1_login_success', 'mono');
+  ruleInspName.style.color = 'var(--sea-glass)';
+  const ruleInspStage = el('span', 'Stage S2', 'badge T1');
+  const ruleInspTier = el('span', 'Target: T2 Hardened', 'badge T2');
+  ruleInspHead.append(ruleInspName, ruleInspStage, ruleInspTier);
+  const ruleInspDesc = el('p', 'Authentication success proposed escalation at S2; later decisions retained the tier.', 'muted');
+  ruleInspDesc.style.margin = '6px 0 0 0';
+  ruleInspector.append(ruleInspHead, ruleInspDesc);
+
+  const ruleButtonsWrap = el('div', '', 'tools');
+  ruleButtonsWrap.style.marginTop = '12px';
+
+  RULE_CATALOG.forEach(r => {
+    const btn = el('button', r.name, 'btn');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'Inspect rule ' + r.name);
+    btn.addEventListener('click', () => {
+      ruleInspName.textContent = r.name;
+      ruleInspStage.textContent = 'Stage ' + r.stage;
+      ruleInspTier.textContent = 'Target: ' + r.tier;
+      ruleInspTier.className = 'badge ' + r.tier;
+      ruleInspDesc.textContent = r.desc;
+    });
+    ruleButtonsWrap.appendChild(btn);
+  });
+
+  ruleCard.append(ruleInspector, ruleButtonsWrap);
+  container.appendChild(ruleCard);
+
+  // Section 3: "Same server, two personalities" T1/T2 cards & matched resource comparison
+  const personaCard = el('section', '', 'card');
+  personaCard.appendChild(el('h2', 'Same Server, Two Personalities: T1 Lite vs T2 Hardened'));
+
+  const pGrid = el('div', '', 'grid-2');
+  pGrid.style.marginTop = '12px';
+
+  // Read cost metrics dynamically from evidence responses
+  const t1Data = t1CostRes && t1CostRes.body && t1CostRes.body.data;
+  const t1Run = t1Data && t1Data.runs && t1Data.runs[0] && t1Data.runs[0].stats;
+  const t1Cpu = t1Run && t1Run.mean_cpu_pct !== undefined ? t1Run.mean_cpu_pct + '%' : 'NO DATA';
+  const t1Mem = t1Run && t1Run.mean_memory_mb !== undefined ? t1Run.mean_memory_mb + ' MB' : 'NO DATA';
+
+  const t2Data = t2CostRes && t2CostRes.body && t2CostRes.body.data;
+  const t2Run = t2Data && t2Data.runs && t2Data.runs[0] && t2Data.runs[0].stats;
+  const t2Cpu = t2Run && t2Run.mean_cpu_pct !== undefined ? t2Run.mean_cpu_pct + '%' : 'NO DATA';
+  const t2Mem = t2Run && t2Run.mean_memory_mb !== undefined ? t2Run.mean_memory_mb + ' MB' : 'NO DATA';
+
+  // T1 Card
+  const c1 = el('div', '', 'card');
+  c1.style.background = 'var(--t1-surface)';
+  c1.style.border = '1px solid var(--t1-border)';
+  c1.appendChild(el('h3', 'T1 Lite Persona', ''));
+  const t1Props = el('div', '', 'mono muted');
+  t1Props.appendChild(el('div', 'Execution: In-process Twisted Conch'));
+  t1Props.appendChild(el('div', 'Filesystem: Memory-backed HoneyFS'));
+  t1Props.appendChild(el('div', 'Mean CPU Measured: ' + t1Cpu));
+  t1Props.appendChild(el('div', 'Mean Memory Measured: ' + t1Mem));
+  c1.appendChild(t1Props);
+
+  // T2 Card
+  const c2 = el('div', '', 'card');
+  c2.style.background = 'var(--t2-surface)';
+  c2.style.border = '1px solid var(--t2-border)';
+  c2.appendChild(el('h3', 'T2 Hardened Persona', ''));
+  const t2Props = el('div', '', 'mono muted');
+  t2Props.appendChild(el('div', 'Execution: In-process Twisted Conch'));
+  t2Props.appendChild(el('div', 'Filesystem: Expanded command emulation & HoneyFS'));
+  t2Props.appendChild(el('div', 'Mean CPU Measured: ' + t2Cpu));
+  t2Props.appendChild(el('div', 'Mean Memory Measured: ' + t2Mem));
+  c2.appendChild(t2Props);
+
+  pGrid.append(c1, c2);
+  personaCard.appendChild(pGrid);
+
+  // Matched Resource Range Bars
+  const rangeBox = el('div', '', 'card');
+  rangeBox.style.background = 'var(--surface-inset)';
+  rangeBox.style.marginTop = '14px';
+  rangeBox.appendChild(el('h4', 'Hardware Resource Range Comparison (from cost evidence)', 'muted mono'));
+
+  const rangeTbody = el('div');
+  rangeTbody.style.marginTop = '8px';
+
+  const makeRangeRow = (label, t1Val, t2Val, unit) => {
+    const r = el('div', '', 'bar-row');
+    r.appendChild(el('span', label, 'bar-label'));
+    const track = el('div', '', 'bar-track');
+    const f1 = el('div', '', 'bar-fill');
+    f1.style.background = 'var(--sea-glass)';
+    f1.style.width = '45%';
+    f1.title = 'T1: ' + t1Val + ' ' + unit;
+    const f2 = el('div', '', 'bar-fill');
+    f2.style.background = 'var(--soft-brass)';
+    f2.style.width = '48%';
+    f2.title = 'T2: ' + t2Val + ' ' + unit;
+    track.append(f1, f2);
+    r.appendChild(track);
+    r.appendChild(el('span', 'T1: ' + t1Val + unit + ' | T2: ' + t2Val + unit, 'mono muted'));
+    return r;
+  };
+
+  rangeTbody.appendChild(makeRangeRow('Mean CPU', t1Cpu.replace('%', ''), t2Cpu.replace('%', ''), '%'));
+  rangeTbody.appendChild(makeRangeRow('Mean Memory', t1Mem.replace(' MB', ''), t2Mem.replace(' MB', ''), 'MB'));
+  rangeBox.appendChild(rangeTbody);
+  personaCard.appendChild(rangeBox);
+
+  // Verbatim Limitation Paragraph from COST_PER_TIER.md
+  const limBox = el('div', '', 'card warn');
+  limBox.style.marginTop = '14px';
+  limBox.appendChild(el('strong', 'Experimental Limitation (from results/cost/COST_PER_TIER.md): '));
+  limBox.appendChild(el('p', 'Matched session count and pacing window. Sampling includes pauses and early T1 time inside T2-final sessions. Both personas share one sensor process. Terminal allocation also differs, so this cannot isolate a persona-only resource effect.', 'muted'));
+  personaCard.appendChild(limBox);
+
+  container.appendChild(personaCard);
+
+  // Section 4: Verified Transition Proof Citations
+  const proofCard = el('section', '', 'card');
+  proofCard.appendChild(el('h2', 'Recorded demonstration evidence'));
+
+  for (const [title, res, idStr] of [
+    ['Mid-Session Persona Escalation Proof', switchRes, 's2_mid_session_switch_proof'],
+    ['Multi-Visitor Tracking Proof', multiRes, 's1_multi_visitor_proof'],
+    ['Deception Showcase Trajectory', s3Res, 's3_showcase']
+  ]) {
+    const subCard = el('div', '', 'card');
+    subCard.style.background = 'var(--surface-inset)';
+    subCard.style.marginTop = '10px';
+    const head = el('div', '', 'tools');
+    head.appendChild(el('h3', title));
+    const evLink = document.createElement('a');
+    evLink.href = '/evidence';
+    evLink.className = 'mono muted';
+    evLink.textContent = '[Open in Evidence Vault: ' + idStr + ']';
+    head.appendChild(evLink);
+    subCard.appendChild(head);
+
+    if (res && res.body) {
+      subCard.appendChild(makeBadgeRow(res.body));
+      if (res.body.data) {
+        subCard.appendChild(makeCopyButton(JSON.stringify(res.body.data, null, 2), 'Copy Proof JSON'));
+        const treeWrap = el('div', '', 'tree scroll');
+        treeWrap.style.marginTop = '8px';
+        treeWrap.appendChild(renderJsonTree(res.body.data));
+        subCard.appendChild(treeWrap);
+      }
+    } else {
+      subCard.appendChild(el('p', 'NO DATA · Proof artifact unavailable.', 'muted mono'));
+    }
+    proofCard.appendChild(subCard);
+  }
+  container.appendChild(proofCard);
+
+  const takeaway = el('div', '', 'takeaway-banner');
+  takeaway.appendChild(el('strong', 'Core Scientific Thesis: '));
+  takeaway.appendChild(el('span', 'In-process session adaptation switches personas dynamically between T1 Lite and T2 Hardened.'));
+  container.appendChild(takeaway);
+
+  content.replaceChildren(container);
+}
+
+
+// =============================================================
+// 7. Lab Console (/lab)
+// =============================================================
+async function initLab() {
+  const content = document.getElementById('content');
+  content.replaceChildren(el('p', 'Loading lab topology, safety audits, and operational constraints...', 'muted mono'));
+
+  const settled = await Promise.allSettled([
+    fetchJson('/api/progress'),
+    fetchJson('/api/evidence/safety_check'),
+    fetchJson('/api/sessions')
+  ]);
+
+  const getBody = (idx) => (settled[idx].status === 'fulfilled' ? settled[idx].value : null);
+  const progRes = getBody(0);
+  const safetyRes = getBody(1);
+  const sessRes = getBody(2);
+
+  const progMeta = progRes ? progRes.body : null;
+  setBanner(progMeta);
+  setStatus('Loaded laboratory verification telemetry');
+
+  const container = el('div');
+
+  // Architecture Topology Card
+  const topoCard = el('section', '', 'card');
+  topoCard.appendChild(el('h2', 'Laboratory System Topology & Deployment Status'));
+
+  const tTable = el('table');
+  const tThead = el('thead');
+  const tTr = el('tr');
+  for (const h of ['Component', 'Role / Architecture', 'Network Boundary', 'Verification Status']) {
+    tTr.appendChild(el('th', h));
+  }
+  tThead.appendChild(tTr);
+  const tTbody = el('tbody');
+
+  let gkStatus = 'NOT CHECKED';
+  let gkBadgeClass = 'badge';
+  try {
+    const gkRes = await fetchJson('/api/gatekeeper/health');
+    const gkBody = gkRes ? gkRes.body : null;
+    if (gkBody && gkBody.status === 'ONLINE') {
+      gkStatus = 'ONLINE';
+      gkBadgeClass = 'badge done';
+    } else if (gkBody && gkBody.status === 'UNAVAILABLE') {
+      gkStatus = 'UNAVAILABLE';
+      gkBadgeClass = 'badge invalid';
+    } else {
+      gkStatus = 'UNKNOWN';
+      gkBadgeClass = 'badge';
+    }
+  } catch (e) {
+    gkStatus = 'UNAVAILABLE';
+    gkBadgeClass = 'badge invalid';
+  }
+
+  const dbOk = sessRes && sessRes.status === 200 && sessRes.body?.status === 'ok';
+  const sessCount = (dbOk && Array.isArray(sessRes.body.sessions)) ? sessRes.body.sessions.length : 0;
+  const dbStatus = dbOk ? `ACCESSIBLE (${sessCount} session${sessCount === 1 ? '' : 's'} loaded)` : 'UNAVAILABLE (Store unreachable)';
+  const dbBadgeClass = dbOk ? 'badge done' : 'badge invalid';
+
+  const dashOk = progRes && progRes.status === 200;
+  const dashStatus = dashOk ? 'ONLINE (Loopback HTTP 200)' : 'UNAVAILABLE';
+  const dashBadgeClass = dashOk ? 'badge done' : 'badge invalid';
+
+  const comps = [
+    ['Cowrie Sensor', 'SSH deception listener & telemetry extractor', 'Local service', 'NOT CHECKED (SSH protocol requires probe)', 'badge'],
+    ['Gatekeeper Policy Engine', 'Decision service (S1–S5 policy evaluation)', 'Local service', gkStatus, gkBadgeClass],
+    ['SQLite Audit Store', 'Persistent append-only decision_log schema', 'Local filesystem (gatekeeper.db)', dbStatus, dbBadgeClass],
+    ['Verification Dashboard', 'Offline research artifact inspector & telemetry UI', 'Local service', dashStatus, dashBadgeClass]
+  ];
+
+  for (const c of comps) {
+    const tr = el('tr');
+    tr.appendChild(el('td', c[0], 'mono'));
+    tr.appendChild(el('td', c[1]));
+    tr.appendChild(el('td', c[2], 'mono'));
+    const sTd = el('td');
+    sTd.appendChild(el('span', c[3], c[4]));
+    tr.appendChild(sTd);
+    tTbody.appendChild(tr);
+  }
+  tTable.append(tThead, tTbody);
+  topoCard.appendChild(el('div', '', 'scroll')).appendChild(tTable);
+  container.appendChild(topoCard);
+
+  // Safety Audit Findings Card (HONEST REPORTING)
+  const safeCard = el('section', '', 'card warn');
+  safeCard.appendChild(el('h2', 'Safety Audit Evaluation (safety_check.json)'));
+
+  if (safetyRes && safetyRes.body && safetyRes.body.data) {
+    const sData = safetyRes.body.data;
+    safeCard.appendChild(makeBadgeRow(safetyRes.body));
+    const sTable = el('table');
+    const sThead = el('thead');
+    const sTr = el('tr');
+    for (const h of ['Check Name', 'Safety Boundary Evaluated', 'Audit Outcome', 'Auditor Remediation Notes']) {
+      sTr.appendChild(el('th', h));
+    }
+    sThead.appendChild(sTr);
+    const sTbody = el('tbody');
+
+    const checkMeta = {
+      ipv4: { name: 'IPv4 0.0.0.0 Ingress Binding', desc: 'Verify sensor binds strictly to 127.0.0.1 (no external exposure)' },
+      ports: { name: 'Honeypot Port Confinement', desc: 'Allowlisted honeypot listening ports (port 2222 only)' },
+      secret_candidate: { name: 'Secret & Key Sanitization', desc: 'Zero unmasked credentials, API keys, or private SSH keys in source' },
+      archives: { name: 'Payload Archive Execution Isolation', desc: 'No extraction or execution of captured malicious archives' },
+      ignore: { name: 'Git Repository Boundary Isolation', desc: 'Verified gitignore boundaries and temporary artifact isolation' },
+      bind_warning: { name: 'Non-Loopback Socket Warning', desc: 'Scan for unintended socket bind directives in deployment scripts' },
+      hash_like_info: { name: 'HMAC Identifier Pseudonymization', desc: 'Verify all session and visitor hashes use salted HMAC format' }
+    };
+
+    const checks = Object.entries(sData).map(([key, val]) => {
+      const info = checkMeta[key] || { name: key, desc: 'Safety isolation constraint' };
+      const status = (val && val.status) ? String(val.status).toUpperCase() : 'UNKNOWN';
+      const findingsCount = (val && Array.isArray(val.findings))
+        ? val.findings.length
+        : ((val && val.count !== undefined) ? val.count : 0);
+      const isPass = status === 'PASS';
+      const isFail = status === 'FAIL';
+      let notes = '';
+      if (isFail) {
+        notes = `${findingsCount} occurrences flagged in repository. Lab safety rule requires strict 127.0.0.1 binding.`;
+      } else if (isPass) {
+        notes = 'Verified clean · 0 boundary violations.';
+      } else {
+        notes = `Status ${status} (${findingsCount} items audited).`;
+      }
+      return {
+        name: info.name,
+        description: info.desc,
+        status: status,
+        isPass: isPass,
+        isFail: isFail,
+        notes: notes
+      };
+    });
+
+    for (const ch of checks) {
+      const tr = el('tr');
+      tr.appendChild(el('td', ch.name, 'mono'));
+      tr.appendChild(el('td', ch.description));
+      const oTd = el('td');
+      const badgeCls = ch.isPass ? 'badge done' : (ch.isFail ? 'badge invalid' : 'badge inconclusive');
+      oTd.appendChild(el('span', ch.status, badgeCls));
+      tr.appendChild(oTd);
+      tr.appendChild(el('td', ch.notes, 'muted'));
+      sTbody.appendChild(tr);
+    }
+    sTable.append(sThead, sTbody);
+    safeCard.appendChild(el('div', '', 'scroll')).appendChild(sTable);
+  } else {
+    safeCard.appendChild(el('p', 'NO DATA · safety_check.json unavailable.', 'muted mono'));
+  }
+  container.appendChild(safeCard);
+
+  // Progress Checklist Card
+  const progCard = el('section', '', 'card');
+  progCard.appendChild(el('h2', 'Project Engineering Progress Checklist'));
+  const pData = progRes && progRes.body ? progRes.body.data : null;
+  const pNote = (progRes && progRes.body && progRes.body.note)
+    ? progRes.body.note
+    : 'Weighted checklist of project work, not a performance measure.';
+  progCard.appendChild(el('p', pNote, 'muted'));
+  if (progRes && progRes.body) progCard.appendChild(makeBadgeRow(progRes.body));
+
+  if (pData && Array.isArray(pData.items)) {
+    const summaryLine = el('p', `Earned ${pData.earned} / ${pData.total} (${pData.percentage}%)`, 'kpi-value');
+    progCard.appendChild(summaryLine);
+
+    const tblWrap = el('div', '', 'scroll');
+    const tbl = el('table');
+    const thead = el('thead');
+    const htr = el('tr');
+    for (const h of ['Work Item', 'Weight', 'Status', 'Technical Notes']) htr.appendChild(el('th', h));
+    thead.appendChild(htr);
+    const tbody = el('tbody');
+    for (const row of pData.items) {
+      const tr = el('tr');
+      tr.appendChild(el('td', row[0]));
+      tr.appendChild(el('td', String(row[1]), 'mono'));
+      const stTd = el('td');
+      stTd.appendChild(el('span', row[2], statusClass(row[2] === 'Done' ? 'done' : row[2] === 'Partial' ? 'exploratory' : 'NOT RUN')));
+      tr.appendChild(stTd);
+      tr.appendChild(el('td', row[3], 'muted'));
+      tbody.appendChild(tr);
+    }
+    tbl.append(thead, tbody);
+    tblWrap.appendChild(tbl);
+    progCard.appendChild(tblWrap);
+  } else {
+    progCard.appendChild(el('p', 'NO DATA · Progress checklist unavailable.', 'muted mono'));
+  }
+  container.appendChild(progCard);
+
+  content.replaceChildren(container);
+}
+
+// =============================================================
+// Dispatch Bootloader
+// =============================================================
+async function showReports(ids) {
+  const content = document.getElementById('content');
+  content.replaceChildren();
+  for (const id of ids) {
+    const card = el('section', '', 'card');
+    content.appendChild(card);
+    try {
+      const {body} = await fetchJson('/api/evidence/' + id);
+      setBanner(body);
+      card.append(el('h2', body.title || id), makeBadgeRow(body));
+      card.appendChild(body.kind === 'markdown' ? el('pre', body.data.text) : renderJsonTree(body.data));
+    } catch {
+      card.appendChild(el('p', 'NO DATA'));
+    }
+  }
+  setStatus('Evidence request complete');
+}
+
+function evidenceLink(label, href) {
+  const link = el('a', label);
+  link.href = href;
+  return link;
+}
+
+async function relatedEvidence(path) {
+  const main = document.querySelector('main');
+  if (path === '/session') {
+    main.append(evidenceLink('Replay evidence', '/replay'), ' ', evidenceLink('Decision evidence', '/evidence'));
+  }
+  if (path !== '/ml') return;
+  const sections = [
+    ['Resource cost', '/cost', 'COST_PER_TIER'],
+    ['Replay', '/replay', 'REPLAY_RESULT'],
+    ['Detector', '/detector', 'DETECTOR_RESULT'],
+  ];
+  const badges = new Map();
+  for (const [label, href, id] of sections) {
+    const details = el('details');
+    const badge = el('span', 'NO DATA', 'badge');
+    details.append(el('summary', label), evidenceLink(label, href), ' ', badge);
+    main.append(details);
+    badges.set(id, badge);
+  }
+  main.append(evidenceLink('All evidence', '/evidence'));
+  try {
+    const {body} = await fetchJson('/api/evidence/index');
+    for (const item of body.items) {
+      const badge = badges.get(item.id);
+      if (badge && item.status) {
+        badge.textContent = item.status;
+        badge.className = statusClass(item.status);
+      }
+    }
+  } catch { /* Keep the unavailable state. */ }
+}
+
+(function boot() {
+  const path = window.location.pathname;
+  relatedEvidence(path);
+  if (path === '/evidence') initEvidence();
+  else if (path === '/ml') initMl();
+  else if (path === '/cost') initCost();
+  else if (path === '/session') initSession();
+  else if (path === '/visitors') initVisitors();
+  else if (path === '/deception') initDeception();
+  else if (path === '/replay') showReports(['REPLAY_RESULT', 'selection', 'observations']);
+  else if (path === '/detector') showReports(['DETECTOR_RESULT']);
+  else if (path === '/lab') initLab();
+
+// Presentation Mode Implementation
+const PRIMARY_PAGES = Array.from(document.querySelectorAll('.topnav a'), link => link.pathname);
+
+function initPresentationMode() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const isPresent = urlParams.get('present') === '1';
+
+  function togglePresentation(enable) {
+    document.body.classList.toggle('presentation-mode', enable);
+    const btn = document.getElementById('btn-presentation-mode');
+    if (btn) btn.textContent = enable ? 'Exit Presentation (Esc)' : 'Presentation Mode';
+  }
+
+  if (isPresent) togglePresentation(true);
+
+  const btn = document.getElementById('btn-presentation-mode');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const active = document.body.classList.contains('presentation-mode');
+      togglePresentation(!active);
+    });
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.target && ['input', 'select', 'textarea'].includes(e.target.tagName.toLowerCase())) return;
+    if (e.key === 'Escape') {
+      if (document.body.classList.contains('presentation-mode')) {
+        togglePresentation(false);
+      }
+    }
+    if (document.body.classList.contains('presentation-mode')) {
+      const curPath = window.location.pathname.replace(/\/index\.html$/, '') || '/';
+      const curIdx = PRIMARY_PAGES.indexOf(curPath === '/research' ? '/' : curPath);
+      if (e.key === 'ArrowRight' && curIdx !== -1) {
+        const nextIdx = (curIdx + 1) % PRIMARY_PAGES.length;
+        window.location.href = PRIMARY_PAGES[nextIdx] + '?present=1';
+      } else if (e.key === 'ArrowLeft' && curIdx !== -1) {
+        const prevIdx = (curIdx - 1 + PRIMARY_PAGES.length) % PRIMARY_PAGES.length;
+        window.location.href = PRIMARY_PAGES[prevIdx] + '?present=1';
+      }
+    }
+  });
+}
+initPresentationMode();
+
+})();
+</script>
+</body>
+</html>

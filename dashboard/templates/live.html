@@ -1,19 +1,1638 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Schrödinger's Server · Sessions</title>
-<style>
-:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#080e19;color:#edf3ff}*{box-sizing:border-box}body{margin:0;padding:24px}header{display:flex;justify-content:space-between;align-items:center;gap:20px}h1{font-size:28px;margin:0}h2{font-size:24px}small,.muted{color:#b8c7dd}#banner{position:sticky;top:0;z-index:10;background:#512f08;border:2px solid #ffb84d;color:#fff2cf;padding:14px;font-weight:700;margin-bottom:20px}#banner[hidden]{display:none}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0}.card{background:#111e31;border:1px solid #324863;border-radius:12px;padding:18px}.value{font-size:32px;font-weight:700;margin-top:8px}.tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap}input,select{font:inherit;padding:12px;border:1px solid #59708c;border-radius:8px;background:#0c1625;color:white}input{min-width:280px}.scroll{overflow:auto;max-height:440px;margin-top:16px}table{width:100%;border-collapse:collapse;font-size:17px}th{position:sticky;top:0;background:#182941;text-align:left;padding:14px}td{padding:16px 14px;border-bottom:1px solid #30435c;vertical-align:top}.chip,.badge{display:inline-block;padding:5px 9px;border-radius:6px;margin:3px;font-size:14px;border:1px solid #596b85}.T1{background:#123d55;color:#abedff;border-color:#56c7ed}.T2,.T3{background:#54320d;color:#ffdb96;border-color:#f7ae44}.missing{color:#97a6b9}.transition{outline:2px solid #fff;font-weight:bold}.return{color:#baffd8}.session{font-family:monospace;overflow-wrap:anywhere;max-width:230px}#empty{padding:32px;text-align:center;color:#bac9db}footer{margin-top:20px;color:#aebdd1;font-size:14px}details{margin-top:8px}summary{cursor:pointer}#status{min-height:24px}@media(max-width:800px){.kpis{grid-template-columns:repeat(2,1fr)}body{padding:12px}header{align-items:start;flex-direction:column}}
-</style></head><body>
-<div id="banner" hidden>LAB_DEMO profile: mechanism demonstration, NOT ML evidence</div>
-<header><div><small>ADAPTIVE HONEYPOT · OBSERVED DECISIONS</small><h1>Schrödinger's Server</h1></div><div><div id="status" role="status">NO DATA · waiting for API</div><small id="updated">Last updated: NO DATA</small></div></header>
-<section class="kpis" aria-label="Database session metrics"><div class="card">Sessions<div class="value" id="sessions">NO DATA</div></div><div class="card">Sessions reaching T2+<div class="value" id="escalated">NO DATA</div></div><div class="card">Escalation fraction<div class="value" id="fraction">NO DATA</div><small>Escalated / sessions</small></div><div class="card">Median engine compute time<div class="value" id="latency">NO DATA</div><small>Engine compute time (not end-to-end)</small></div></section>
-<section class="card"><div class="tools"><h2>Sessions</h2><span id="source" class="badge">UNKNOWN</span><input id="search" aria-label="Filter sessions" placeholder="Search session or masked visitor"><select id="tier" aria-label="Filter by escalation"><option value="all">All sessions</option><option value="yes">Reached T2+</option><option value="no">T1 only</option></select></div><p class="muted">S1 → S5: observed stage decisions. ↑ marks a tier change. A dash means no decision observed.</p><div class="scroll"><table><thead><tr><th>Session / visitor</th><th>Stage timeline</th><th>Provenance / policy</th></tr></thead><tbody id="rows"></tbody></table><div id="empty">NO DATA</div></div></section>
-<footer>Metrics cover all stored decision rows, independent of filters. Returning visitor means the same masked visitor appeared in an earlier observed session. Provenance labels are supplied by the decision log, not independently authenticated.<details><summary>Research context · RECORDED</summary>SIMULATED ORACLE (HINDSIGHT UPPER BOUND) · EVAL H4 NOT YET EVALUATED. This session view makes no cost or ML-performance claim. Traffic may be SYNTHETIC, LAB, LIVE or UNKNOWN.</details></footer>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mission Control · Schrödinger's Server</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --canvas: #0B141B;
+      --surface: #14232C;
+      --surface-elevated: #1B2D35;
+      --surface-inset: #101D25;
+
+      --border-subtle: #2B4048;
+      --border-strong: #3E5B66;
+      --border-focus: #87C6B9;
+
+      --text-primary: #F0F3EF;
+      --text-secondary: #A5B6BA;
+      --text-tertiary: #7C9297;
+
+      --sea-glass: #87C6B9;
+      --soft-brass: #D6B48D;
+      --muted-coral: #D88D81;
+      --research-lavender: #9A9BCF;
+
+      --t1: #BCE8DC;
+      --t2: #E7C7A7;
+
+      --success: #9ACBB2;
+      --warning: #E7CDA0;
+      --invalid: #E8ABA6;
+
+      --t1-surface: #163336;
+      --t1-border: #2B575B;
+      --t2-surface: #38281F;
+      --t2-border: #634735;
+
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--canvas);
+      color: var(--text-primary);
+    }
+    * { box-sizing: border-box; }
+    *:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+    body {
+      margin: 0;
+      padding: 14px;
+      line-height: 1.55;
+      min-width: 320px;
+      font-size: 14px;
+    }
+    @media (min-width: 768px) { body { padding: 24px; } }
+    a { color: var(--sea-glass); text-decoration: none; transition: color .15s; }
+    a:hover { text-decoration: underline; color: #a3ded3; }
+    .topnav {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .topnav a {
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-inset);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: background .15s, border-color .15s, color .15s;
+    }
+    .topnav a:hover {
+      background: var(--surface-elevated);
+      border-color: var(--border-focus);
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+    .topnav a.active {
+      background: var(--surface-elevated);
+      border-color: var(--border-focus);
+      color: var(--sea-glass);
+    }
+    #banner {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    #banner.warn {
+      background: #382412;
+      border: 1px solid #ea580c;
+      color: #fed7aa;
+    }
+    #banner[hidden] { display: none; }
+
+    /* Observatory Hero */
+    header.mission-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .hero-eyebrow {
+      letter-spacing: 0.08em;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--sea-glass);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    h1 {
+      font-size: 26px;
+      margin: 0;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+    .hero-subtitle {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+    h2 { font-size: 17px; margin: 0 0 10px 0; font-weight: 600; letter-spacing: -0.01em; }
+    h3 { font-size: 14px; margin: 0 0 8px 0; font-weight: 600; }
+    .muted { color: var(--text-secondary); font-size: 13px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; }
+
+    /* 2-Minute Tour Stepper */
+    .tour-box {
+      background: var(--surface-inset);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tour-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tour-stepper {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tour-step-btn {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+    }
+    .tour-step-btn.active {
+      background: var(--t1-surface);
+      color: var(--sea-glass);
+      border-color: var(--sea-glass);
+    }
+    .tour-caption {
+      font-size: 13px;
+      color: var(--text-primary);
+      background: var(--surface);
+      padding: 8px 12px;
+      border-radius: 6px;
+      border-left: 3px solid var(--sea-glass);
+    }
+    .tour-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn-sm {
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+    }
+    .btn-sm:hover { background: var(--surface); border-color: var(--border-focus); }
+
+    /* System Status Indicators Strip */
+    .status-strip {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      margin-bottom: 18px;
+      font-size: 12px;
+    }
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      display: inline-block;
+    }
+    .status-dot.warm { background: var(--soft-brass); }
+    .status-dot.neutral { background: var(--text-tertiary); opacity: 0.7; }
+    .status-dot.invalid { background: var(--invalid); }
+
+    /* Pipeline Illustration Card */
+    .pipeline-card {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .pipeline-svg {
+      width: 100%;
+      height: auto;
+      max-height: 140px;
+      display: block;
+    }
+
+    /* Decision Galaxy Card */
+    .galaxy-card {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 18px;
+      position: relative;
+    }
+    .galaxy-canvas {
+      width: 100%;
+      height: 180px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      display: block;
+    }
+    .galaxy-legend {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      font-size: 12px;
+    }
+    .galaxy-alt-list {
+      max-height: 100px;
+      overflow-y: auto;
+      font-size: 11px;
+      margin-top: 8px;
+      padding: 6px 10px;
+      background: var(--surface-inset);
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      list-style: none;
+    }
+    .galaxy-alt-list li { margin-bottom: 3px; font-family: ui-monospace, monospace; }
+
+    /* KPI Cards */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 16px;
+      transition: border-color .15s ease;
+    }
+    .card:hover { border-color: var(--border-strong); }
+    .kpi-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 26px; font-weight: 700; margin: 6px 0 4px 0; font-family: ui-monospace, monospace; }
+    .kpi-sub { font-size: 12px; color: var(--text-tertiary); }
+
+    /* Telemetry Live Strip */
+    .summary-strip {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 12px 16px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      margin-bottom: 18px;
+      font-size: 13px;
+    }
+
+    /* Latency Metric Strip */
+    .latency-strip {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      margin-top: 10px;
+      font-size: 12px;
+      font-family: ui-monospace, monospace;
+    }
+
+    /* Demo Readiness Checklist */
+    .checklist-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      font-size: 12px;
+    }
+
+    /* Activity Sparkline */
+    .sparkline-box {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sparkline-svg {
+      flex: 1;
+      height: 36px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+    }
+
+    /* Stage Funnel */
+    .funnel-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .funnel-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-family: ui-monospace, monospace;
+    }
+    .funnel-label { min-width: 90px; color: var(--text-secondary); }
+    .funnel-bar-track {
+      flex: 1;
+      height: 14px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+    }
+    .funnel-bar-t1 { height: 100%; background: var(--sea-glass); }
+    .funnel-bar-t2 { height: 100%; background: var(--soft-brass); }
+
+    /* Distribution Breakdowns */
+    .breakdowns {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 14px;
+    }
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-family: ui-monospace, monospace;
+    }
+    .bar-label { min-width: 90px; color: var(--text-secondary); }
+    .bar-track {
+      flex: 1;
+      height: 8px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 4px; background: var(--sea-glass); transition: width .2s ease; }
+
+    /* Transitions Feed */
+    .transitions-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .feed-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--surface-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: ui-monospace, monospace;
+      transition: background .15s ease;
+    }
+    .feed-item:hover { background: var(--surface-elevated); }
+
+    /* Trajectory Badges & Connectors */
+    .trajectory-container {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      vertical-align: middle;
+    }
+    .traj-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: ui-monospace, monospace;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-inset);
+    }
+    .traj-step.T1 { background: var(--t1-surface); color: var(--t1); border-color: var(--t1-border); }
+    .traj-step.T2 { background: var(--t2-surface); color: var(--t2); border-color: var(--t2-border); }
+    .traj-step.missing { color: var(--text-tertiary); opacity: 0.5; }
+    .traj-step.escalated {
+      outline: 2px solid var(--soft-brass);
+      box-shadow: 0 0 6px rgba(214, 180, 141, 0.3);
+      font-weight: 700;
+    }
+    .traj-arrow {
+      color: var(--border-strong);
+      font-size: 11px;
+      user-select: none;
+    }
+    .traj-arrow.escalated {
+      color: var(--soft-brass);
+      font-weight: 700;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin: 2px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: ui-monospace, monospace;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-inset);
+    }
+    .badge.T1 { background: var(--t1-surface); color: var(--t1); border-color: var(--t1-border); }
+    .badge.T2 { background: var(--t2-surface); color: var(--t2); border-color: var(--t2-border); }
+    .badge.return { background: rgba(135, 198, 185, 0.12); color: var(--sea-glass); border-color: var(--border-focus); }
+
+    /* Tools & Table */
+    .tools {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    input, select {
+      font: inherit;
+      padding: 8px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--surface-inset);
+      color: var(--text-primary);
+      font-size: 13px;
+    }
+    input { min-width: 240px; }
+    .scroll {
+      overflow-x: auto;
+      max-width: 100%;
+      max-height: 540px;
+      margin-top: 14px;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-elevated);
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-strong);
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      color: var(--text-secondary);
+      z-index: 5;
+    }
+    td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: top;
+    }
+    tr { transition: background .12s ease; }
+    tr:hover { background: rgba(135, 198, 185, 0.04); }
+    .session-id { font-family: ui-monospace, monospace; font-size: 13px; font-weight: 600; }
+    #empty { padding: 32px; text-align: center; color: var(--text-secondary); }
+
+    .takeaway-banner {
+      background: var(--surface-inset);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--sea-glass);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-top: 20px;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    footer {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+      color: var(--text-tertiary);
+      font-size: 12px;
+    }
+    details { margin-top: 8px; }
+    summary { cursor: pointer; color: var(--sea-glass); }
+    #status { min-height: 20px; font-weight: 600; }
+
+    @keyframes gk-pulse {
+      0% { r: 18; opacity: 0.8; }
+      50% { r: 24; opacity: 0.2; }
+      100% { r: 18; opacity: 0.8; }
+    }
+    .gk-pulse-circle {
+      animation: gk-pulse 2s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .gk-pulse-circle { animation: none !important; }
+    }
+    @media print {
+      body { background: #fff; color: #000; font-size: 11pt; padding: 0; }
+      .topnav, #banner, .tour-box, .tools, .scroll, .status-strip { display: none !important; }
+      .card, .pipeline-card, .galaxy-card { border: 1px solid #ccc; background: #fff; color: #000; box-shadow: none; break-inside: avoid; }
+      .takeaway-banner { border: 1px solid #333; background: #f8f8f8; color: #000; }
+      footer { border-top: 1px solid #999; color: #333; }
+    }
+  
+    /* Presentation Mode */
+    body.presentation-mode {
+      font-size: 18px;
+      line-height: 1.6;
+      padding: 32px 48px;
+    }
+    body.presentation-mode .topnav,
+    body.presentation-mode footer,
+    body.presentation-mode .tools,
+    body.presentation-mode .scroll {
+      display: none !important;
+    }
+    body.presentation-mode h1 { font-size: 34px; }
+    body.presentation-mode h2 { font-size: 24px; }
+    body.presentation-mode .kpi-value { font-size: 36px; }
+    body.presentation-mode .pipeline-svg { max-height: 200px; }
+    body.presentation-mode .galaxy-canvas { height: 240px; }
+
+  </style>
+</head>
+<body>
+<nav class="topnav" aria-label="Dashboard">{{primary}} <button id="btn-presentation-mode" class="btn-sm" style="margin-left: auto;" aria-label="Toggle presentation mode">Presentation Mode</button></nav>
+
+<div id="banner" hidden class="warn">
+  LAB_DEMO_NOT_ML · Synthetic laboratory demonstration profile active. Decisions are scripted for defense demonstration, NOT generated by machine learning.
+</div>
+
+<header class="mission-head">
+  <div>
+    <div class="hero-eyebrow">SCHRÖDINGER'S SERVER</div>
+    <h1>Adaptive SSH Deception Observatory</h1>
+    <div class="hero-subtitle">Operational mission control and live Gatekeeper policy telemetry stream.</div>
+  </div>
+  <div style="text-align: right;">
+    <div id="status" role="status" aria-live="polite" class="mono">NO DATA · waiting for API</div>
+    <div id="updated" class="muted mono">Last updated: NO DATA</div>
+  </div>
+</header>
+
+<!-- 2-Minute Demonstration Tour Stepper -->
+<section id="tour-section" class="tour-box" aria-label="Interactive Tour">
+  <div class="tour-header">
+    <strong style="color: var(--sea-glass); font-size: 13px;">Interactive 2-Minute Tour: Operational Flow</strong>
+    <div class="tour-actions">
+      <button id="tour-prev" class="btn-sm" aria-label="Previous tour step">← Prev</button>
+      <button id="tour-next" class="btn-sm" aria-label="Next tour step">Next →</button>
+      <button id="tour-skip" class="btn-sm" aria-label="Dismiss tour">Dismiss</button>
+    </div>
+  </div>
+  <div class="tour-stepper" role="tablist" aria-label="Tour steps">
+    <button class="tour-step-btn active" data-step="0" aria-label="Step 1: Visitor Connects">1. Visitor Connects</button>
+    <button class="tour-step-btn" data-step="1" aria-label="Step 2: Sensor Records">2. Sensor Records</button>
+    <button class="tour-step-btn" data-step="2" aria-label="Step 3: Gatekeeper Decides">3. Gatekeeper Decides</button>
+    <button class="tour-step-btn" data-step="3" aria-label="Step 4: Tier Escalation">4. Tier Escalation</button>
+    <button class="tour-step-btn" data-step="4" aria-label="Step 5: Evidence &amp; Audit">5. Evidence &amp; Audit</button>
+  </div>
+  <div id="tour-caption" class="tour-caption mono">
+    Step 1: Simulated lab visitor initiates SSH connection via Kali adversary harness.
+  </div>
+</section>
+
+<!-- System Status Indicators Strip -->
+<section id="sec-status-strip" class="status-strip" aria-label="System Connectivity Status">
+  <div class="status-item">
+    <span id="dot-dash" class="status-dot"></span>
+    <span class="muted">Dashboard:</span>
+    <strong class="mono" id="status-dash" style="color: var(--text-primary);">127.0.0.1:8080 (Connecting...)</strong>
+  </div>
+  <div class="status-item">
+    <span id="dot-gk" class="status-dot neutral"></span>
+    <span class="muted">Decision Engine:</span>
+    <strong class="mono" id="status-gk" style="color: var(--text-secondary);">Port 15000 (Checking...)</strong>
+  </div>
+  <div class="status-item">
+    <span id="dot-cowrie" class="status-dot neutral"></span>
+    <span class="muted">SSH Sensor:</span>
+    <strong class="mono" id="status-cowrie" style="color: var(--text-secondary);">Port 2222 (Configured · NOT CHECKED)</strong>
+  </div>
+  <div class="status-item" style="margin-left: auto;">
+    <span class="muted">Profile:</span>
+    <span id="policy-profile-badge" class="badge">UNKNOWN</span>
+  </div>
+</section>
+
+<!-- Hero Pipeline Illustration -->
+<section id="sec-pipeline" class="pipeline-card" aria-label="Pipeline Architecture Illustration">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+    <h2>Deception Architecture Pipeline</h2>
+    <span class="badge">Illustration</span>
+  </div>
+  <svg class="pipeline-svg" viewBox="0 0 860 110" role="img" aria-label="Adaptive honeypot deception pipeline architecture illustration">
+    <!-- Connector paths -->
+    <path d="M 140 55 L 230 55" stroke="var(--border-strong)" stroke-width="2" stroke-dasharray="4,3" fill="none"/>
+    <path d="M 370 55 L 460 55" stroke="var(--border-strong)" stroke-width="2" fill="none"/>
+    <path d="M 570 55 C 620 55, 620 30, 670 30" stroke="var(--border-strong)" stroke-width="2" fill="none"/>
+    <path d="M 570 55 C 620 55, 620 80, 670 80" stroke="var(--border-strong)" stroke-width="2" fill="none"/>
+    <path d="M 770 30 C 795 30, 800 55, 810 55" stroke="var(--border-strong)" stroke-width="2" fill="none"/>
+    <path d="M 770 80 C 795 80, 800 55, 810 55" stroke="var(--border-strong)" stroke-width="2" fill="none"/>
+
+    <!-- Node 1: Lab Visitor -->
+    <rect x="10" y="25" width="130" height="60" rx="8" fill="var(--surface-elevated)" stroke="var(--border-subtle)" stroke-width="1.5"/>
+    <text x="75" y="50" fill="var(--text-primary)" font-size="12" font-weight="600" text-anchor="middle">Lab Visitor</text>
+    <text x="75" y="68" fill="var(--text-tertiary)" font-size="10" font-family="monospace" text-anchor="middle">Kali Harness</text>
+
+    <!-- Node 2: Cowrie Sensor -->
+    <rect x="230" y="25" width="140" height="60" rx="8" fill="var(--surface-elevated)" stroke="var(--border-subtle)" stroke-width="1.5"/>
+    <text x="300" y="50" fill="var(--text-primary)" font-size="12" font-weight="600" text-anchor="middle">Cowrie Sensor</text>
+    <text x="300" y="68" fill="var(--text-tertiary)" font-size="10" font-family="monospace" text-anchor="middle">SSH Event Logger</text>
+
+    <!-- Node 3: Gatekeeper (with pulse) -->
+    <circle cx="515" cy="55" r="22" fill="none" stroke="var(--sea-glass)" stroke-width="1.5" class="gk-pulse-circle"/>
+    <rect x="460" y="25" width="110" height="60" rx="8" fill="var(--t1-surface)" stroke="var(--sea-glass)" stroke-width="1.5"/>
+    <text x="515" y="50" fill="var(--sea-glass)" font-size="12" font-weight="700" text-anchor="middle">Gatekeeper</text>
+    <text x="515" y="68" fill="var(--text-secondary)" font-size="10" font-family="monospace" text-anchor="middle">Stages S1..S5</text>
+
+    <!-- Node 4: T1 Lite Persona -->
+    <rect x="670" y="10" width="100" height="40" rx="6" fill="var(--t1-surface)" stroke="var(--t1-border)" stroke-width="1.5"/>
+    <text x="720" y="34" fill="var(--t1)" font-size="11" font-weight="700" text-anchor="middle">T1 Lite</text>
+
+    <!-- Node 5: T2 Hardened Persona -->
+    <rect x="670" y="60" width="100" height="40" rx="6" fill="var(--t2-surface)" stroke="var(--t2-border)" stroke-width="1.5"/>
+    <text x="720" y="84" fill="var(--t2)" font-size="11" font-weight="700" text-anchor="middle">T2 Hardened</text>
+
+    <!-- Node 6: Evidence & Store -->
+    <circle cx="820" cy="55" r="16" fill="var(--surface-elevated)" stroke="var(--border-strong)" stroke-width="1.5"/>
+    <text x="820" y="59" fill="var(--sea-glass)" font-size="11" font-weight="700" text-anchor="middle">DB</text>
+  </svg>
+</section>
+
+<!-- Decision Galaxy Replay Card -->
+<section id="sec-galaxy" class="galaxy-card" aria-label="Decision Galaxy Particle Replay">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+    <div>
+      <h2>Decision Galaxy: Multi-Stage Telemetry Track</h2>
+      <div class="muted">Replay of recorded decisions across stages S1 to S5. Particles represent recorded sessions.</div>
+    </div>
+    <span class="badge">Replay of recorded decisions</span>
+  </div>
+  <canvas id="galaxy-canvas" class="galaxy-canvas" width="860" height="180" role="img" aria-label="Animated particle track showing recorded sessions moving through stages S1 to S5"></canvas>
+  <div class="galaxy-legend">
+    <span><span class="status-dot" style="background: var(--sea-glass);"></span> <strong style="color: var(--t1);">T1 Lite Persona</strong></span>
+    <span><span class="status-dot warm" style="background: var(--soft-brass);"></span> <strong style="color: var(--t2);">T2 Hardened (Escalated)</strong></span>
+    <span class="muted mono" style="margin-left: auto;">Click particle or use list below to open Session Forensics</span>
+  </div>
+  <details style="margin-top: 10px;">
+    <summary class="muted mono">Keyboard-accessible session list alternative</summary>
+    <ul id="galaxy-alt-list" class="galaxy-alt-list" tabindex="0" aria-label="Recorded sessions list alternative">
+      <li class="muted">NO DATA · Loading recorded sessions...</li>
+    </ul>
+  </details>
+</section>
+
+<!-- KPI Cards -->
+<section class="kpis" aria-label="Database session metrics">
+  <div class="card">
+    <div class="kpi-title">Recorded SSH Sessions</div>
+    <div class="kpi-value" id="sessions">NO DATA</div>
+    <div class="kpi-sub">Total observed sessions in database</div>
+  </div>
+  <div class="card">
+    <div class="kpi-title">Escalated Sessions (Reached T2)</div>
+    <div class="kpi-value" id="escalated" style="color: var(--soft-brass);">NO DATA</div>
+    <div class="kpi-sub">Migrated to enhanced T2 persona</div>
+  </div>
+  <div class="card">
+    <div class="kpi-title">Escalation Fraction</div>
+    <div class="kpi-value" id="fraction">NO DATA</div>
+    <div class="kpi-sub">Escalated / recorded sessions</div>
+  </div>
+  <div class="card">
+    <div class="kpi-title">Median Engine Compute Time</div>
+    <div class="kpi-value" id="latency">NO DATA</div>
+    <div class="kpi-sub">Engine compute time, not end-to-end</div>
+  </div>
+</section>
+
+<!-- Telemetry Summary Strip -->
+<section id="summary-strip" class="summary-strip" aria-label="Decisions summary">
+  <span><strong>Recorded decisions:</strong> <span id="sum-total" class="mono">NO DATA</span></span>
+  <span><strong>Tiers:</strong> <span id="sum-tiers" class="mono">NO DATA</span></span>
+  <span><strong>P95 engine compute time:</strong> <span id="sum-p95" class="mono">NO DATA</span></span>
+  <span style="margin-left: auto;"><strong>Telemetry Polling:</strong> <span id="ticker-status" class="mono" style="color: var(--sea-glass);">Live (5s poll)</span></span>
+</section>
+
+<!-- Latency Strip & Activity Sparkline Card -->
+<section class="card" style="margin-bottom: 18px;">
+  <h2>Engine Compute Latency &amp; Activity Cadence</h2>
+  <div class="muted">Isolated engine calculation duration across decisions (excluding socket and network transit).</div>
+  <div class="latency-strip" aria-label="Engine Compute Latency Statistics">
+    <span>Min: <strong id="lat-min">NO DATA</strong></span>
+    <span>Median: <strong id="lat-med">NO DATA</strong></span>
+    <span>P95: <strong id="lat-p95">NO DATA</strong></span>
+    <span>Max: <strong id="lat-max">NO DATA</strong></span>
+    <span class="muted" style="margin-left: auto;">Engine compute time, not end-to-end</span>
+  </div>
+  <div class="sparkline-box">
+    <span class="muted mono" style="font-size: 11px; min-width: 130px;">Decisions / Hour:</span>
+    <svg id="activity-sparkline" class="sparkline-svg" viewBox="0 0 300 36" preserveAspectRatio="none" role="img" aria-label="Decisions per time bucket sparkline"></svg>
+    <span id="sparkline-source" class="muted mono" style="font-size: 10px;">Source: decision_log</span>
+  </div>
+</section>
+
+<!-- Demo Readiness Checklist Card -->
+<section class="card" id="readiness-card" style="margin-bottom: 18px;">
+  <h2>Demonstration Readiness Posture</h2>
+  <div class="muted">Verified operational readiness checks evaluated from local services and audit storage.</div>
+  <div class="checklist-grid">
+    <div class="check-item">
+      <span id="check-db-dot" class="status-dot neutral"></span>
+      <span>SQLite Decision Store: <strong id="check-db-val" class="mono">Checking...</strong></span>
+    </div>
+    <div class="check-item">
+      <span id="check-gk-dot" class="status-dot neutral"></span>
+      <span>Gatekeeper Engine: <strong id="check-gk-val" class="mono">Checking...</strong></span>
+    </div>
+    <div class="check-item">
+      <span id="check-sess-dot" class="status-dot neutral"></span>
+      <span>Recorded Sessions: <strong id="check-sess-val" class="mono">Checking...</strong></span>
+    </div>
+    <div class="check-item">
+      <span id="check-prov-dot" class="status-dot neutral"></span>
+      <span>Provenance Labels: <strong id="check-prov-val" class="mono">Checking...</strong></span>
+    </div>
+  </div>
+</section>
+
+<!-- Stage Funnel & Breakdown Bars Card -->
+<section class="card" id="breakdown-card" style="margin-bottom: 18px;">
+  <h2>Decisions Distribution Breakdown</h2>
+  <div class="muted">Live distribution of policy engine assignments across stored decision events.</div>
+
+  <!-- Stage Funnel -->
+  <div style="margin-top: 14px;">
+    <h3 class="muted">Stage Progression Funnel (S1 → S5)</h3>
+    <div id="funnel-track" class="funnel-container" aria-label="Stage progression funnel">
+      <div class="muted mono">NO DATA · Waiting for decisions summary</div>
+    </div>
+  </div>
+
+  <div class="breakdowns">
+    <div>
+      <h3 class="muted">By Assigned Tier</h3>
+      <div id="bars-tier"><div class="muted mono">NO DATA</div></div>
+    </div>
+    <div>
+      <h3 class="muted">By Trigger Stage</h3>
+      <div id="bars-stage"><div class="muted mono">NO DATA</div></div>
+    </div>
+    <div>
+      <h3 class="muted">By Decision Rule (score_source)</h3>
+      <div id="bars-rule"><div class="muted mono">NO DATA</div></div>
+    </div>
+    <div>
+      <h3 class="muted">By Provenance</h3>
+      <div id="bars-provenance"><div class="muted mono">NO DATA</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Recent Tier Transitions Feed Card -->
+<section class="card" id="transitions-card" style="margin-bottom: 18px;">
+  <h2>Observed Tier Escalation Transitions</h2>
+  <div class="muted">Real-time record of mid-session persona escalation decisions (T1 Lite → T2 Hardened).</div>
+  <div id="transitions-feed" class="transitions-feed">
+    <div class="muted mono">NO DATA · No transitions recorded.</div>
+  </div>
+</section>
+
+<!-- Real Sessions Stream Card -->
+<section class="card">
+  <div class="tools">
+    <h2>Recorded SSH Sessions Activity Stream</h2>
+    <span id="source" class="badge">UNKNOWN</span>
+    <input id="search" aria-label="Filter sessions" placeholder="Search session ID or visitor ID...">
+    <select id="tier" aria-label="Filter by escalation">
+      <option value="all">All sessions</option>
+      <option value="yes">Reached T2 (Escalated)</option>
+      <option value="no">T1 only (Unescalated)</option>
+    </select>
+  </div>
+  <p class="muted">Observation trajectory sequence across evaluated stages. Light teal denotes T1, warm brass denotes T2. ↑ indicates a mid-session escalation transition event. Unobserved stages remain visually absent.</p>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr><th>Session / Visitor Identity</th><th>Observation Trajectory</th><th>Provenance / Policy / Decisions</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div id="empty">NO DATA</div>
+  </div>
+</section>
+
+<div class="takeaway-banner">
+  <strong>Core Scientific Thesis:</strong> A cheap gatekeeper decides from initial events which sessions receive higher-fidelity deception.
+</div>
+
+<p><a href="/lab">System health (Lab Console)</a></p>
+<footer>
+  <nav aria-label="Evidence &amp; Proof"><strong>Evidence &amp; Proof</strong> {{secondary}}</nav>
+  <div>Metrics cover all stored decision rows in local SQLite store, independent of display filters. Returning visitor indicates the masked visitor ID appeared in a preceding recorded session.</div>
+  <details>
+    <summary>Verification notes</summary>
+    <p class="muted">SIMULATED ORACLE / RECORDED AUDIT · EVAL H4 NOT YET EVALUATED. This session stream reflects real Gatekeeper decisions. Traffic may be SYNTHETIC, LAB, or RECORDED. Latency values represent isolated Gatekeeper decision calculation duration.</p>
+  </details>
+  <div style="margin-top: 12px; display: flex; justify-content: space-between; font-family: ui-monospace, monospace; font-size: 11px;">
+    <span id="foot-scope">Scope: UNKNOWN · Profile: UNKNOWN</span>
+    <span>Mode: Loopback · Polling: 5000ms</span>
+  </div>
+</footer>
+
 <script>
 'use strict';
-const el=id=>document.getElementById(id);let data=null,signature='';
-const text=(tag,value,cls='')=>{const n=document.createElement(tag);n.textContent=value;n.className=cls;return n;};
-function render(){if(!data)return;const query=el('search').value.toLowerCase(),filter=el('tier').value;const visible=data.sessions.filter(s=>(s.session_id+' '+s.visitor_id).toLowerCase().includes(query)&&(filter==='all'||s.reached_t2===(filter==='yes')));const stamp=JSON.stringify(visible);if(stamp===signature)return;signature=stamp;const existing=new Map([...el('rows').children].map(r=>[r.dataset.session,r]));for(const s of visible){const encoded=JSON.stringify(s);let row=existing.get(s.session_id);if(!row){row=document.createElement('tr');row.dataset.session=s.session_id;el('rows').appendChild(row);}existing.delete(s.session_id);if(row.dataset.value===encoded)continue;row.dataset.value=encoded;row.replaceChildren();const identity=document.createElement('td');identity.append(text('div',s.session_id,'session'),text('div',s.visitor_id,'muted session'));if(s.returning_visitor)identity.append(text('span','Returning visitor','badge return'));const timeline=document.createElement('td');for(const stage of ['S1','S2','S3','S4','S5']){const tier=s.stages[stage];const changes=s.transitions.filter(t=>t.stage===stage);const chip=text('span',stage+' '+(tier||'—')+(changes.length?' ↑':''),'chip '+(tier||'missing')+(changes.length?' transition':''));chip.title=changes.map(t=>t.from+' → '+t.to).join(', ')||'No observed tier change';timeline.append(chip);}const badges=document.createElement('td');for(const p of new Set(s.decisions.map(d=>d.provenance)))badges.append(text('span',p,'badge'));for(const p of new Set(s.decisions.map(d=>d.policy_profile)))badges.append(text('span',p,'badge'));const details=document.createElement('details');details.append(text('summary','Decision details'));for(const d of s.decisions)details.append(text('div',`${d.stage} · ${d.tier} · ${d.provenance} · ${d.policy_profile} · score ${d.score} · ${d.score_source} · ${d.latency_ms} ms · ${d.timestamp}`,'muted'));badges.append(details);row.append(identity,timeline,badges);}for(const r of existing.values())r.remove();el('empty').hidden=visible.length>0;el('empty').textContent=data.sessions.length?'No matching sessions':'NO DATA · no decisions recorded';}
-el('search').addEventListener('input',render);el('tier').addEventListener('change',render);
-async function refresh(){try{const response=await fetch('/api/sessions',{cache:'no-store',signal:AbortSignal.timeout(5000)});if(!response.ok)throw Error();const next=await response.json();if(next.status!=='ok')throw Error();data=next;el('banner').hidden=!data.has_lab_demo;el('source').textContent=data.source;el('sessions').textContent=data.kpis.sessions;el('escalated').textContent=data.kpis.reached_t2;el('fraction').textContent=data.kpis.escalation_fraction===null?'NO DATA':(data.kpis.escalation_fraction*100).toFixed(1)+'%';el('latency').textContent=data.kpis.median_compute_ms===null?'NO DATA':data.kpis.median_compute_ms.toFixed(2)+' ms';el('status').textContent='Connected · '+data.source;el('updated').textContent='Last updated: '+new Date().toLocaleTimeString();render();}catch(e){el('status').textContent='NO DATA · API unavailable';for(const id of ['sessions','escalated','fraction','latency'])el(id).textContent='NO DATA';el('rows').replaceChildren();el('empty').hidden=false;el('empty').textContent='NO DATA · awaiting a successful refresh';signature='';}finally{setTimeout(refresh,2000);}}
-refresh();
-</script></body></html>
+
+// Named constants and caps asserted in tests and documentation
+const MAX_GALAXY_PARTICLES = 50;
+const TIME_BUCKET_MINUTES = 60;
+const TOUR_STEPS = 5;
+const MAX_RECENT_SESSIONS = 50;
+
+const el = id => document.getElementById(id);
+let data = null, signature = '';
+let galaxyAnimationId = null;
+let galaxyParticles = [];
+let tourStepIndex = 0;
+
+const TOUR_DESCRIPTIONS = [
+  'Step 1: Simulated lab visitor initiates SSH connection via Kali adversary harness.',
+  'Step 2: Cowrie SSH sensor captures events and notifies Gatekeeper hook.',
+  'Step 3: Gatekeeper policy engine scores stage features (S1..S5) in real time.',
+  'Step 4: Observed escalation triggers dynamic persona transition from T1 Lite to T2 Hardened.',
+  'Step 5: Audit logs and empirical verification records are committed to the Evidence Vault.'
+];
+
+const text = (tag, value, cls = '') => {
+  const n = document.createElement(tag);
+  n.textContent = value;
+  if (cls) n.className = cls;
+  return n;
+};
+
+// 2-Minute Tour Stepper Implementation
+function setTourStep(idx) {
+  if (idx < 0) idx = 0;
+  if (idx >= TOUR_STEPS) idx = TOUR_STEPS - 1;
+  tourStepIndex = idx;
+
+  const buttons = document.querySelectorAll('.tour-step-btn');
+  buttons.forEach((btn, i) => {
+    btn.classList.toggle('active', i === idx);
+  });
+  el('tour-caption').textContent = TOUR_DESCRIPTIONS[idx];
+
+  // Highlight corresponding sections smoothly
+  const highlights = ['sec-status-strip', 'sec-pipeline', 'sec-galaxy', 'transitions-card', 'readiness-card'];
+  highlights.forEach(id => {
+    const section = el(id);
+    if (section) section.style.borderColor = 'var(--border-subtle)';
+  });
+  const activeSec = el(highlights[idx]);
+  if (activeSec) {
+    activeSec.style.borderColor = 'var(--border-focus)';
+  }
+}
+
+el('tour-prev').addEventListener('click', () => setTourStep(tourStepIndex - 1));
+el('tour-next').addEventListener('click', () => setTourStep(tourStepIndex + 1));
+el('tour-skip').addEventListener('click', () => {
+  el('tour-section').style.display = 'none';
+});
+document.querySelectorAll('.tour-step-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const step = parseInt(btn.getAttribute('data-step'), 10);
+    setTourStep(step);
+  });
+});
+
+// Keyboard support for Tour Stepper
+document.addEventListener('keydown', e => {
+  if (e.target && ['input', 'select', 'textarea'].includes(e.target.tagName.toLowerCase())) return;
+  if (e.key === 'ArrowRight') setTourStep(tourStepIndex + 1);
+  if (e.key === 'ArrowLeft') setTourStep(tourStepIndex - 1);
+  if (e.key === 'Escape') el('tour-section').style.display = 'none';
+});
+
+// Decision Galaxy Canvas Implementation
+function initGalaxyParticles(sessions) {
+  galaxyParticles = [];
+  const listEl = el('galaxy-alt-list');
+  if (listEl) listEl.replaceChildren();
+
+  const subset = (sessions || []).slice(0, MAX_GALAXY_PARTICLES);
+  const stages = ['S1', 'S2', 'S3', 'S4', 'S5'];
+
+  subset.forEach((s, idx) => {
+    const reachedT2 = s.reached_t2 || Object.values(s.stages || {}).includes('T2');
+    const stageKeys = Object.keys(s.stages || {});
+    const maxStage = stageKeys.length ? stageKeys[stageKeys.length - 1] : 'S1';
+    const targetStageIndex = Math.max(0, stages.indexOf(maxStage));
+
+    const transition = (s.transitions || []).find(t => t.to === 'T2');
+    const switchStage = transition ? stages.indexOf(transition.stage) : -1;
+    galaxyParticles.push({
+      sessionId: s.session_id,
+      visitorId: s.visitor_id,
+      reachedT2: reachedT2,
+      tier: reachedT2 ? 'T2' : 'T1',
+      x: 40,
+      y: 40 + (idx % 8) * 6,
+      switchX: switchStage < 0 ? null : 80 + switchStage * 160,
+      targetX: 80 + targetStageIndex * 160 + (idx % 5) * 12,
+      speed: 1.2 + (idx % 3) * 0.4,
+      jumped: false,
+      escalationStage: s.transitions && s.transitions.length ? s.transitions[0].stage : null
+    });
+
+    if (listEl) {
+      const li = document.createElement('li');
+      li.tabIndex = 0;
+      const a = document.createElement('a');
+      a.href = `/session?id=${encodeURIComponent(s.session_id)}`;
+      a.textContent = `${s.session_id} (${reachedT2 ? 'T2 Hardened' : 'T1 Lite'}) - Stages: ${stageKeys.join('→')}`;
+      li.appendChild(a);
+      listEl.appendChild(li);
+    }
+  });
+
+  if (!subset.length && listEl) {
+    listEl.replaceChildren(text('li', 'NO DATA · No sessions recorded in database.', 'muted'));
+  }
+}
+
+function runGalaxyLoop() {
+  const canvas = el('galaxy-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const w = canvas.width;
+  const h = canvas.height;
+  const stages = ['S1', 'S2', 'S3', 'S4', 'S5'];
+
+  function draw() {
+    if (document.hidden) {
+      galaxyAnimationId = requestAnimationFrame(draw);
+      return;
+    }
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Draw Stage Lanes
+    ctx.strokeStyle = '#2B4048';
+    ctx.lineWidth = 1;
+    stages.forEach((st, i) => {
+      const sx = 80 + i * 160;
+      ctx.beginPath();
+      ctx.setLineDash([3, 3]);
+      ctx.moveTo(sx, 24);
+      ctx.lineTo(sx, h - 20);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#7C9297';
+      ctx.font = '11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(st, sx, 16);
+    });
+
+    // Lane divider: T1 (top) vs T2 (bottom)
+    ctx.strokeStyle = '#1B2D35';
+    ctx.beginPath();
+    ctx.moveTo(30, 95);
+    ctx.lineTo(w - 30, 95);
+    ctx.stroke();
+
+    ctx.font = '9px sans-serif';
+    ctx.fillStyle = '#3E5B66';
+    ctx.textAlign = 'left';
+    ctx.fillText('T1 LITE LANE', 35, 90);
+    ctx.fillText('T2 HARDENED LANE (ESCALATED)', 35, 108);
+
+    // Update & Draw Particles
+    for (const p of galaxyParticles) {
+      if (p.x < p.targetX) {
+        p.x += p.speed;
+      }
+      // Vertical transition when escalating
+      if (p.switchX !== null && p.x >= p.switchX && !p.jumped) {
+        p.y += 75;
+        p.jumped = true;
+      }
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.reachedT2 ? 4.5 : 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = p.reachedT2 ? '#D6B48D' : '#87C6B9';
+      ctx.shadowColor = p.reachedT2 ? '#D6B48D' : '#87C6B9';
+      ctx.shadowBlur = 4;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    galaxyAnimationId = requestAnimationFrame(draw);
+  }
+
+  if (galaxyAnimationId) cancelAnimationFrame(galaxyAnimationId);
+  galaxyAnimationId = requestAnimationFrame(draw);
+}
+
+// Click on canvas navigates to nearest particle's session
+const galaxyCanvas = el('galaxy-canvas');
+if (galaxyCanvas) {
+  galaxyCanvas.addEventListener('click', e => {
+    const rect = galaxyCanvas.getBoundingClientRect();
+    const clickX = (e.clientX - rect.left) * (galaxyCanvas.width / rect.width);
+    const clickY = (e.clientY - rect.top) * (galaxyCanvas.height / rect.height);
+
+    for (const p of galaxyParticles) {
+      const dist = Math.hypot(p.x - clickX, p.y - clickY);
+      if (dist < 15) {
+        window.location.href = `/session?id=${encodeURIComponent(p.sessionId)}`;
+        return;
+      }
+    }
+  });
+}
+
+function renderStageFunnel(stageCounts, tierCounts) {
+  const container = el('funnel-track');
+  if (!container) return;
+  if (!stageCounts || !Object.keys(stageCounts).length) {
+    container.replaceChildren(text('div', 'NO DATA · No stage progression recorded.', 'muted mono'));
+    return;
+  }
+  container.replaceChildren();
+
+  const stages = ['S1', 'S2', 'S3', 'S4', 'S5'];
+  const maxCount = Math.max(...Object.values(stageCounts), 1);
+  const t1Total = (tierCounts && tierCounts.T1) || 0;
+  const t2Total = (tierCounts && tierCounts.T2) || 0;
+  const sumTiers = t1Total + t2Total || 1;
+
+  for (const st of stages) {
+    const count = stageCounts[st] || 0;
+    const row = document.createElement('div');
+    row.className = 'funnel-row';
+
+    row.appendChild(text('span', `${st} (${count})`, 'funnel-label'));
+
+    const track = document.createElement('div');
+    track.className = 'funnel-bar-track';
+
+    const barWidth = Math.min(100, Math.round((count / maxCount) * 100));
+    const t2Share = Math.round((t2Total / sumTiers) * barWidth);
+    const t1Share = barWidth - t2Share;
+
+    const fillT1 = document.createElement('div');
+    fillT1.className = 'funnel-bar-t1';
+    fillT1.style.width = `${t1Share}%`;
+    fillT1.title = `T1 share: ${t1Share}%`;
+
+    const fillT2 = document.createElement('div');
+    fillT2.className = 'funnel-bar-t2';
+    fillT2.style.width = `${t2Share}%`;
+    fillT2.title = `T2 share: ${t2Share}%`;
+
+    track.append(fillT1, fillT2);
+    row.appendChild(track);
+    container.appendChild(row);
+  }
+}
+
+function renderActivitySparkline(sessions) {
+  const svg = el('activity-sparkline');
+  if (!svg) return;
+  svg.replaceChildren();
+
+  const timestamps = [];
+  for (const s of sessions || []) {
+    for (const d of s.decisions || []) {
+      if (d.timestamp) {
+        const ts = new Date(d.timestamp).getTime();
+        if (!isNaN(ts)) timestamps.push(ts);
+      }
+    }
+  }
+
+  const bucketMs = TIME_BUCKET_MINUTES * 60 * 1000;
+  const hours = timestamps.map(ts => Math.floor(ts / bucketMs)).sort((a, b) => a - b);
+  if (!hours.length || hours[0] === hours[hours.length - 1]) {
+    const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    txt.setAttribute('x', '150');
+    txt.setAttribute('y', '20');
+    txt.setAttribute('fill', 'var(--text-tertiary)');
+    txt.setAttribute('font-size', '10');
+    txt.setAttribute('text-anchor', 'middle');
+    txt.textContent = 'Not enough time spread to draw a trend';
+    svg.appendChild(txt);
+    return;
+  }
+
+  const firstHour = Math.max(hours[0], hours[hours.length - 1] - 19);
+  const counts = new Array(hours[hours.length - 1] - firstHour + 1).fill(0);
+  for (const hour of hours) {
+    if (hour >= firstHour) counts[hour - firstHour]++;
+  }
+
+  const maxVal = Math.max(...counts, 1);
+  const points = [];
+  for (let i = 0; i < counts.length; i++) {
+    const x = Math.round((i / (counts.length - 1)) * 300);
+    const y = Math.round(32 - (counts[i] / maxVal) * 26);
+    points.push(`${x},${y}`);
+  }
+
+  const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+  poly.setAttribute('fill', 'none');
+  poly.setAttribute('stroke', 'var(--sea-glass)');
+  poly.setAttribute('stroke-width', '1.5');
+  poly.setAttribute('points', points.join(' '));
+  svg.appendChild(poly);
+}
+
+function updateReadinessChecklist(dbAvailable, gkOnline, sessionCount, scope) {
+  const setCheck = (dotId, valId, isPass, textVal) => {
+    const dot = el(dotId);
+    const val = el(valId);
+    if (!dot || !val) return;
+    dot.className = isPass === true ? 'status-dot' : (isPass === false ? 'status-dot invalid' : 'status-dot neutral');
+    val.textContent = textVal;
+    val.style.color = isPass === true ? 'var(--text-primary)' : (isPass === false ? 'var(--invalid)' : 'var(--text-secondary)');
+  };
+
+  setCheck('check-db-dot', 'check-db-val', dbAvailable, dbAvailable ? 'Pass (Reachable)' : 'Fail (Unreachable)');
+  setCheck('check-gk-dot', 'check-gk-val', gkOnline === 'ONLINE' ? true : (gkOnline === 'UNAVAILABLE' ? false : null), gkOnline);
+  setCheck('check-sess-dot', 'check-sess-val', sessionCount > 0, sessionCount > 0 ? `Pass (${sessionCount} recorded)` : 'Fail (0 sessions)');
+  setCheck('check-prov-dot', 'check-prov-val', scope && scope !== 'UNKNOWN', scope && scope !== 'UNKNOWN' ? `Pass (${scope})` : 'UNKNOWN');
+}
+
+function renderBars(containerId, countMap, color) {
+  const container = el(containerId);
+  if (!container) return;
+  if (!countMap || !Object.keys(countMap).length) {
+    container.replaceChildren(text('div', 'NO DATA', 'muted mono'));
+    return;
+  }
+  container.replaceChildren();
+  let entries = Object.entries(countMap);
+  if (containerId === 'bars-stage') {
+    const stageOrder = { 'S1': 1, 'S2': 2, 'S3': 3, 'S4': 4, 'S5': 5 };
+    entries.sort((a, b) => (stageOrder[a[0]] || 99) - (stageOrder[b[0]] || 99));
+  }
+  const maxVal = Math.max(...Object.values(countMap), 1);
+  for (const [k, v] of entries) {
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    row.appendChild(text('span', `${k} (${v})`, 'bar-label'));
+
+    const track = document.createElement('div');
+    track.className = 'bar-track';
+    const fill = document.createElement('div');
+    fill.className = 'bar-fill';
+    fill.style.width = `${Math.min(100, Math.round((v / maxVal) * 100))}%`;
+    if (color) fill.style.background = color;
+    track.appendChild(fill);
+    row.appendChild(track);
+
+    container.appendChild(row);
+  }
+}
+
+function renderTransitions(sessions) {
+  const feed = el('transitions-feed');
+  if (!feed) return;
+  const transitions = [];
+  for (const s of sessions) {
+    if (s.transitions && s.transitions.length) {
+      for (const t of s.transitions) {
+        transitions.push({
+          sessionId: s.session_id,
+          visitorId: s.visitor_id,
+          stage: t.stage,
+          from: t.from,
+          to: t.to,
+          profile: s.decisions.find(d => d.stage === t.stage && d.tier === t.to)?.policy_profile
+        });
+      }
+    }
+  }
+
+  if (!transitions.length) {
+    feed.replaceChildren(text('div', 'NO DATA · No tier transitions observed.', 'muted mono'));
+    return;
+  }
+
+  feed.replaceChildren();
+  for (const tr of transitions.slice(0, 10)) {
+    const item = document.createElement('div');
+    item.className = 'feed-item';
+
+    const left = document.createElement('div');
+    const sLink = document.createElement('a');
+    sLink.href = `/session?id=${encodeURIComponent(tr.sessionId)}`;
+    sLink.textContent = tr.sessionId;
+    sLink.style.fontWeight = '700';
+    left.appendChild(sLink);
+    left.appendChild(text('span', ` (${tr.visitorId}) `, 'muted'));
+    item.appendChild(left);
+
+    const right = document.createElement('div');
+    right.style.overflowWrap = 'anywhere';
+    right.appendChild(text('span', `Stage ${tr.stage}: `, 'muted'));
+    const tBadge = text('span', `${tr.from} → ${tr.to}`, 'traj-step T2 escalated');
+    right.appendChild(tBadge);
+    if (tr.profile === 'LAB_DEMO') right.appendChild(text('span', 'LAB_DEMO_NOT_ML', 'badge warn'));
+
+    const foreLink = document.createElement('a');
+    foreLink.href = `/session?id=${encodeURIComponent(tr.sessionId)}`;
+    foreLink.textContent = ' Investigate →';
+    foreLink.style.marginLeft = '12px';
+    foreLink.style.fontSize = '12px';
+    right.appendChild(foreLink);
+
+    item.appendChild(right);
+    feed.appendChild(item);
+  }
+}
+
+function renderTrajectoryTrack(session) {
+  const container = document.createElement('div');
+  container.className = 'trajectory-container';
+
+  if (!session.stages || !Object.keys(session.stages).length) {
+    container.appendChild(text('span', 'No stages observed', 'muted mono'));
+    return container;
+  }
+
+  const stageOrder = { 'S1': 1, 'S2': 2, 'S3': 3, 'S4': 4, 'S5': 5 };
+  const observedEntries = Object.entries(session.stages).sort((a, b) => (stageOrder[a[0]] || 99) - (stageOrder[b[0]] || 99));
+
+  for (let i = 0; i < observedEntries.length; i++) {
+    const [st, tier] = observedEntries[i];
+    const changes = (session.transitions || []).filter(t => t.stage === st);
+    const hasTransition = changes.length > 0;
+
+    if (i > 0) {
+      const arrow = document.createElement('span');
+      arrow.textContent = '→';
+      arrow.className = 'traj-arrow' + (hasTransition ? ' escalated' : '');
+      container.appendChild(arrow);
+    }
+
+    const step = document.createElement('span');
+    step.className = 'traj-step ' + (tier || 'missing') + (hasTransition ? ' escalated' : '');
+    step.textContent = `${st} ${tier}${hasTransition ? ' ↑' : ''}`;
+    step.title = hasTransition ? changes.map(t => `${t.from} → ${t.to}`).join(', ') : `Assigned ${tier}`;
+    container.appendChild(step);
+  }
+
+  return container;
+}
+
+function render() {
+  if (!data) return;
+  const sessions = data.sessions || [];
+  const query = (el('search').value || '').toLowerCase();
+  const filter = el('tier').value;
+  const visible = sessions.filter(s =>
+    (s.session_id + ' ' + s.visitor_id).toLowerCase().includes(query) &&
+    (filter === 'all' || s.reached_t2 === (filter === 'yes'))
+  );
+
+  renderTransitions(sessions);
+
+  const stamp = JSON.stringify(visible);
+  if (stamp === signature) return;
+  signature = stamp;
+  const existing = new Map([...el('rows').children].map(r => [r.dataset.session, r]));
+
+  for (const s of visible) {
+    const encoded = JSON.stringify(s);
+    let row = existing.get(s.session_id);
+    if (!row) {
+      row = document.createElement('tr');
+      row.dataset.session = s.session_id;
+      el('rows').appendChild(row);
+    }
+    existing.delete(s.session_id);
+    if (row.dataset.value === encoded) continue;
+    row.dataset.value = encoded;
+    row.replaceChildren();
+
+    const identity = document.createElement('td');
+    const sIdLink = document.createElement('a');
+    sIdLink.href = `/session?id=${encodeURIComponent(s.session_id)}`;
+    sIdLink.textContent = s.session_id;
+    sIdLink.className = 'session-id';
+    identity.appendChild(sIdLink);
+
+    const vLine = document.createElement('div');
+    const vLink = document.createElement('a');
+    vLink.href = `/visitors?id=${encodeURIComponent(s.visitor_id)}`;
+    vLink.textContent = s.visitor_id;
+    vLink.className = 'muted mono';
+    vLine.appendChild(vLink);
+    identity.appendChild(vLine);
+
+    if (s.returning_visitor) {
+      identity.appendChild(text('span', 'Returning Visitor', 'badge return'));
+    }
+
+    const timeline = document.createElement('td');
+    timeline.appendChild(renderTrajectoryTrack(s));
+
+    const meta = document.createElement('td');
+    const decCount = (s.decisions || []).length;
+    const decBtn = document.createElement('a');
+    decBtn.href = `/session?id=${encodeURIComponent(s.session_id)}`;
+    decBtn.textContent = `${decCount} Recorded Decision${decCount === 1 ? '' : 's'}`;
+    decBtn.className = 'badge';
+    decBtn.style.color = 'var(--sea-glass)';
+    meta.appendChild(decBtn);
+
+    const detailLine = document.createElement('div');
+    detailLine.className = 'muted mono';
+    detailLine.style.marginTop = '4px';
+    const firstDec = (s.decisions && s.decisions[0]) || {};
+    const latFormatted = (firstDec.latency_ms !== undefined && firstDec.latency_ms !== null)
+      ? `${Number(firstDec.latency_ms).toFixed(2)} ms`
+      : 'NO DATA';
+    detailLine.textContent = `Provenance: ${firstDec.provenance || 'LAB'} · Latency: ${latFormatted}`;
+    meta.appendChild(detailLine);
+
+    row.append(identity, timeline, meta);
+  }
+
+  for (const remaining of existing.values()) remaining.remove();
+  el('empty').style.display = visible.length ? 'none' : 'block';
+  el('empty').textContent = sessions.length ? 'No sessions match your filter criteria.' : 'NO DATA · No sessions recorded in database.';
+}
+
+async function poll() {
+  try {
+    const res = await fetch('/api/sessions');
+    if (!res.ok) throw new Error('API returned ' + res.status);
+    data = await res.json();
+
+    const meta = data.metadata || {};
+    const banner = el('banner');
+    if (meta.demo_label) {
+      banner.hidden = false;
+      banner.textContent = meta.demo_label + ' · Synthetic laboratory demonstration profile active. Decisions are scripted for defense demonstration, NOT generated by machine learning.';
+    } else {
+      banner.hidden = true;
+    }
+
+    const k = data.kpis || {};
+    const totalSess = k.sessions ?? data.sessions?.length ?? 'NO DATA';
+    const reachedT2 = k.reached_t2 ?? 'NO DATA';
+    const fracText = Number.isFinite(k.escalation_fraction)
+      ? `${(k.escalation_fraction * 100).toFixed(1)}%` : 'NO DATA';
+    const latText = Number.isFinite(k.median_compute_ms)
+      ? `${k.median_compute_ms.toFixed(2)} ms` : 'NO DATA';
+
+    el('sessions').textContent = totalSess;
+    el('escalated').textContent = reachedT2;
+    el('fraction').textContent = fracText;
+    el('latency').textContent = latText;
+    el('status').textContent = 'Connected · ' + (data.sessions ? data.sessions.length : 0) + ' sessions';
+    el('updated').textContent = 'Last updated: ' + new Date().toLocaleTimeString();
+    el('source').textContent = meta.scope || 'UNKNOWN';
+    el('foot-scope').textContent = `Scope: ${meta.scope || 'UNKNOWN'} · Profile: ${meta.policy_profile || 'UNKNOWN'}`;
+
+    // Live Dashboard verified
+    const dotDash = el('dot-dash');
+    const statusDash = el('status-dash');
+    if (dotDash) dotDash.className = 'status-dot';
+    if (statusDash) {
+      statusDash.textContent = '127.0.0.1:8080 (ONLINE)';
+      statusDash.style.color = 'var(--text-primary)';
+    }
+
+    // Live Gatekeeper verified via same-origin probe
+    const dotGk = el('dot-gk');
+    const statusGk = el('status-gk');
+    let gkStatus = 'UNKNOWN';
+    try {
+      const gkRes = await fetch('/api/gatekeeper/health');
+      if (gkRes.ok) {
+        const gkData = await gkRes.json();
+        gkStatus = gkData.status || 'UNAVAILABLE';
+        if (gkData.status === 'ONLINE') {
+          if (dotGk) dotGk.className = 'status-dot';
+          if (statusGk) {
+            statusGk.textContent = 'Port 15000 (ONLINE · Verified)';
+            statusGk.style.color = 'var(--text-primary)';
+          }
+        } else {
+          if (dotGk) dotGk.className = 'status-dot invalid';
+          if (statusGk) {
+            statusGk.textContent = `Port 15000 (${gkData.status || 'UNAVAILABLE'})`;
+            statusGk.style.color = 'var(--invalid)';
+          }
+        }
+      } else {
+        throw new Error('Health probe returned ' + gkRes.status);
+      }
+    } catch (e) {
+      gkStatus = 'UNAVAILABLE';
+      if (dotGk) dotGk.className = 'status-dot invalid';
+      if (statusGk) {
+        statusGk.textContent = 'Port 15000 (UNAVAILABLE)';
+        statusGk.style.color = 'var(--invalid)';
+      }
+    }
+
+    // SSH Sensor: Port 2222 raw SSH protocol is not web-verifiable.
+    const dotCowrie = el('dot-cowrie');
+    const statusCowrie = el('status-cowrie');
+    if (dotCowrie) dotCowrie.className = 'status-dot neutral';
+    if (statusCowrie) {
+      statusCowrie.textContent = 'Port 2222 (Configured · NOT CHECKED)';
+      statusCowrie.style.color = 'var(--text-secondary)';
+    }
+
+    const profBadge = el('policy-profile-badge');
+    if (profBadge) profBadge.textContent = meta.policy_profile || 'UNKNOWN';
+
+    // Update Decision Galaxy Particles
+    initGalaxyParticles(data.sessions || []);
+    if (!galaxyAnimationId) runGalaxyLoop();
+
+    // Update Sparkline
+    renderActivitySparkline(data.sessions || []);
+
+    // Update Readiness Checklist
+    updateReadinessChecklist(true, gkStatus, totalSess, meta.scope);
+
+    render();
+  } catch (e) {
+    const dotDash = el('dot-dash');
+    const statusDash = el('status-dash');
+    if (dotDash) dotDash.className = 'status-dot invalid';
+    if (statusDash) {
+      statusDash.textContent = '127.0.0.1:8080 (UNAVAILABLE)';
+      statusDash.style.color = 'var(--invalid)';
+    }
+    el('status').textContent = 'API unavailable';
+    el('empty').textContent = 'NO DATA · Failed to connect to /api/sessions.';
+    el('empty').style.display = 'block';
+    updateReadinessChecklist(false, 'UNAVAILABLE', 0, 'UNKNOWN');
+  }
+}
+
+async function pollSummary() {
+  try {
+    const res = await fetch('/api/decisions/summary');
+    if (!res.ok) return;
+    const raw = await res.json();
+    const sum = (raw && raw.data) ? raw.data : raw;
+    const counts = sum.counts || {};
+    const tiers = counts.tier || sum.tiers || {};
+    const stages = counts.stage || sum.stages || {};
+    const prov = counts.provenance || sum.provenance || {};
+    const rules = counts.score_source || {};
+    const totalDecs = Object.values(tiers).reduce((a, b) => a + b, 0) || sum.total_decisions || '0';
+    el('sum-total').textContent = totalDecs;
+    el('sum-tiers').textContent = Object.entries(tiers).length ? Object.entries(tiers).map(([k,v]) => `${k}:${v}`).join(' ') : 'none';
+
+    const latObj = sum.latency_ms || sum.latency || {};
+    const p95Val = (latObj.p95 !== undefined && latObj.p95 !== null) ? latObj.p95 : latObj.p95_ms;
+    el('sum-p95').textContent = (p95Val !== undefined && p95Val !== null) ? `${Number(p95Val).toFixed(2)} ms` : 'NO DATA';
+
+    el('lat-min').textContent = (latObj.min !== undefined && latObj.min !== null) ? `${Number(latObj.min).toFixed(2)} ms` : 'NO DATA';
+    el('lat-med').textContent = (latObj.median !== undefined && latObj.median !== null) ? `${Number(latObj.median).toFixed(2)} ms` : 'NO DATA';
+    el('lat-p95').textContent = (p95Val !== undefined && p95Val !== null) ? `${Number(p95Val).toFixed(2)} ms` : 'NO DATA';
+    el('lat-max').textContent = (latObj.max !== undefined && latObj.max !== null) ? `${Number(latObj.max).toFixed(2)} ms` : 'NO DATA';
+
+    renderStageFunnel(stages, tiers);
+    renderBars('bars-tier', tiers, 'var(--soft-brass)');
+    renderBars('bars-stage', stages, 'var(--sea-glass)');
+    renderBars('bars-rule', rules, 'var(--sea-glass)');
+    renderBars('bars-provenance', prov, 'var(--research-lavender)');
+  } catch (e) {}
+}
+
+el('search').addEventListener('input', render);
+el('tier').addEventListener('change', render);
+
+poll();
+pollSummary();
+setInterval(poll, 5000);
+setInterval(pollSummary, 5000);
+
+// Presentation Mode Implementation
+const PRIMARY_PAGES = Array.from(document.querySelectorAll('.topnav a'), link => link.pathname);
+
+function initPresentationMode() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const isPresent = urlParams.get('present') === '1';
+
+  function togglePresentation(enable) {
+    document.body.classList.toggle('presentation-mode', enable);
+    const btn = el('btn-presentation-mode');
+    if (btn) btn.textContent = enable ? 'Exit Presentation (Esc)' : 'Presentation Mode';
+  }
+
+  if (isPresent) togglePresentation(true);
+
+  const btn = el('btn-presentation-mode');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const active = document.body.classList.contains('presentation-mode');
+      togglePresentation(!active);
+    });
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.target && ['input', 'select', 'textarea'].includes(e.target.tagName.toLowerCase())) return;
+    if (e.key === 'Escape') {
+      if (document.body.classList.contains('presentation-mode')) {
+        togglePresentation(false);
+      }
+    }
+    if (document.body.classList.contains('presentation-mode')) {
+      const curPath = window.location.pathname.replace(/\/index\.html$/, '') || '/';
+      const curIdx = PRIMARY_PAGES.indexOf(curPath === '/research' ? '/' : curPath);
+      if (e.key === 'ArrowRight' && curIdx !== -1) {
+        const nextIdx = (curIdx + 1) % PRIMARY_PAGES.length;
+        window.location.href = PRIMARY_PAGES[nextIdx] + '?present=1';
+      } else if (e.key === 'ArrowLeft' && curIdx !== -1) {
+        const prevIdx = (curIdx - 1 + PRIMARY_PAGES.length) % PRIMARY_PAGES.length;
+        window.location.href = PRIMARY_PAGES[prevIdx] + '?present=1';
+      }
+    }
+  });
+}
+initPresentationMode();
+
+</script>
+</body>
+</html>

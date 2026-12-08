@@ -357,3 +357,8 @@ NOT RUN — Detector preflight awaits confirmation that port is free. Then use t
 Verification command: `python -m pytest -q`.
 
 Verification follow-up: withdrew edit-based audit totals, corrected the S2/S3 comparisons against results/exp0/table.csv and the README command bins against results/base_rates.json. External reference metadata remains unverified.
+### Frontend corrections
+DONE — Corrected rule and ML descriptions, audited persona and deployment claims, added replay/detector evidence and configurable loopback health.
+DONE — Windows suite, loopback HTTP smoke and Edge viewport checks recorded in docs/FINAL_FRONTEND_VERIFICATION.md. Audit retained IPv4 findings.
+Run `python -m pytest -q` and `python -m dashboard.app --mode LAB --port 8093 --db demo.sqlite`.
+Optional static-file service omitted. Native SSH NOT RUN in this frontend check: `bash harness/demo/run_showcase.sh`.

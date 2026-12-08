@@ -130,3 +130,4 @@ Event-log ordering observations are recorded by analysis/exp0_event_order.py aga
 | The installed detector exposes separate handshake and deep modes. Controlled persona scores remain unavailable. | [Detector check](results/detector/DETECTOR_RESULT.md) | Lab, exploratory |
 
 | The documentation audit traces masking, fallback and simulation to repository evidence. The previous line-classification totals are withdrawn. | [Grouped findings](docs/DOCS_CLAIMS_AUDIT.md) | Lab, documentation review |
+| The lab dashboard truthfulness audit traced rule explanations and experiment verdicts to repository evidence. | [Frontend claims audit](docs/FRONTEND_CLAIMS_AUDIT.md) | Lab |

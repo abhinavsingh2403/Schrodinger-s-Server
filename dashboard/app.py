@@ -13,12 +13,15 @@ from __future__ import annotations
 
 import argparse
 import http.server
+from html import escape
 import json
 import logging
 import os
 import sqlite3
 import statistics
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
@@ -96,6 +99,8 @@ class DashboardServer:
         mode: str = "LAB",
         host: str = "127.0.0.1",
         port: int = 8080,
+        gatekeeper_host: str = "127.0.0.1",
+        gatekeeper_port: int = 15000,
     ) -> None:
         self.db_path = str(db_path)
         self.base_rates_path = str(base_rates_path)
@@ -105,6 +110,8 @@ class DashboardServer:
         self.exp0_path = str(exp0_path)
         self.mode = mode.upper() if mode.upper() in ("LIVE", "LAB", "SYNTHETIC", "UNKNOWN") else "UNKNOWN"
         self.host = host
+        self.gatekeeper_host = gatekeeper_host
+        self.gatekeeper_port = gatekeeper_port
         self.port = port
         self.httpd: Optional[http.server.HTTPServer] = None
 
@@ -402,14 +409,14 @@ class DashboardServer:
 
     def render_live_html(self) -> str:
         """Render the session-first demo view, without research cost panels."""
-        return (Path(__file__).resolve().parent / 'templates/live.html').read_text(encoding='utf-8')
+        return navigation((Path(__file__).resolve().parent / 'templates/live.html').read_text(encoding='utf-8'), '/mission')
 
     def render_index_html(self) -> str:
         """Renders responsive single page application with embedded charts."""
         template_path = Path(__file__).resolve().parent / "templates" / "index.html"
         if template_path.exists():
             try:
-                return template_path.read_text(encoding="utf-8")
+                return navigation(template_path.read_text(encoding="utf-8"), "/")
             except Exception as e:
                 logger.warning("Could not read template %s: %s", template_path, e)
 
@@ -441,7 +448,35 @@ class DashboardServer:
             self.httpd = None
 
 
-PAGE_TITLES = {"/evidence": "Evidence Vault", "/cost": "Cost", "/ml": "ML Experiments", "/session": "Session Timeline"}
+PAGE_TITLES = {
+    "/evidence": "Evidence Vault",
+    "/cost": "Resource Observatory",
+    "/ml": "Model & Research",
+    "/session": "Session Forensics",
+    "/visitors": "Visitor Atlas",
+    "/deception": "Deception Engine",
+    "/lab": "Lab Console",
+    "/replay": "Replay",
+    "/detector": "Detector",
+}
+
+
+PRIMARY = ("/", "/mission", "/session", "/visitors", "/deception", "/ml")
+SECONDARY = ("/evidence", "/cost", "/replay", "/detector", "/lab")
+
+
+def navigation(html, current):
+    """Use the same page titles and accessible links across the three templates."""
+    titles = {**PAGE_TITLES, "/": "Dashboard", "/mission": "Mission Control"}
+
+    def links(routes):
+        result = []
+        for route in routes:
+            active = ' class="active" aria-current="page"' if route == current else ''
+            result.append(f'<a href="{route}"{active}>{escape(titles[route])}</a>')
+        return " ".join(result)
+
+    return html.replace("{{primary}}", links(PRIMARY)).replace("{{secondary}}", links(SECONDARY))
 
 
 LEGACY = {
@@ -452,8 +487,102 @@ LEGACY = {
 }
 
 
+def probe_gatekeeper_health(
+    host: str = "127.0.0.1",
+    port: int = 15000,
+    timeout: float = 1.0,
+) -> Dict[str, Any]:
+    """Securely probes the local Gatekeeper health endpoint on loopback.
+
+    Security constraints:
+    - Strictly restricts target to IPv4 loopback (127.0.0.1).
+    - Prohibits user-supplied or external URLs.
+    - Validates HTTP 200 status and {"status": "ok"} response shape.
+    - Accurately reports ONLINE, UNAVAILABLE, or UNKNOWN.
+    """
+    if host not in ("127.0.0.1", "localhost"):
+        return {
+            "status": "UNKNOWN",
+            "service": "gatekeeper",
+            "error": "Security boundary: probing non-loopback host is forbidden",
+            "port": port,
+        }
+
+    url = f"http://{host}:{port}/health"
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Schrodinger-Dashboard/1.0", "Accept": "application/json"},
+        )
+        # Connect directly to loopback. HTTPErrorProcessor is the component
+        # that normally dispatches redirects; bypass redirect and proxy handlers.
+        class DirectResponse(urllib.request.HTTPErrorProcessor):
+            def http_response(self, request, response):
+                return response
+
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), DirectResponse())
+        with opener.open(req, timeout=timeout) as resp:
+            if resp.status != 200:
+                return {
+                    "status": "UNAVAILABLE",
+                    "service": "gatekeeper",
+                    "error": f"Unexpected HTTP status {resp.status}",
+                    "port": port,
+                }
+            raw = resp.read(8193)
+            if len(raw) > 8192:
+                raise ValueError("Oversized health response")
+            data = json.loads(raw.decode("utf-8"))
+            if isinstance(data, dict) and data.get("status") == "ok":
+                return {
+                    "status": "ONLINE",
+                    "service": data.get("service", "gatekeeper"),
+                    "version": data.get("version", "unknown"),
+                    "port": port,
+                    "target": f"{host}:{port}",
+                }
+            return {
+                "status": "UNAVAILABLE",
+                "service": "gatekeeper",
+                "error": "Malformed health payload (missing status='ok')",
+                "port": port,
+            }
+    except urllib.error.HTTPError as e:
+        return {
+            "status": "UNAVAILABLE",
+            "service": "gatekeeper",
+            "error": f"HTTP error {e.code}: {e.reason}",
+            "port": port,
+        }
+    except urllib.error.URLError as e:
+        return {
+            "status": "UNAVAILABLE",
+            "service": "gatekeeper",
+            "error": f"Connection failed: {e.reason}",
+            "port": port,
+        }
+    except TimeoutError:
+        return {
+            "status": "UNAVAILABLE",
+            "service": "gatekeeper",
+            "error": "Connection timed out",
+            "port": port,
+        }
+    except Exception as e:
+        return {
+            "status": "UNAVAILABLE",
+            "service": "gatekeeper",
+            "error": f"Unexpected probe error: {e}",
+            "port": port,
+        }
+
+
 def api_response(server, path):
     """One wire representation for HTTP and offline fixture generation."""
+    if path in ("/api/gatekeeper/health", "/api/health/gatekeeper"):
+        health = probe_gatekeeper_health(server.gatekeeper_host, server.gatekeeper_port)
+        health["metadata"] = evidence.labels("gatekeeper /health", "LAB", "done" if health["status"] == "ONLINE" else "INCONCLUSIVE")
+        return 200, health
     if path.startswith("/api/evidence/") or path == "/api/progress":
         return evidence.response(path)
     if path == "/api/decisions/summary" or path.startswith("/api/session/"):
@@ -494,7 +623,7 @@ def make_dashboard_handler(server_instance: DashboardServer):
                 self.wfile.write(json.dumps(data).encode("utf-8"))
                 return
 
-            if path == "/" or path == "/index.html":
+            if path == "/mission":
                 html = server_instance.render_live_html()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -504,11 +633,12 @@ def make_dashboard_handler(server_instance: DashboardServer):
             elif path in PAGE_TITLES:
                 template = Path(__file__).with_name("templates") / "page_shell.html"
                 html = template.read_text(encoding="utf-8-sig").replace("{{title}}", PAGE_TITLES[path])
+                html = navigation(html, path)
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.end_headers()
                 self.wfile.write(html.encode("utf8"))
-            elif path == "/research":
+            elif path in ("/", "/index.html", "/research"):
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.end_headers()
@@ -531,9 +661,13 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8080, help="Listen port")
     parser.add_argument("--mode", default="LAB", choices=["LAB", "LIVE", "SYNTHETIC", "UNKNOWN"], help="Operational mode")
     parser.add_argument("--db", default="gatekeeper/gatekeeper.db", help="Path to SQLite decision DB (default: gatekeeper/gatekeeper.db)")
+    parser.add_argument("--gatekeeper-host", default="127.0.0.1", choices=("localhost", "127.0.0.1"))
+    parser.add_argument("--gatekeeper-port", default=15000, type=int)
     args = parser.parse_args()
+    if not 1 <= args.gatekeeper_port <= 65535:
+        parser.error("gatekeeper port outside TCP range")
 
-    dash = DashboardServer(db_path=args.db, host=args.host, port=args.port, mode=args.mode)
+    dash = DashboardServer(db_path=args.db, host=args.host, port=args.port, mode=args.mode, gatekeeper_host=args.gatekeeper_host, gatekeeper_port=args.gatekeeper_port)
     print(f"Starting Schrödinger's Server dashboard on http://{args.host}:{args.port} [DB: {args.db}]")
     try:
         dash.start()
