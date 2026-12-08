@@ -11,6 +11,7 @@ Per AGENTS.md Rule 10 & EXPERIMENT0.md Section 4:
 from __future__ import annotations
 
 import re
+import threading
 from typing import Any
 from gatekeeper.features import EVENT_COUNTERS, stage_counters
 
@@ -22,39 +23,48 @@ class SessionFeatureExtractor:
     """
 
     def __init__(self) -> None:
+        self._lock = threading.RLock()
         self.reset()
 
     def reset(self) -> None:
         """Reset internal accumulator for a new session."""
-        self.client_version: str = ""
-        self.hassh: str = ""
-        self.kex_algs: list[str] = []
-        self.key_algs: list[str] = []
-        self.ciphers: list[str] = []
-        self.macs: list[str] = []
-        self.compressions: list[str] = []
-        self.auth_attempts: int = 0
-        self.failed_logins: int = 0
-        self.auth_success: bool = False
-        self.has_pty: bool = False
-        self.term_width: int = 0
-        self.term_height: int = 0
-        self.is_exec: bool = False
-        self.commands: list[str] = []
-        self.ts_login: str | None = None
-        self.ts_cmd1: str | None = None
-        # Aggregate event counters for offline/live parity (STAGE_ALLOWED_FEATURES)
-        self.cnt_session_connect: int = 0
-        self.cnt_client_version: int = 0
-        self.cnt_client_kex: int = 0
-        self.cnt_client_fingerprint: int = 0
-        self.cnt_client_size: int = 0
-        self.cnt_client_var: int = 0
-        self.cnt_session_params: int = 0
-        self.cnt_file_download: int = 0
-        self.cnt_file_upload: int = 0
-        self.cnt_direct_tcpip_request: int = 0
-        self.counters = {name: 0 for name in EVENT_COUNTERS.values()}
+        with self._lock:
+            self.client_version: str = ""
+            self.hassh: str = ""
+            self.kex_algs: list[str] = []
+            self.key_algs: list[str] = []
+            self.ciphers: list[str] = []
+            self.macs: list[str] = []
+            self.compressions: list[str] = []
+            self.auth_attempts: int = 0
+            self.failed_logins: int = 0
+            self.auth_success: bool = False
+            self.has_pty: bool = False
+            self.term_width: int = 0
+            self.term_height: int = 0
+            self.is_exec: bool = False
+            self.commands: list[str] = []
+            self.ts_login: str | None = None
+            self.ts_cmd1: str | None = None
+            self.event_seq: int = 0
+            self.last_event_id: str = ""
+            self.last_event_ts: str | None = None
+            self.external_seq_valid: bool = True
+            self._frozen_s3_snapshot: dict[str, Any] | None = None
+            self._pending_s3_fallback_snapshot: dict[str, Any] | None = None
+            self._missing_s3_reason: str | None = None
+            # Aggregate event counters for offline/live parity (STAGE_ALLOWED_FEATURES)
+            self.cnt_session_connect: int = 0
+            self.cnt_client_version: int = 0
+            self.cnt_client_kex: int = 0
+            self.cnt_client_fingerprint: int = 0
+            self.cnt_client_size: int = 0
+            self.cnt_client_var: int = 0
+            self.cnt_session_params: int = 0
+            self.cnt_file_download: int = 0
+            self.cnt_file_upload: int = 0
+            self.cnt_direct_tcpip_request: int = 0
+            self.counters = {name: 0 for name in EVENT_COUNTERS.values()}
 
     @staticmethod
     def _to_list(val: Any) -> list[str]:
@@ -91,8 +101,21 @@ class SessionFeatureExtractor:
         """
         if not isinstance(event, dict):
             return
+        with self._lock:
+            self._ingest_event_unlocked(event)
+
+    def _ingest_event_unlocked(self, event: dict[str, Any]) -> None:
         raw_ev = event.get("eventid", "")
         event_id = str(raw_ev).strip() if raw_ev is not None else ""
+        if "seq" in event and event["seq"] is not None:
+            raw_seq = event["seq"]
+            if isinstance(raw_seq, bool) or not isinstance(raw_seq, int) or raw_seq < 1 or raw_seq <= self.event_seq:
+                self.external_seq_valid = False
+        self.event_seq += 1
+        self.last_event_id = event_id
+        ev_ts = event.get("timestamp") or event.get("ts")
+        if ev_ts is not None:
+            self.last_event_ts = str(ev_ts)
         if event_id in EVENT_COUNTERS:
             self.counters[EVENT_COUNTERS[event_id]] += 1
 
@@ -179,9 +202,11 @@ class SessionFeatureExtractor:
                 self.term_height = int(event.get("height", 0) or 0)
             except (ValueError, TypeError):
                 pass
+            self._maybe_stage_s3_fallback_unlocked(event_id)
 
         elif event_id == "cowrie.client.var":
             self.cnt_client_var += 1
+            self._maybe_stage_s3_fallback_unlocked(event_id)
 
         elif event_id == "cowrie.session.params":
             self.cnt_session_params += 1
@@ -226,11 +251,126 @@ class SessionFeatureExtractor:
         elif event_id == "cowrie.direct-tcpip.request":
             self.cnt_direct_tcpip_request += 1
 
+    def _build_s3_snapshot_unlocked(self, boundary_event: str | None = None) -> dict[str, Any]:
+        """Build a frozen Stage S3 snapshot dict from current extractor state (caller holds _lock)."""
+        feats = dict(self._extract_stage_features_unlocked("S3"))
+        seq = self.event_seq
+        post_s3_seen = (
+            bool(self.commands)
+            or self.cnt_file_download > 0
+            or self.cnt_file_upload > 0
+            or self.cnt_direct_tcpip_request > 0
+        )
+        ordering = (
+            "INTERNAL_MONOTONIC_SEQ"
+            if (seq >= 1 and self.external_seq_valid and not post_s3_seen)
+            else "ORDERING_UNVERIFIED"
+        )
+        return {
+            "stage": "S3",
+            "event_seq": seq if seq >= 1 else None,
+            "boundary_event": boundary_event or self.last_event_id or "UNKNOWN",
+            "event_timestamp": self.last_event_ts,
+            "ordering_guarantee": ordering,
+            "features": dict(feats),
+        }
+
+    def _maybe_stage_s3_fallback_unlocked(self, boundary_event: str) -> None:
+        """Stage a pre-command post-auth fallback S3 snapshot on auxiliary channel setup events."""
+        if (
+            self.auth_success
+            and self._frozen_s3_snapshot is None
+            and not self.commands
+            and self.cnt_file_download == 0
+            and self.cnt_file_upload == 0
+            and self.cnt_direct_tcpip_request == 0
+        ):
+            self._pending_s3_fallback_snapshot = self._build_s3_snapshot_unlocked(boundary_event=boundary_event)
+
+    def has_frozen_s3_snapshot(self) -> bool:
+        """Return whether a canonical Stage S3 snapshot has been captured."""
+        with self._lock:
+            return self._frozen_s3_snapshot is not None
+
+    def get_missing_s3_reason(self) -> str | None:
+        """Return the recorded missing-S3-boundary reason, if any."""
+        with self._lock:
+            return self._missing_s3_reason
+
+    def mark_missing_s3_boundary(self, reason: str) -> str:
+        """Record that no valid pre-command Stage S3 boundary could be established."""
+        with self._lock:
+            if self._missing_s3_reason is None:
+                self._missing_s3_reason = reason
+            self._pending_s3_fallback_snapshot = None
+            return self._missing_s3_reason
+
+    def consume_s3_fallback_snapshot(self) -> dict[str, Any] | None:
+        """Promote and return a pre-command fallback S3 snapshot, if one was staged.
+
+        Refuses to promote an unfrozen fallback after command execution has occurred.
+        """
+        with self._lock:
+            if self._frozen_s3_snapshot is not None:
+                snap = self._frozen_s3_snapshot
+                return {**snap, "features": dict(snap["features"])}
+            if self.commands:
+                self._pending_s3_fallback_snapshot = None
+                if self._missing_s3_reason is None:
+                    self._missing_s3_reason = "post_command_before_s3_boundary"
+                return None
+            if self._pending_s3_fallback_snapshot is None:
+                return None
+            snap = self._pending_s3_fallback_snapshot
+            self._pending_s3_fallback_snapshot = None
+            self._frozen_s3_snapshot = {**snap, "features": dict(snap["features"])}
+            return {
+                **self._frozen_s3_snapshot,
+                "features": dict(self._frozen_s3_snapshot["features"]),
+            }
+
+    def capture_s3_snapshot(self, boundary_event: str | None = None) -> dict[str, Any] | None:
+        """Atomically capture and freeze the session's first Stage S3 feature snapshot.
+
+        Once captured, subsequent events (including commands, transfers, or repeated
+        `cowrie.session.params`) never mutate the frozen Stage S3 snapshot.
+        Returns None if command execution or post-S3 transfers already occurred before
+        any valid S3 boundary was established.
+        """
+        with self._lock:
+            if self._frozen_s3_snapshot is not None:
+                snap = self._frozen_s3_snapshot
+                return {
+                    **snap,
+                    "features": dict(snap["features"]),
+                }
+            if (
+                self.commands
+                or self.cnt_file_download > 0
+                or self.cnt_file_upload > 0
+                or self.cnt_direct_tcpip_request > 0
+            ):
+                self._pending_s3_fallback_snapshot = None
+                if self._missing_s3_reason is None:
+                    self._missing_s3_reason = "post_command_before_s3_boundary"
+                return None
+            frozen = self._build_s3_snapshot_unlocked(boundary_event=boundary_event)
+            self._frozen_s3_snapshot = frozen
+            self._pending_s3_fallback_snapshot = None
+            return {
+                **frozen,
+                "features": dict(frozen["features"]),
+            }
+
     def extract_stage_features(self, stage: str) -> dict[str, float | int]:
         """Extract cumulative numeric features for a given stage ('S1', 'S2', 'S3', 'S4', 'S5').
 
         Stage k features only access information accumulated up to stage k.
         """
+        with self._lock:
+            return self._extract_stage_features_unlocked(stage)
+
+    def _extract_stage_features_unlocked(self, stage: str) -> dict[str, float | int]:
         ver = self.client_version.lower()
 
         # S1 Handshake features

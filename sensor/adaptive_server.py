@@ -22,6 +22,7 @@ import logging
 import os
 import shutil
 import sys
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -190,6 +191,7 @@ class AdaptiveSessionAdapter:
 
         self.persona_manager = persona_manager or PersonaManager()
         self.on_tier_changed = on_tier_changed
+        self._lock = threading.RLock()
 
         self.current_tier = "T1"
         self.commands_history: List[str] = []
@@ -211,22 +213,23 @@ class AdaptiveSessionAdapter:
         if target not in TIER_ORDER:
             return False
 
-        if TIER_ORDER[target] > TIER_ORDER[self.current_tier]:
-            logger.info(
-                "Session %s (%s): Escalating tier from %s to %s",
-                self.session_id,
-                self.visitor_ip,
-                self.current_tier,
-                target,
-            )
-            self.current_tier = target
-            if self.on_tier_changed and callable(self.on_tier_changed):
-                try:
-                    self.on_tier_changed(self.current_tier, self.get_active_persona())
-                except Exception as e:
-                    logger.debug("on_tier_changed callback error: %s", e)
-            return True
-        return False
+        with self._lock:
+            if TIER_ORDER[target] > TIER_ORDER[self.current_tier]:
+                logger.info(
+                    "Session %s (%s): Escalating tier from %s to %s",
+                    self.session_id,
+                    self.visitor_ip,
+                    self.current_tier,
+                    target,
+                )
+                self.current_tier = target
+                if self.on_tier_changed and callable(self.on_tier_changed):
+                    try:
+                        self.on_tier_changed(self.current_tier, self.get_active_persona())
+                    except Exception as e:
+                        logger.debug("on_tier_changed callback error: %s", e)
+                return True
+            return False
 
     def on_kex_completed(
         self,
@@ -278,37 +281,78 @@ class AdaptiveSessionAdapter:
         }
         self._evaluate_stage(stage, features)
 
-    def on_session_closed(self, value_label: Optional[int] = None) -> None:
+    def on_session_closed(
+        self,
+        value_label: Optional[int] = None,
+        has_transfer: Optional[int] = None,
+        has_tcpip: Optional[int] = None,
+    ) -> None:
         """Event handler: SSH session terminated; persists completed session to visitor memory."""
         if not self.decision_engine:
             return
         try:
             if hasattr(self.decision_engine, "record_session"):
-                label = value_label if value_label is not None else (1 if len(self.commands_history) >= 5 else 0)
-                self.decision_engine.record_session(
-                    source_ip=self.visitor_ip,
-                    tier_served=self.current_tier,
-                    value_label=label,
-                )
+                if value_label is not None:
+                    label = value_label
+                else:
+                    label = 1 if (len(self.commands_history) >= 5 or bool(has_transfer) or bool(has_tcpip)) else 0
+                try:
+                    self.decision_engine.record_session(
+                        source_ip=self.visitor_ip,
+                        tier_served=self.current_tier,
+                        value_label=label,
+                        session_id=self.session_id,
+                        cmd_count=len(self.commands_history),
+                        has_transfer=has_transfer,
+                        has_tcpip=has_tcpip,
+                    )
+                except TypeError:
+                    self.decision_engine.record_session(
+                        source_ip=self.visitor_ip,
+                        tier_served=self.current_tier,
+                        value_label=label,
+                    )
         except Exception:
             pass
 
-    def _evaluate_stage(self, stage: str, features: Dict[str, Any]) -> None:
+    def _evaluate_stage(
+        self,
+        stage: str,
+        features: Dict[str, Any],
+        event_seq: Optional[int] = None,
+        boundary_event: Optional[str] = None,
+        ordering_guarantee: Optional[str] = None,
+    ) -> None:
         """Queries the decision engine and applies escalation."""
         if not self.decision_engine:
             return
 
         try:
+            with self._lock:
+                current_tier = self.current_tier
             if self.prefix_log is not None:
                 self.prefix_log.append(self.session_id, stage=stage, features=features)
-            resp = self.decision_engine.decide(
-                session_id=self.session_id,
-                source_ip=self.visitor_ip,
-                stage=stage,
-                features=features,
-                current_tier=self.current_tier,
-                provenance=self.provenance,
-            )
+            try:
+                resp = self.decision_engine.decide(
+                    session_id=self.session_id,
+                    source_ip=self.visitor_ip,
+                    stage=stage,
+                    features=features,
+                    current_tier=current_tier,
+                    provenance=self.provenance,
+                    event_seq=event_seq,
+                    boundary_event=boundary_event,
+                    ordering_guarantee=ordering_guarantee,
+                )
+            except TypeError:
+                resp = self.decision_engine.decide(
+                    session_id=self.session_id,
+                    source_ip=self.visitor_ip,
+                    stage=stage,
+                    features=features,
+                    current_tier=current_tier,
+                    provenance=self.provenance,
+                )
             target_tier = resp.get("target_tier") or resp.get("tier", "T1")
             self.escalate_to(target_tier)
         except Exception as exc:

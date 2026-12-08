@@ -33,6 +33,90 @@ from gatekeeper.policy import EscalationPolicy, SessionBudget
 from gatekeeper.visitor_memory import VisitorMemory, derive_visitor_id, get_masked_id
 
 VALID_PROVENANCES = frozenset({"SYNTHETIC", "LAB", "LIVE", "UNKNOWN"})
+S3_SNAPSHOT_SCHEMA_VERSION = "s3_snapshot_v1"
+_S3_POST_DECISION_EXCLUDED_KEYS = frozenset({
+    "cnt_command_input",
+    "cnt_command_failed",
+    "cnt_command_success",
+    "cnt_file_download",
+    "cnt_file_download_failed",
+    "cnt_file_upload",
+    "cnt_direct_tcpip_request",
+    "cnt_direct_tcpip_data",
+    "commands",
+    "session_command_count",
+    "chaining_ops_count",
+    "cmd_length",
+    "token_count",
+    "distinct_cmd_ratio",
+})
+
+CANONICAL_S3_FEATURE_KEYS = frozenset({
+    # Stage S1 features
+    "s1_ver_len",
+    "s1_has_hassh",
+    "s1_is_openssh",
+    "s1_is_libssh",
+    "s1_is_paramiko",
+    "s1_kex_count",
+    "s1_cipher_count",
+    "s1_mac_count",
+    "s1_comp_count",
+    # Stage S2 features
+    "s2_auth_attempts",
+    "s2_failed_logins",
+    "s2_has_success",
+    # Stage S3 features
+    "s3_has_pty",
+    "s3_term_width",
+    "s3_term_height",
+    "s3_is_exec",
+    "has_pty",
+    # Canonical model_s3 counters (STAGE_ALLOWED_FEATURES["S3"])
+    *STAGE_ALLOWED_FEATURES["S3"],
+})
+
+
+def _freeze_s3_snapshot_features(features: dict[str, Any]) -> dict[str, float | int]:
+    """Return the canonical Stage S3 decision-time feature vector for scoring and snapshots.
+
+    Allows only canonical Stage S1/S2/S3 features and safe scale-compatible S3 aliases,
+    stripping all S4/S5 commands, file transfer counters, direct-TCPIP events, and
+    non-canonical arbitrary fields.
+    """
+    frozen: dict[str, float | int] = {}
+    for key in sorted(CANONICAL_S3_FEATURE_KEYS):
+        if key not in features:
+            continue
+        val = features[key]
+        if isinstance(val, bool):
+            frozen[key] = 1 if val else 0
+        elif isinstance(val, int):
+            frozen[key] = val
+        elif isinstance(val, float):
+            if math.isfinite(val):
+                frozen[key] = val
+    # Populate canonical STAGE_ALLOWED_FEATURES["S3"] keys via the same safe alias rules scored by model_s3.
+    for fname in STAGE_ALLOWED_FEATURES["S3"]:
+        if fname in frozen:
+            continue
+        val = None
+        for alt in SAFE_S3_FEATURE_ALIASES.get(fname, ()):
+            if alt in features:
+                val = features[alt]
+                break
+        if val is not None:
+            frozen[fname] = _finite_float(val, 0.0)
+    return frozen
+
+
+def _validate_event_seq(event_seq: Any) -> int | None:
+    """Validate optional positive integer event sequence; raises ValueError if invalid."""
+    if event_seq is None:
+        return None
+    if isinstance(event_seq, bool) or not isinstance(event_seq, int) or event_seq < 1:
+        raise ValueError(f"Invalid event_seq {event_seq!r}; expected positive integer >= 1")
+    return event_seq
 
 # Scale-compatible S3 feature aliases only. Excludes mismatched semantic scales
 # such as s1_ver_len, s1_kex_count, s3_term_width, or raw strings (version, hassh).
@@ -150,6 +234,9 @@ class DecisionEngine:
         try:
             yield conn
             conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
         finally:
             conn.close()
 
@@ -187,6 +274,74 @@ class DecisionEngine:
                     conn.execute("ALTER TABLE decision_log ADD COLUMN policy_profile TEXT NOT NULL DEFAULT 'UNKNOWN' CHECK(policy_profile IN ('UNKNOWN','DEFAULT','LAB_DEMO'))")
                 if 'score_source' not in cols:
                     conn.execute("ALTER TABLE decision_log ADD COLUMN score_source TEXT NOT NULL DEFAULT 'UNKNOWN'")
+                conn.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS s3_decision_snapshots (
+                        snapshot_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        session_key TEXT NOT NULL UNIQUE,
+                        visitor_id TEXT NOT NULL,
+                        stage TEXT NOT NULL CHECK(stage = 'S3'),
+                        snapshot_version TEXT NOT NULL,
+                        event_seq INTEGER,
+                        boundary_event TEXT NOT NULL,
+                        ordering_guarantee TEXT NOT NULL,
+                        decision_timestamp TEXT NOT NULL,
+                        selected_tier TEXT NOT NULL,
+                        score REAL NOT NULL,
+                        score_source TEXT NOT NULL,
+                        threshold_applied REAL NOT NULL,
+                        decision_reason TEXT NOT NULL,
+                        policy_profile TEXT NOT NULL,
+                        provenance TEXT NOT NULL,
+                        features_json TEXT NOT NULL,
+                        created_at_utc TEXT NOT NULL
+                    )
+                    """
+                )
+                conn.execute(
+                    """
+                    CREATE INDEX IF NOT EXISTS idx_s3_snapshots_prov_ts
+                    ON s3_decision_snapshots(provenance, decision_timestamp)
+                    """
+                )
+                conn.execute(
+                    """
+                    CREATE TRIGGER IF NOT EXISTS trg_s3_snapshot_no_update
+                    BEFORE UPDATE ON s3_decision_snapshots
+                    BEGIN
+                        SELECT RAISE(ABORT, 's3_decision_snapshots is immutable');
+                    END;
+                    """
+                )
+                conn.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS s3_session_outcomes (
+                        session_key TEXT PRIMARY KEY,
+                        visitor_id TEXT NOT NULL,
+                        value_label INTEGER,
+                        tier_served TEXT NOT NULL,
+                        cmd_count INTEGER,
+                        has_transfer INTEGER,
+                        has_tcpip INTEGER,
+                        outcome_source TEXT NOT NULL,
+                        s3_snapshot_status TEXT NOT NULL DEFAULT 'UNSET',
+                        missing_reason TEXT,
+                        recorded_at_utc TEXT NOT NULL
+                    )
+                    """
+                )
+                out_cols = [
+                    row[1]
+                    for row in conn.execute("PRAGMA table_info(s3_session_outcomes)").fetchall()
+                ]
+                if "s3_snapshot_status" not in out_cols:
+                    conn.execute(
+                        "ALTER TABLE s3_session_outcomes ADD COLUMN s3_snapshot_status TEXT NOT NULL DEFAULT 'UNSET'"
+                    )
+                if "missing_reason" not in out_cols:
+                    conn.execute(
+                        "ALTER TABLE s3_session_outcomes ADD COLUMN missing_reason TEXT"
+                    )
         except Exception:
             pass
 
@@ -195,6 +350,8 @@ class DecisionEngine:
         
         Returns (score, score_source, model_name).
         """
+        if stage == "S3":
+            features = _freeze_s3_snapshot_features(features)
         if self.lab_mode:
             minimum = self.policy.cfg.get('lab_demo', {}).get('s5_min_commands')
             if stage == 'S5' and minimum is not None and features.get('session_command_count', 0) >= minimum:
@@ -281,12 +438,6 @@ class DecisionEngine:
         elif stage == "S3":
             if has_pty > 0 or _finite_float(features.get("cnt_client_size", 0)) > 0:
                 return 0.80, "rule_r2_pty_requested", "R2_pty_requested"
-            if (
-                _finite_float(features.get("cnt_file_download", 0)) > 0
-                or _finite_float(features.get("cnt_file_upload", 0)) > 0
-                or _finite_float(features.get("cnt_direct_tcpip_request", 0)) > 0
-            ):
-                return 0.80, "heuristic_file_transfer", "HeuristicTransfer"
             if failed_logins > 0:
                 return 0.35, "rule_r6_failed_logins", "R6_failed_logins"
             return 0.1151, "rule_r6_failed_logins", "R6_failed_logins"
@@ -331,6 +482,9 @@ class DecisionEngine:
         current_tier: str = "T1",
         visitor_ip: str | None = None,
         provenance: str = "UNKNOWN",
+        event_seq: int | None = None,
+        boundary_event: str | None = None,
+        ordering_guarantee: str | None = None,
     ) -> dict[str, Any]:
         """
         Evaluate session and return tier decision with strict fail-cheap safety.
@@ -347,11 +501,37 @@ class DecisionEngine:
         masked_id = get_masked_id(ip, self.salt)
 
         try:
+            validated_seq = _validate_event_seq(event_seq)
+        except ValueError:
+            latency_ms = (time.perf_counter() - start_time) * 1000.0
+            safe_tier = current_tier if current_tier in ("T1", "T2", "T3") else "T1"
+            return {
+                "session_id": session_id,
+                "visitor_id": masked_id,
+                "stage": stage,
+                "score": 0.0,
+                "score_source": "fail_cheap_invalid_event_seq",
+                "model_name": "None",
+                "policy_profile": self.policy_profile,
+                "threshold_applied": 0.50,
+                "tier": safe_tier,
+                "target_tier": safe_tier,
+                "latency_ms": round(latency_ms, 3),
+                "fail_cheap": True,
+                "provenance": provenance,
+                "decision_reason": "fail_cheap_invalid_event_seq",
+            }
+
+        try:
+            # Canonicalize Stage S3 features once so scoring, corroboration, and
+            # the persisted S3 snapshot operate on the identical pre-command vector.
+            eval_feats = _freeze_s3_snapshot_features(feats) if stage == "S3" else feats
+
             # 1. Visitor memory lookup
             visitor = self.memory.get_visitor(ip)
 
             # 2. Score computation
-            score, score_source, model_name = self.score_features(stage, feats)
+            score, score_source, model_name = self.score_features(stage, eval_feats)
 
             # 3. Policy evaluation (monotone upward-only)
             target_tier = self.policy.decide_tier(
@@ -374,26 +554,24 @@ class DecisionEngine:
                     decision_reason = "s2_transfer_corroborated"
 
             # DEFAULT Stage S3 safety guard: the unvalidated S3 ML model must not
-            # escalate fresh sessions to T2 on score alone (bot_like, transfer_like,
-            # and empty vectors all exceed 0.045197). Require corroborating PTY or
-            # transfer/direct-TCPIP evidence for discretionary S3 escalation while
-            # strictly preserving monotone upward-only current/memory retention.
+            # escalate fresh sessions to T2 on score alone (bot_like and empty vectors
+            # exceed 0.045197). Require genuine decision-time S3 corroboration (PTY)
+            # from the canonical Stage S3 feature set while strictly preserving monotone
+            # upward-only current/memory tier retention.
             if not self.lab_mode and stage == "S3" and score_source == "ml_model_s3":
                 if current_tier != "T1" or memory_tier != "T1":
                     decision_reason = "s3_monotone_tier_retention"
                 else:
-                    has_pty, has_transfer = self._s3_corroboration_signals(feats)
+                    has_pty, _ = self._s3_corroboration_signals(eval_feats)
                     if has_pty:
                         target_tier = "T2"
                         decision_reason = "s3_ml_corroborated_by_pty"
-                    elif has_transfer:
-                        target_tier = "T2"
-                        decision_reason = "s3_ml_corroborated_by_transfer"
                     else:
                         target_tier = "T1"
                         decision_reason = "s3_held_t1_uncorroborated_ml"
 
             # One transaction admits the session and logs its decision atomically.
+            s3_snapshot_meta: dict[str, Any] | None = None
             with self._connection() as conn:
                 target_tier, budget = self.budget.apply(session_id, target_tier, current_tier,
                     memory_tier,
@@ -407,7 +585,73 @@ class DecisionEngine:
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     (session_id, visitor_id, stage, score, target_tier, latency_ms, now, provenance, self.policy_profile, score_source))
 
-            return {
+                if stage == "S3":
+                    session_key = derive_visitor_id(f"session:{session_id}", self.salt)
+                    resolved_boundary = str(boundary_event or "UNKNOWN")
+                    resolved_ordering = (
+                        "INTERNAL_MONOTONIC_SEQ"
+                        if (validated_seq is not None and ordering_guarantee == "INTERNAL_MONOTONIC_SEQ")
+                        else "ORDERING_UNVERIFIED"
+                    )
+                    frozen_features = eval_feats
+                    features_json = json.dumps(frozen_features, sort_keys=True, allow_nan=False)
+                    thresh_val = round(self.policy.get_threshold_t2(stage), 4)
+                    snap_cur = conn.execute(
+                        """
+                        INSERT OR IGNORE INTO s3_decision_snapshots (
+                            session_key, visitor_id, stage, snapshot_version,
+                            event_seq, boundary_event, ordering_guarantee,
+                            decision_timestamp, selected_tier, score, score_source,
+                            threshold_applied, decision_reason, policy_profile,
+                            provenance, features_json, created_at_utc
+                        ) VALUES (?, ?, 'S3', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            session_key,
+                            masked_id,
+                            S3_SNAPSHOT_SCHEMA_VERSION,
+                            validated_seq,
+                            resolved_boundary,
+                            resolved_ordering,
+                            now,
+                            target_tier,
+                            round(score, 6),
+                            score_source,
+                            thresh_val,
+                            decision_reason,
+                            self.policy_profile,
+                            provenance,
+                            features_json,
+                            now,
+                        ),
+                    )
+                    row = conn.execute(
+                        """
+                        SELECT snapshot_id, session_key, snapshot_version, event_seq,
+                               boundary_event, ordering_guarantee, decision_timestamp,
+                               selected_tier, decision_reason, features_json
+                        FROM s3_decision_snapshots
+                        WHERE session_key = ?
+                        """,
+                        (session_key,),
+                    ).fetchone()
+                    if row is not None:
+                        s3_snapshot_meta = {
+                            "snapshot_id": row["snapshot_id"],
+                            "session_key": row["session_key"],
+                            "snapshot_version": row["snapshot_version"],
+                            "event_seq": row["event_seq"],
+                            "boundary_event": row["boundary_event"],
+                            "ordering_guarantee": row["ordering_guarantee"],
+                            "decision_timestamp": row["decision_timestamp"],
+                            "selected_tier": row["selected_tier"],
+                            "decision_reason": row["decision_reason"],
+                            "features": json.loads(row["features_json"]),
+                            "captured_now": snap_cur.rowcount == 1,
+                            "immutable": True,
+                        }
+
+            result: dict[str, Any] = {
                 "session_id": session_id,
                 "visitor_id": masked_id,
                 "stage": stage,
@@ -424,6 +668,9 @@ class DecisionEngine:
                 "provenance": provenance,
                 "decision_reason": decision_reason,
             }
+            if s3_snapshot_meta is not None:
+                result["s3_snapshot"] = s3_snapshot_meta
+            return result
 
         except Exception:
             # Fail-cheap rule: If any error happens, default to T1
@@ -445,24 +692,221 @@ class DecisionEngine:
                 "decision_reason": "fail_cheap_error",
             }
 
+    def get_s3_snapshot(self, session_id: str, include_outcome: bool = True) -> dict[str, Any] | None:
+        """Retrieve an immutable Stage S3 snapshot by raw session ID (hashed internally)."""
+        session_key = derive_visitor_id(f"session:{session_id}", self.salt)
+        with self._connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM s3_decision_snapshots WHERE session_key = ?",
+                (session_key,),
+            ).fetchone()
+            if row is None:
+                return None
+            record = dict(row)
+            record["features"] = json.loads(record.pop("features_json"))
+            if include_outcome:
+                out_row = conn.execute(
+                    "SELECT * FROM s3_session_outcomes WHERE session_key = ?",
+                    (session_key,),
+                ).fetchone()
+                record["outcome"] = dict(out_row) if out_row is not None else None
+            return record
+
+    def list_s3_snapshots(
+        self,
+        *,
+        provenance: str | None = None,
+        include_outcomes: bool = True,
+    ) -> list[dict[str, Any]]:
+        """Retrieve persisted Stage S3 decision snapshots for offline evaluation."""
+        with self._connection() as conn:
+            if provenance is not None:
+                rows = conn.execute(
+                    "SELECT * FROM s3_decision_snapshots WHERE provenance = ? ORDER BY snapshot_id ASC",
+                    (provenance,),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM s3_decision_snapshots ORDER BY snapshot_id ASC"
+                ).fetchall()
+            outcomes: dict[str, dict[str, Any]] = {}
+            if include_outcomes:
+                for out_row in conn.execute("SELECT * FROM s3_session_outcomes").fetchall():
+                    outcomes[out_row["session_key"]] = dict(out_row)
+            result: list[dict[str, Any]] = []
+            for row in rows:
+                item = dict(row)
+                item["features"] = json.loads(item.pop("features_json"))
+                if include_outcomes:
+                    item["outcome"] = outcomes.get(item["session_key"])
+                result.append(item)
+            return result
+
+    def record_s3_outcome(
+        self,
+        session_id: str,
+        source_ip: str = "127.0.0.1",
+        value_label: int | None = None,
+        tier_served: str = "T1",
+        cmd_count: int | None = None,
+        has_transfer: int | None = None,
+        has_tcpip: int | None = None,
+        outcome_source: str = "session_closed",
+        timestamp: str | None = None,
+    ) -> dict[str, Any]:
+        """Persist post-decision future session outcomes separately from immutable S3 snapshots."""
+        session_key = derive_visitor_id(f"session:{session_id}", self.salt)
+        masked_id = get_masked_id(source_ip, self.salt)
+        now = timestamp or datetime.now(timezone.utc).isoformat()
+        with self._connection() as conn:
+            has_snap = conn.execute(
+                "SELECT 1 FROM s3_decision_snapshots WHERE session_key = ?",
+                (session_key,),
+            ).fetchone() is not None
+            initial_status = "CAPTURED" if has_snap else "UNSET"
+            conn.execute(
+                """
+                INSERT INTO s3_session_outcomes (
+                    session_key, visitor_id, value_label, tier_served,
+                    cmd_count, has_transfer, has_tcpip, outcome_source,
+                    s3_snapshot_status, missing_reason, recorded_at_utc
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(session_key) DO UPDATE SET
+                    value_label = COALESCE(excluded.value_label, s3_session_outcomes.value_label),
+                    tier_served = excluded.tier_served,
+                    cmd_count = COALESCE(excluded.cmd_count, s3_session_outcomes.cmd_count),
+                    has_transfer = COALESCE(excluded.has_transfer, s3_session_outcomes.has_transfer),
+                    has_tcpip = COALESCE(excluded.has_tcpip, s3_session_outcomes.has_tcpip),
+                    outcome_source = excluded.outcome_source,
+                    s3_snapshot_status = CASE
+                        WHEN excluded.s3_snapshot_status = 'CAPTURED' THEN 'CAPTURED'
+                        ELSE s3_session_outcomes.s3_snapshot_status
+                    END,
+                    missing_reason = CASE
+                        WHEN excluded.s3_snapshot_status = 'CAPTURED' THEN NULL
+                        ELSE s3_session_outcomes.missing_reason
+                    END,
+                    recorded_at_utc = excluded.recorded_at_utc
+                """,
+                (
+                    session_key,
+                    masked_id,
+                    value_label,
+                    tier_served,
+                    cmd_count,
+                    has_transfer,
+                    has_tcpip,
+                    outcome_source,
+                    initial_status,
+                    None,
+                    now,
+                ),
+            )
+            row = conn.execute(
+                "SELECT * FROM s3_session_outcomes WHERE session_key = ?",
+                (session_key,),
+            ).fetchone()
+            return dict(row) if row is not None else {}
+
+    def record_s3_missing_snapshot(
+        self,
+        session_id: str,
+        source_ip: str = "127.0.0.1",
+        reason: str = "missing_s3_boundary",
+        tier_served: str = "T1",
+        timestamp: str | None = None,
+    ) -> dict[str, Any]:
+        """Explicitly record that a session lacked a valid pre-command Stage S3 boundary."""
+        session_key = derive_visitor_id(f"session:{session_id}", self.salt)
+        masked_id = get_masked_id(source_ip, self.salt)
+        now = timestamp or datetime.now(timezone.utc).isoformat()
+        with self._connection() as conn:
+            has_snap = conn.execute(
+                "SELECT 1 FROM s3_decision_snapshots WHERE session_key = ?",
+                (session_key,),
+            ).fetchone() is not None
+            if has_snap:
+                return {"session_key": session_key, "s3_snapshot_status": "CAPTURED", "already_captured": True}
+            conn.execute(
+                """
+                INSERT INTO s3_session_outcomes (
+                    session_key, visitor_id, value_label, tier_served,
+                    cmd_count, has_transfer, has_tcpip, outcome_source,
+                    s3_snapshot_status, missing_reason, recorded_at_utc
+                ) VALUES (?, ?, NULL, ?, NULL, NULL, NULL, 'missing_s3_boundary', 'MISSING_S3_BOUNDARY', ?, ?)
+                ON CONFLICT(session_key) DO UPDATE SET
+                    s3_snapshot_status = CASE
+                        WHEN s3_session_outcomes.s3_snapshot_status = 'CAPTURED' THEN 'CAPTURED'
+                        ELSE 'MISSING_S3_BOUNDARY'
+                    END,
+                    missing_reason = COALESCE(s3_session_outcomes.missing_reason, excluded.missing_reason),
+                    recorded_at_utc = excluded.recorded_at_utc
+                """,
+                (session_key, masked_id, tier_served, reason, now),
+            )
+            row = conn.execute(
+                "SELECT * FROM s3_session_outcomes WHERE session_key = ?",
+                (session_key,),
+            ).fetchone()
+            res = dict(row) if row is not None else {}
+            res["already_captured"] = False
+            return res
+
+    def get_s3_outcome(self, session_id: str) -> dict[str, Any] | None:
+        """Retrieve a session outcome record by raw session ID (hashed internally)."""
+        session_key = derive_visitor_id(f"session:{session_id}", self.salt)
+        with self._connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM s3_session_outcomes WHERE session_key = ?",
+                (session_key,),
+            ).fetchone()
+            return dict(row) if row is not None else None
+
+    def list_missing_s3_snapshots(self) -> list[dict[str, Any]]:
+        """List session outcomes recorded as MISSING_S3_BOUNDARY."""
+        with self._connection() as conn:
+            rows = conn.execute(
+                """
+                SELECT * FROM s3_session_outcomes
+                WHERE s3_snapshot_status = 'MISSING_S3_BOUNDARY'
+                ORDER BY recorded_at_utc ASC
+                """
+            ).fetchall()
+            return [dict(r) for r in rows]
+
     def record_session(
         self,
         source_ip: str,
         tier_served: str = "T1",
         value_label: int | None = None,
         agent_score: float | None = None,
+        session_id: str | None = None,
+        cmd_count: int | None = None,
+        has_transfer: int | None = None,
+        has_tcpip: int | None = None,
     ) -> dict[str, Any]:
         """
         Records completed session in visitor memory to persist tier history.
         Completes the operational lifecycle hook when sessions terminate.
         """
         try:
-            return self.memory.record_session(
+            mem_res = self.memory.record_session(
                 source_ip=source_ip,
                 tier_served=tier_served,
                 value_label=value_label,
                 agent_score=agent_score,
             )
+            if session_id:
+                self.record_s3_outcome(
+                    session_id=session_id,
+                    source_ip=source_ip,
+                    value_label=value_label,
+                    tier_served=tier_served,
+                    cmd_count=cmd_count,
+                    has_transfer=has_transfer,
+                    has_tcpip=has_tcpip,
+                )
+            return mem_res
         except Exception:
             return {}
 
@@ -483,11 +927,14 @@ class GatekeeperClient:
         current_tier: str = "T1",
         visitor_ip: str | None = None,
         provenance: str = "UNKNOWN",
+        event_seq: int | None = None,
+        boundary_event: str | None = None,
+        ordering_guarantee: str | None = None,
     ) -> dict[str, Any]:
         if provenance not in VALID_PROVENANCES:
             raise ValueError(f"Invalid provenance {provenance!r}; must be one of {sorted(VALID_PROVENANCES)}")
         url = f"{self.base_url}/decide"
-        payload = {
+        payload: dict[str, Any] = {
             "session_id": session_id,
             "source_ip": source_ip or visitor_ip or "127.0.0.1",
             "stage": stage,
@@ -495,6 +942,12 @@ class GatekeeperClient:
             "current_tier": current_tier,
             "provenance": provenance,
         }
+        if event_seq is not None:
+            payload["event_seq"] = event_seq
+        if boundary_event is not None:
+            payload["boundary_event"] = boundary_event
+        if ordering_guarantee is not None:
+            payload["ordering_guarantee"] = ordering_guarantee
         try:
             data = json.dumps(payload).encode("utf-8")
             req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
@@ -523,13 +976,49 @@ class GatekeeperClient:
         tier_served: str = "T1",
         value_label: int | None = None,
         agent_score: float | None = None,
+        session_id: str | None = None,
+        cmd_count: int | None = None,
+        has_transfer: int | None = None,
+        has_tcpip: int | None = None,
     ) -> dict[str, Any]:
         url = f"{self.base_url}/record_session"
-        payload = {
+        payload: dict[str, Any] = {
             "source_ip": source_ip,
             "tier_served": tier_served,
             "value_label": value_label,
             "agent_score": agent_score,
+        }
+        if session_id is not None:
+            payload["session_id"] = session_id
+        if cmd_count is not None:
+            payload["cmd_count"] = cmd_count
+        if has_transfer is not None:
+            payload["has_transfer"] = has_transfer
+        if has_tcpip is not None:
+            payload["has_tcpip"] = has_tcpip
+        try:
+            data = json.dumps(payload).encode("utf-8")
+            req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                if resp.status == 200:
+                    return json.loads(resp.read().decode("utf-8"))
+        except Exception:
+            pass
+        return {}
+
+    def record_s3_missing_snapshot(
+        self,
+        session_id: str,
+        source_ip: str = "127.0.0.1",
+        reason: str = "missing_s3_boundary",
+        tier_served: str = "T1",
+    ) -> dict[str, Any]:
+        url = f"{self.base_url}/record_s3_missing"
+        payload: dict[str, Any] = {
+            "session_id": session_id,
+            "source_ip": source_ip,
+            "reason": reason,
+            "tier_served": tier_served,
         }
         try:
             data = json.dumps(payload).encode("utf-8")
@@ -585,6 +1074,9 @@ class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
                 features=payload.get("features", {}),
                 current_tier=payload.get("current_tier", "T1"),
                 provenance=prov,
+                event_seq=payload.get("event_seq"),
+                boundary_event=payload.get("boundary_event"),
+                ordering_guarantee=payload.get("ordering_guarantee"),
             )
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -597,6 +1089,22 @@ class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
                 tier_served=payload.get("tier_served", "T1"),
                 value_label=payload.get("value_label"),
                 agent_score=payload.get("agent_score"),
+                session_id=payload.get("session_id"),
+                cmd_count=payload.get("cmd_count"),
+                has_transfer=payload.get("has_transfer"),
+                has_tcpip=payload.get("has_tcpip"),
+            )
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(resp).encode("utf-8"))
+
+        elif self.path == "/record_s3_missing":
+            resp = engine.record_s3_missing_snapshot(
+                session_id=payload.get("session_id", "sess_unknown"),
+                source_ip=payload.get("source_ip", "127.0.0.1"),
+                reason=payload.get("reason", "missing_s3_boundary"),
+                tier_served=payload.get("tier_served", "T1"),
             )
             self.send_response(200)
             self.send_header("Content-Type", "application/json")

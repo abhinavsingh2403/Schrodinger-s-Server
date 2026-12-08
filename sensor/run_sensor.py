@@ -9,6 +9,7 @@ import argparse
 import os
 from pathlib import Path
 import sys
+import threading
 from urllib.parse import urlparse
 from gatekeeper.decision_api import GatekeeperClient
 from gatekeeper.feature_extractor import SessionFeatureExtractor
@@ -24,6 +25,21 @@ class LifecycleBridge:
         from sensor.prefix_log import PrefixLog
         self.prefix = PrefixLog(os.getenv("SENSOR_PREFIX_LOG"))
         self.sessions = {}
+        self._lock = threading.RLock()
+
+    def _notify_missing_s3(self, adapter, sid: str, reason: str) -> None:
+        engine = getattr(adapter, 'decision_engine', None) or self.client
+        recorder = getattr(engine, 'record_s3_missing_snapshot', None)
+        if callable(recorder):
+            try:
+                recorder(
+                    session_id=str(sid),
+                    source_ip=adapter.visitor_ip,
+                    reason=reason,
+                    tier_served=adapter.current_tier,
+                )
+            except Exception:
+                pass
 
     def event(self, event):
         from sensor.adaptive_server import AdaptiveSessionAdapter
@@ -31,29 +47,143 @@ class LifecycleBridge:
         if not sid:
             return
         name = event.get('eventid')
-        if name == 'cowrie.session.connect' and sid not in self.sessions:
-            self.sessions[sid] = (AdaptiveSessionAdapter(str(event['src_ip']), str(sid),
-                self.client, self.personas, provenance=self.provenance), SessionFeatureExtractor())
-        if sid not in self.sessions:
-            return
-        adapter, extractor = self.sessions[sid]
-        self.prefix.append(sid, event=name, event_time=event.get("timestamp") or event.get("ts"))
-        adapter.prefix_log = self.prefix
-        extractor.ingest_event(event)
-        if name in ('cowrie.login.success', 'cowrie.login.failed'):
-            self.stage(sid, 'S2')
-        elif name == 'cowrie.session.params':
-            self.stage(sid, 'S3')
-        elif name == 'cowrie.command.input':
-            adapter.on_command_received(str(event.get('input', '')))
-        elif name == 'cowrie.session.closed':
-            adapter.on_session_closed()
-            del self.sessions[sid]
-
-    def stage(self, sid, stage):
-        if sid in self.sessions:
+        cmd_input = None
+        close_payload = None
+        eval_payload = None
+        pre_s3_eval = None
+        missing_s3_notify = None
+        with self._lock:
+            if name == 'cowrie.session.connect' and sid not in self.sessions:
+                self.sessions[sid] = (AdaptiveSessionAdapter(str(event['src_ip']), str(sid),
+                    self.client, self.personas, provenance=self.provenance), SessionFeatureExtractor())
+            if sid not in self.sessions:
+                return
             adapter, extractor = self.sessions[sid]
-            adapter._evaluate_stage(stage, extractor.extract_stage_features(stage))
+            if name == 'cowrie.command.input' and not extractor.has_frozen_s3_snapshot():
+                fallback_snap = extractor.consume_s3_fallback_snapshot()
+                if fallback_snap is not None:
+                    pre_s3_eval = (
+                        adapter,
+                        'S3',
+                        fallback_snap['features'],
+                        fallback_snap['event_seq'],
+                        fallback_snap['boundary_event'],
+                        fallback_snap['ordering_guarantee'],
+                    )
+                else:
+                    missing_reason = extractor.mark_missing_s3_boundary('command_before_s3_boundary')
+                    missing_s3_notify = (adapter, str(sid), missing_reason)
+            self.prefix.append(sid, event=name, event_time=event.get("timestamp") or event.get("ts"))
+            adapter.prefix_log = self.prefix
+            extractor.ingest_event(event)
+            if name in ('cowrie.login.success', 'cowrie.login.failed'):
+                eval_payload = (
+                    adapter,
+                    'S2',
+                    extractor.extract_stage_features('S2'),
+                    extractor.event_seq,
+                    name,
+                    'INTERNAL_MONOTONIC_SEQ' if extractor.external_seq_valid else 'ORDERING_UNVERIFIED',
+                )
+            elif name == 'cowrie.session.params':
+                snap = extractor.capture_s3_snapshot(boundary_event=name)
+                if snap is not None:
+                    eval_payload = (
+                        adapter,
+                        'S3',
+                        snap['features'],
+                        snap['event_seq'],
+                        snap['boundary_event'],
+                        snap['ordering_guarantee'],
+                    )
+                else:
+                    missing_reason = extractor.get_missing_s3_reason() or 'post_command_before_s3_boundary'
+                    missing_s3_notify = (adapter, str(sid), missing_reason)
+            elif name == 'cowrie.command.input':
+                cmd_input = str(event.get('input', ''))
+            elif name == 'cowrie.session.closed':
+                if not extractor.has_frozen_s3_snapshot():
+                    fallback_snap = extractor.consume_s3_fallback_snapshot()
+                    if fallback_snap is not None:
+                        pre_s3_eval = (
+                            adapter,
+                            'S3',
+                            fallback_snap['features'],
+                            fallback_snap['event_seq'],
+                            fallback_snap['boundary_event'],
+                            fallback_snap['ordering_guarantee'],
+                        )
+                    elif extractor.auth_success:
+                        missing_reason = extractor.mark_missing_s3_boundary('no_s3_boundary_before_close')
+                        missing_s3_notify = (adapter, str(sid), missing_reason)
+                close_payload = (
+                    adapter,
+                    int((extractor.cnt_file_download + extractor.cnt_file_upload) > 0),
+                    int(extractor.cnt_direct_tcpip_request > 0),
+                )
+                del self.sessions[sid]
+
+        if pre_s3_eval is not None:
+            tgt_adapter, stage, features, event_seq, boundary, ordering = pre_s3_eval
+            tgt_adapter._evaluate_stage(
+                stage,
+                features,
+                event_seq=event_seq,
+                boundary_event=boundary,
+                ordering_guarantee=ordering,
+            )
+        if missing_s3_notify is not None:
+            self._notify_missing_s3(*missing_s3_notify)
+        if eval_payload is not None:
+            tgt_adapter, stage, features, event_seq, boundary, ordering = eval_payload
+            tgt_adapter._evaluate_stage(
+                stage,
+                features,
+                event_seq=event_seq,
+                boundary_event=boundary,
+                ordering_guarantee=ordering,
+            )
+        if cmd_input is not None:
+            adapter.on_command_received(cmd_input)
+        if close_payload is not None:
+            closed_adapter, has_transfer, has_tcpip = close_payload
+            closed_adapter.on_session_closed(has_transfer=has_transfer, has_tcpip=has_tcpip)
+
+    def stage(self, sid, stage, boundary_event=None):
+        missing_s3_notify = None
+        with self._lock:
+            if sid not in self.sessions:
+                return
+            adapter, extractor = self.sessions[sid]
+            if stage == 'S3':
+                snap = extractor.capture_s3_snapshot(boundary_event=boundary_event or 'cowrie.session.params')
+                if snap is None:
+                    missing_reason = extractor.get_missing_s3_reason() or 'post_command_before_s3_boundary'
+                    missing_s3_notify = (adapter, str(sid), missing_reason)
+                else:
+                    features = snap['features']
+                    event_seq = snap['event_seq']
+                    boundary = snap['boundary_event']
+                    ordering = snap['ordering_guarantee']
+            else:
+                features = extractor.extract_stage_features(stage)
+                event_seq = extractor.event_seq if extractor.event_seq >= 1 else None
+                boundary = boundary_event or extractor.last_event_id or stage
+                ordering = (
+                    'INTERNAL_MONOTONIC_SEQ'
+                    if (event_seq is not None and extractor.external_seq_valid)
+                    else 'ORDERING_UNVERIFIED'
+                )
+        if missing_s3_notify is not None:
+            self._notify_missing_s3(*missing_s3_notify)
+            return
+        adapter._evaluate_stage(
+            stage,
+            features,
+            event_seq=event_seq,
+            boundary_event=boundary,
+            ordering_guarantee=ordering,
+        )
 
 
 def install(bridge):
