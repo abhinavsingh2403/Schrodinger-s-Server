@@ -53,3 +53,7 @@ Open http://127.0.0.1:8105/ and select Mission Control. The decision engine assi
 ## Dashboard navigation
 
 Dashboard (/), Mission Control (/mission), Session Forensics (/session), Visitor Atlas (/visitors), Deception Engine (/deception) and Model & Research (/ml). The Evidence & Proof footer links to Evidence Vault, Resource Observatory, Replay, Detector and Lab Console.
+
+Without DASHBOARD_MASKING_SALT, the dashboard uses an unsalted SHA-256 visitor mask. Set a fresh demo key before starting the dashboard to use HMAC-SHA256 (dashboard/decision_views.py).
+PowerShell: `$env:DASHBOARD_MASKING_SALT = python -c "import secrets; print(secrets.token_hex(32))"`
+Bash: `export DASHBOARD_MASKING_SALT="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"`
