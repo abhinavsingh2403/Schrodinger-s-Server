@@ -38,13 +38,15 @@ The exploratory analysis compared learned and shuffled rankings against label-fr
 
 The shuffle diagnostic used a random recall reference with a fixed tolerance. [source: results/exp0/POSTHOC_ML_EVAL.md:5]
 
-Experiment 1 used events before the anchor to predict subsequent activity, excluding sessions already positive at the anchor. [source: docs/EXPERIMENT1.md:6]
+The event-prefix study used events before the anchor to predict subsequent activity, excluding sessions already positive at the anchor. [source: docs/EXPERIMENT1.md:6]
 
 ## 4 Results
 
-Experiment 0 recorded a mechanical PASS-ML outcome. [source: results/exp0/EXP0_RESULT.md:4]
+The registered gate recorded a mechanical PASS-ML outcome. [source: results/exp0/EXP0_RESULT.md:4]
 
-Constant targets still yielded S3 recall of 0.649042 through an activity counter, compared with the archived real-label recall of 0.291966. [source: README.md:55]
+The observed model had recall 0.291966, while the session permutation gave 0.649042. [source: results/exp0/NULL_DIAGNOSIS.md:5]
+
+In the post-hoc fit, negative activity alone reached recall 0.648992 and the converged learned scorer reached 0.306654. [source: results/exp0/POSTHOC_ML_EVAL.md:10, results/exp0/POSTHOC_ML_EVAL.md:22]
 
 Removing volume columns gave identical recall of 0.111804 for the learned and shuffled controls. [source: README.md:55]
 
