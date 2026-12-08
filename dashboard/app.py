@@ -655,6 +655,12 @@ def make_dashboard_handler(server_instance: DashboardServer):
     return DashboardHandler
 
 
+def warn_if_unsalted():
+    """Explain the default visitor mask before serving requests."""
+    if not os.environ.get("DASHBOARD_MASKING_SALT"):
+        print("Visitor masks are unsalted hashes; set DASHBOARD_MASKING_SALT for any demo that shows visitor ids.", file=sys.stderr)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Schrödinger's Server Dashboard")
     parser.add_argument("--host", default="127.0.0.1", help="Host interface")
@@ -667,6 +673,7 @@ if __name__ == "__main__":
     if not 1 <= args.gatekeeper_port <= 65535:
         parser.error("gatekeeper port outside TCP range")
 
+    warn_if_unsalted()
     dash = DashboardServer(db_path=args.db, host=args.host, port=args.port, mode=args.mode, gatekeeper_host=args.gatekeeper_host, gatekeeper_port=args.gatekeeper_port)
     print(f"Starting Schrödinger's Server dashboard on http://{args.host}:{args.port} [DB: {args.db}]")
     try:
