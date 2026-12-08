@@ -1,100 +1,86 @@
 # Budgeted SSH session triage with an adaptive lab sensor
 
+
+
 ## Abstract
 
-The study asks whether early session evidence can guide escalation under a fixed budget. [source: README.md:17]
+The study asks whether early session evidence can guide escalation under a fixed budget. [source: README.md:17] At S3 the apparent early gain disappeared under controls: label-free activity ranked above the converged scorer and removing volume gave equal real-label and shuffle recall. [source: README.md:55] The archive could not certify pre-command validity. [source: results/exp0/PRECOMMAND_NOT_VERIFIABLE.md:2]
 
-The native lab can change the persona during an SSH connection. [source: README.md:23]
-
-On the audited archive the command-stage scorer retained its recall under label shuffling, leaving no validated gain. [source: results/exp1/EXPERIMENT1_RESULT.md:7]
+Experiment 1 returned INVALID at S2, INVALID at S4 and INCONCLUSIVE at S5. [source: results/exp1/EXPERIMENT1_RESULT.md:1-8] Native lab escalation demonstrates a deterministic policy rule. [source: docs/VIVA_QA.md:125]
 
 ## 1 Introduction
 
-Selective escalation allocates a richer interaction to sessions admitted under the triage budget. [source: README.md:3]
+Selective escalation allocates a richer interaction to sessions admitted under the triage budget. [source: README.md:3] Risk R6 records overlap with published adaptive-honeypot work. [source: SPEC.md:305] The related-work survey remains incomplete because the claims ledger relies on snippets for a relevant adaptive system. [CITATION NEEDED] [source: CLAIMS.md:26]
 
-Risk R6 records overlap with published adaptive-honeypot work. [source: SPEC.md:305]
-
-The related-work survey remains incomplete because the claims ledger relies on snippets for a relevant adaptive system. [CITATION NEEDED] [source: CLAIMS.md:26]
+There are two decisions to distinguish when considering deployment: whether a richer interaction can be supplied on demand, and whether the information available at admission identifies sessions that warrant that interaction. [source: README.md:17-27] A policy can answer the operational part of this question by reserving a richer persona for a specified event, even when the event has no demonstrated relationship to subsequent behaviour. [source: docs/VIVA_QA.md:125] The prediction question instead requires comparison with alternatives that have access to the same observations and face the same limit on the number of selected sessions. [source: results/exp0/POSTHOC_ML_EVAL.md:5-13]
 
 ## 2 System
 
-The sensor uses Cowrie pinned to release 3.1.6. [source: README.md:272]
+The sensor uses Cowrie pinned to release 3.1.6. [source: README.md:272] The gatekeeper applies a durable per-session admission budget and recommends upward-only tier changes. [source: README.md:27, gatekeeper/policy.py:179] If the gatekeeper fails, the policy defaults to T1. [source: SPEC.md:117]
 
-The gatekeeper applies a durable per-session admission budget and recommends upward-only tier changes. [source: README.md:27, gatekeeper/policy.py:179]
+The native system can switch an established session from T1 to T2 while preserving the connection. [source: README.md:23] The dashboard masks identifiers and displays policy provenance. [source: README.md:28] The T3 guest remains unimplemented. [source: results/detector/DETECTOR_RESULT.md:2]
 
-If the gatekeeper fails, the policy defaults to T1. [source: SPEC.md:117]
+For the operator, the unit of admission matters because a single visitor may return and a single connection may generate several decisions as more evidence becomes available. [source: docs/DEMO_RUNBOOK.md:7-11] A useful reading of the native demonstration is therefore to follow an individual connection through the decision history, then separately examine what the service remembers when a visitor reconnects. [source: docs/DEMO_RUNBOOK.md:7-11] Monotonicity constrains what the policy may do after admission: a later observation should not make the same visitor see a lower tier or an inconsistent host identity. [source: SPEC.md:122]
 
-The native system can switch an established session from T1 to T2 while preserving the connection. [source: README.md:23]
-
-The dashboard masks identifiers and displays policy provenance. [source: README.md:28]
-
-The T3 guest remains unimplemented. [source: results/detector/DETECTOR_RESULT.md:2]
+The failure path answers a different operational question, namely what interaction the service should provide while it cannot obtain a decision from the gatekeeper. [source: SPEC.md:117]
 
 ## 3 Evaluation design
 
-The tags eval-v1 and exp0-v1 identify the evaluation rules and Experiment 0 design, with later revisions recorded under eval-v2 and exp0-v2. [source: README.md:119, README.md:120, DECISIONS.md:144]
+The tags eval-v1 and exp0-v1 identify the evaluation rules and Experiment 0 design, with later revisions recorded under eval-v2 and exp0-v2. [source: README.md:119, README.md:120, DECISIONS.md:144] The exploratory analysis compared learned and shuffled rankings against label-free activity and repeated the comparison after removing volume features. [source: README.md:55] The shuffle diagnostic used a random recall reference with a fixed tolerance. [source: results/exp0/POSTHOC_ML_EVAL.md:5]
 
-The exploratory analysis compared learned and shuffled rankings against label-free activity and repeated the comparison after removing volume features. [source: README.md:55]
+The event-prefix study used events before the anchor to predict subsequent activity, excluding sessions already positive at the anchor. [source: docs/EXPERIMENT1.md:6] Recall at a budget measures the share of positive sessions captured when the evaluator can select only a prescribed share of the cohort. [source: results/exp1/EXPERIMENT1_RESULT.md:4-12] This makes the ordering near the cutoff particularly consequential: different scores on sessions well inside or outside the selected group need not change the reported result. [source: results/exp1/ROOT_CAUSE.md:3-11]
 
-The shuffle diagnostic used a random recall reference with a fixed tolerance. [source: results/exp0/POSTHOC_ML_EVAL.md:5]
+The event-prefix design asks about subsequent activity among sessions that remain eligible at the anchor, so commands already visible to the scorer cannot also count toward the future command threshold. [source: docs/EXPERIMENT1.md:6] This definition excludes an easy but misleading success in which a session has already satisfied the target before the model is asked to predict it. [source: docs/EXPERIMENT1.md:6] The shuffled-target comparison retains the feature representation while disturbing the correspondence between observations and training outcomes, allowing the evaluation to ask whether useful ordering survives that disturbance. [source: results/exp0/NULL_DIAGNOSIS.md:5-13]
 
-The event-prefix study used events before the anchor to predict subsequent activity, excluding sessions already positive at the anchor. [source: docs/EXPERIMENT1.md:6]
+The constant-target fit goes further by removing session-specific target differences altogether, while the label-free comparison asks how much selection can be explained directly by the measured activity. [source: results/exp0/NULL_DIAGNOSIS.md:11, results/exp0/POSTHOC_ML_EVAL.md:9-13]
 
 ## 4 Results
 
-The registered gate recorded a mechanical PASS-ML outcome. [source: results/exp0/EXP0_RESULT.md:4]
+The registered gate recorded a mechanical PASS-ML outcome. [source: results/exp0/EXP0_RESULT.md:4] The observed model had recall 0.291966, while the session permutation gave 0.649042. [source: results/exp0/NULL_DIAGNOSIS.md:5] In the post-hoc fit, negative activity alone reached recall 0.648992 and the converged learned scorer reached 0.306654. [source: results/exp0/POSTHOC_ML_EVAL.md:10, results/exp0/POSTHOC_ML_EVAL.md:22]
 
-The observed model had recall 0.291966, while the session permutation gave 0.649042. [source: results/exp0/NULL_DIAGNOSIS.md:5]
+Removing volume columns gave identical recall of 0.111804 for the learned and shuffled controls. [source: README.md:55] The archived events could not certify a pre-command S3 feature set. [source: results/exp0/PRECOMMAND_NOT_VERIFIABLE.md:2] At the 10% budget, S2 learned recall was 0.063583 against 0.099913 for negative activity and the verdict was INVALID. [source: results/exp1/EXPERIMENT1_RESULT.md:6, results/exp1/EXPERIMENT1_RESULT.md:12, results/exp1/metrics.json:438]
 
-In the post-hoc fit, negative activity alone reached recall 0.648992 and the converged learned scorer reached 0.306654. [source: results/exp0/POSTHOC_ML_EVAL.md:10, results/exp0/POSTHOC_ML_EVAL.md:22]
+At S4 the learned and shuffled scorers both reached 0.35634 recall and the verdict was INVALID. [source: results/exp1/EXPERIMENT1_RESULT.md:7, results/exp1/metrics.json:1186] S5 learned recall was zero and the verdict was INCONCLUSIVE given the small positive cohort. [source: results/exp1/EXPERIMENT1_RESULT.md:8, results/exp1/EXPERIMENT1_RESULT.md:12] The original gate answer and the subsequent diagnosis address different questions: a comparison can meet a declared numerical threshold even when further controls reveal that the apparent ordering does not depend on the intended learning signal. [source: results/exp0/EXP0_RESULT.md:4, results/exp0/NULL_DIAGNOSIS.md:5-11]
 
-Removing volume columns gave identical recall of 0.111804 for the learned and shuffled controls. [source: README.md:55]
+Randomising the order of test rows left the permutation estimate unchanged, consistent with an estimator that gives tied observations at the boundary their average selection weight. [source: results/exp0/NULL_DIAGNOSIS.md:7] Constant scores at evaluation and constant targets during fitting are distinct interventions, because the fitting procedure can still assign different scores to feature vectors even when it receives identical training targets. [source: results/exp0/NULL_DIAGNOSIS.md:11] The fitted coefficients began at zero, and the finite sequence of updates left activity-dependent slopes while the intercept was still moving toward the optimum for a constant target. [source: results/exp0/NULL_ROOT_CAUSE.md:9]
 
-The archived events could not certify a pre-command S3 feature set. [source: results/exp0/PRECOMMAND_NOT_VERIFIABLE.md:2]
+In the refit, the discrepancy between the ranking from retained activity and the ranking from real targets is visible even after the learned fit has reached its loss stopping criterion. [source: results/exp0/POSTHOC_ML_EVAL.md:5-22] Removing the volume columns changes the question again: the comparison now asks how much the remaining representation can select after the most direct activity indicators are withheld. [source: results/exp0/POSTHOC_ML_EVAL.md:25-28] The equality between real-target and shuffle recall in that comparison limits attribution to learning, even though both figures can be calculated precisely for the frozen split. [source: results/exp0/POSTHOC_ML_EVAL.md:25-30]
 
-At the 10% budget, S2 learned recall was 0.063583 against 0.099913 for negative activity and the verdict was INVALID. [source: results/exp1/EXPERIMENT1_RESULT.md:6, results/exp1/EXPERIMENT1_RESULT.md:12, results/exp1/metrics.json:438]
-
-At S4 the learned and shuffled scorers both reached 0.35634 recall and the verdict was INVALID. [source: results/exp1/EXPERIMENT1_RESULT.md:7, results/exp1/metrics.json:1186]
-
-S5 learned recall was zero and the verdict was INCONCLUSIVE given the small positive cohort. [source: results/exp1/EXPERIMENT1_RESULT.md:8, results/exp1/EXPERIMENT1_RESULT.md:12]
+The later prefix study exposes a similar problem at the level of individual selections: the real and shuffled scorers differ in their ordering overall, yet assign identical selection weights at the operating cutoff. [source: results/exp1/ROOT_CAUSE.md:3-10] An unweighted activity sum also reproduces those selection weights, so agreement in recall at this budget can be explained without reproducing every fitted coefficient or every rank in the cohort. [source: results/exp1/ROOT_CAUSE.md:5-10] For the later command anchor, the scarcity of positive test sessions prevents a firm conclusion about predictive performance, which is a different limitation from matching the shuffle control. [source: results/exp1/EXPERIMENT1_RESULT.md:7-12]
 
 ## 5 Lab demonstration
 
-The native demo escalates through the deterministic LAB_DEMO_NOT_ML policy rule. [source: docs/VIVA_QA.md:125]
+The native demo escalates through the deterministic LAB_DEMO_NOT_ML policy rule. [source: docs/VIVA_QA.md:125] The live S5 adapter dispatches at command two, while the offline audit anchors at command three. [source: docs/EXPERIMENT1.md:4] The operator can run a scripted terminal session, inspect the stored decision at the terminal request and follow the associated tier chips for that connection. [source: docs/DEMO_RUNBOOK.md:7-11]
 
-The live S5 adapter dispatches at command two, while the offline audit anchors at command three. [source: docs/EXPERIMENT1.md:4]
+A slower scripted session exercises the declared command-count transition, while a reconnect from the same loopback address provides a separate opportunity to inspect visitor memory. [source: docs/DEMO_RUNBOOK.md:9-11] These observations answer whether the mechanism executed the declared policy in the lab, while the offline label controls address whether a learned ranking predicts future activity. [source: README.md:23, docs/DEMO_RUNBOOK.md:20]
 
 ## 6 Resource measurement
 
-T1-final and T2-final sessions were matched on count and pacing, but shared one sensor process and differed in terminal allocation. [source: results/cost/COST_PER_TIER.md:74]
+T1-final and T2-final sessions were matched on count and pacing, but shared one sensor process and differed in terminal allocation. [source: results/cost/COST_PER_TIER.md:74] Sampling included pauses and early T1 time in the T2-final workload. [source: results/cost/COST_PER_TIER.md:74] Across paired repeats the difference in mean CPU ranged from -0.25 to +0.66 percentage points, and the difference in mean memory ranged from +0.48 to +1.14 MB. [source: results/cost/COST_PER_TIER.md:75, results/cost/COST_PER_TIER.md:76]
 
-Sampling included pauses and early T1 time in the T2-final workload. [source: results/cost/COST_PER_TIER.md:74]
-
-Across paired repeats the difference in mean CPU ranged from -0.25 to +0.66 percentage points, and the difference in mean memory ranged from +0.48 to +1.14 MB. [source: results/cost/COST_PER_TIER.md:75, results/cost/COST_PER_TIER.md:76]
+Final tier identifies the outcome of a session rather than describing every instant during which the sensor worked on that session. [source: results/cost/COST_PER_TIER.md:3] The measured time shares credit each interval between consecutive decisions to the earlier tier, leaving the portions before the opening decision and after the closing decision unobserved. [source: results/cost/COST_PER_TIER.md:3] The repeat differences therefore describe two paced workloads as run, including their terminal allocation and pauses, and cannot isolate the resource effect of changing the persona alone. [source: results/cost/COST_PER_TIER.md:74-76]
 
 ## 7 Replay and detector checks
 
-Replay measured receipt of selected allowlisted inputs from one archive and could not establish response fidelity. [source: results/replay/REPLAY_RESULT.md:14]
+Replay measured receipt of selected allowlisted inputs from one archive and could not establish response fidelity. [source: results/replay/REPLAY_RESULT.md:14] The detector comparison remains INCONCLUSIVE because handshake observations cannot distinguish authenticated personas and controlled deep scores are unavailable. [source: results/detector/DETECTOR_RESULT.md:2] For replay, the evidence is deliberately narrow: the service received a selected sequence of recorded inputs, but receipt provides no comparison between the responses a visitor saw in the archive and in the lab. [source: results/replay/REPLAY_RESULT.md:14]
 
-The detector comparison remains INCONCLUSIVE because handshake observations cannot distinguish authenticated personas and controlled deep scores are unavailable. [source: results/detector/DETECTOR_RESULT.md:2]
+For detection, an SSH handshake ends before the shell interaction whose persona is at issue, so an observation from that phase cannot establish whether the two authenticated environments are distinguishable. [source: results/detector/DETECTOR_RESULT.md:2] The inspected command-line help distinguishes handshake and deep modes but gives no controlled account selector, further limiting what a future comparison could attribute to an assigned persona. [source: results/detector/DETECTOR_RESULT.md:8]
 
 ## 8 Threats to validity and limitations
 
-Historical S1 and S3 boundaries could not be identified. [source: README.md:29]
+Historical S1 and S3 boundaries could not be identified. [source: README.md:29] The later offline test covered three audited days from one archive. [source: results/exp1/EXPERIMENT1_RESULT.md:2] Docker ingress merges client addresses, limiting visitor-memory comparisons. [source: README.md:41]
 
-The later offline test covered three audited days from one archive. [source: results/exp1/EXPERIMENT1_RESULT.md:2]
+The populated dashboard uses scripted SYNTHETIC inputs and the marker checks use LAB sessions. [source: docs/DEMO_RUNBOOK.md:51, README.md:56] Human-study results and a live internet trial remain outstanding. [source: README.md:31] A boundary is more than a timestamp on some command: the evaluation needs to know which observations had reached the decision maker when the particular decision was requested. [source: results/exp0/PRECOMMAND_NOT_VERIFIABLE.md:6-14]
 
-Docker ingress merges client addresses, limiting visitor-memory comparisons. [source: README.md:41]
+Consequently, evidence that commands can be ordered in an archive does not by itself certify a pre-command feature set for the historical decision. [source: results/exp0/PRECOMMAND_NOT_VERIFIABLE.md:2-14] The difference between the live and offline command anchors also changes the information available at the decision, so the offline score cannot be transferred directly to the corresponding live stage. [source: docs/EXPERIMENT1.md:4-6] The address limitation matters specifically for repeated visits: if distinct clients receive the same masked identifier, a later connection may inherit history that belongs to another client. [source: README.md:41]
 
-The populated dashboard uses scripted SYNTHETIC inputs and the marker checks use LAB sessions. [source: docs/DEMO_RUNBOOK.md:51, README.md:56]
-
-Human-study results and a live internet trial remain outstanding. [source: README.md:31]
+The native loopback demonstration is the documented setting for showing distinct and returning visitors, whereas the Docker observation concerns isolation and the service path through the edge. [source: README.md:59]
 
 ## 9 Conclusion
 
-The lab demonstrates connection-preserving escalation under a declared policy. [source: README.md:23, README.md:49]
+The lab demonstrates connection-preserving escalation under a declared policy. [source: README.md:23, README.md:49] The controls leave the predictive triage question open. [source: README.md:17] The strongest evidence for the system concerns a concrete action that can be inspected in a stored session history: the native adapter can supply a different persona on an existing connection. [source: README.md:23-28]
 
-The controls leave the predictive triage question open. [source: README.md:17]
+The most informative negative result concerns the operating cutoff, where a feature-only ranking or a shuffled fit can account for apparent success even if a learned score looks promising in isolation. [source: results/exp1/ROOT_CAUSE.md:7-11] A subsequent predictive comparison would require a fresh holdout and identifiable historical boundaries for the proposed decision, alongside controls that can distinguish fitting to targets from ranking by activity. [source: README.md:29, README.md:55]
 
 ## Reproducibility
 
