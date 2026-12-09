@@ -410,8 +410,9 @@ if COWRIE_AVAILABLE and shellsession is not None:
             visitor_ip = str(getattr(peer, "host", "127.0.0.1"))
             session_id = str(getattr(avatar.conn.transport, "transportId", "sess_unknown"))
 
-            if lifecycle is not None:
-                self.adapter = lifecycle.sessions[session_id][0]
+            entry = lifecycle.sessions.get(session_id) if hasattr(lifecycle, "sessions") else None
+            if entry is not None:
+                self.adapter = entry[0]
                 self.persona_manager = self.adapter.persona_manager
             else:
                 self.persona_manager = PersonaManager()

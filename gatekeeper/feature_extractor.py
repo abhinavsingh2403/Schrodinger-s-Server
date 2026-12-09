@@ -10,11 +10,29 @@ Per AGENTS.md Rule 10 & EXPERIMENT0.md Section 4:
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import hashlib
+import math
 import re
 import threading
 from typing import Any
 from gatekeeper.features import EVENT_COUNTERS, stage_counters
+
+
+def normalize_event_timestamp(event: dict[str, Any]) -> str:
+    """Resolve an event timestamp string from Cowrie `timestamp`/`ts` or Twisted `time` float."""
+    ev_ts = event.get("timestamp") or event.get("ts")
+    if ev_ts is not None and str(ev_ts).strip():
+        return str(ev_ts).strip()
+    raw_time = event.get("time")
+    if raw_time is not None and not isinstance(raw_time, bool):
+        try:
+            f_time = float(raw_time)
+            if math.isfinite(f_time):
+                return datetime.fromtimestamp(f_time, tz=timezone.utc).isoformat()
+        except (ValueError, TypeError, OverflowError, OSError):
+            pass
+    return ""
 
 
 class SessionFeatureExtractor:
@@ -119,8 +137,8 @@ class SessionFeatureExtractor:
     def _ingest_event_unlocked(self, event: dict[str, Any]) -> None:
         raw_ev = event.get("eventid", "")
         event_id = str(raw_ev).strip() if raw_ev is not None else ""
-        ev_ts = event.get("timestamp") or event.get("ts")
-        ev_ts_str = str(ev_ts) if ev_ts is not None else ""
+        ev_ts_str = normalize_event_timestamp(event)
+        ev_ts = ev_ts_str if ev_ts_str else None
 
         # Deduplicate repeated delivery when explicit external identifiers or
         # exact post-S3 event signatures indicate the same event was replayed.

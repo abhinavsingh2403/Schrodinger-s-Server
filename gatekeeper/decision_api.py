@@ -806,7 +806,19 @@ class DecisionEngine:
             if existing is not None:
                 prev_seq = existing["outcome_event_seq"]
                 prev_complete = int(existing["observation_complete"] or 0)
-                stale_seq = validated_seq is not None and prev_seq is not None and validated_seq <= prev_seq
+                prev_interrupted = int(existing["interrupted"] or 0)
+                same_seq_transition = (
+                    validated_seq == prev_seq
+                    and (
+                        (bool(interrupted) and prev_interrupted == 0)
+                        or (outcome_source == "session_closed" and prev_complete == 0)
+                    )
+                )
+                stale_seq = (
+                    validated_seq is not None
+                    and prev_seq is not None
+                    and (validated_seq < prev_seq or (validated_seq == prev_seq and not same_seq_transition))
+                )
                 dup_close = prev_complete == 1 and outcome_source == "session_closed" and existing["outcome_source"] == "session_closed"
                 delayed_post_close = prev_complete == 1 and outcome_source != "session_closed" and (validated_seq is None or prev_seq is None or validated_seq <= prev_seq)
                 if stale_seq or dup_close or delayed_post_close:
@@ -1152,6 +1164,24 @@ class GatekeeperClient:
             "provenance": provenance,
         }
 
+    def _post_outcome_json(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """Post non-critical lifecycle/outcome payloads with larger timeout and one retry."""
+        url = f"{self.base_url}{path}"
+        data = json.dumps(payload).encode("utf-8")
+        req_timeout = max(self.timeout, 1.0)
+        for attempt in range(2):
+            try:
+                req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=req_timeout) as resp:
+                    if resp.status == 200:
+                        return json.loads(resp.read().decode("utf-8"))
+            except (urllib.error.URLError, TimeoutError, OSError):
+                if attempt == 0:
+                    continue
+            except Exception:
+                break
+        return {}
+
     def record_session(
         self,
         source_ip: str,
@@ -1174,7 +1204,6 @@ class GatekeeperClient:
         outcome_status: str | None = None,
         outcome_source: str = "session_closed",
     ) -> dict[str, Any]:
-        url = f"{self.base_url}/record_session"
         payload: dict[str, Any] = {
             "source_ip": source_ip,
             "tier_served": tier_served,
@@ -1202,15 +1231,7 @@ class GatekeeperClient:
             payload["provenance"] = provenance
         if outcome_source != "session_closed":
             payload["outcome_source"] = outcome_source
-        try:
-            data = json.dumps(payload).encode("utf-8")
-            req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                if resp.status == 200:
-                    return json.loads(resp.read().decode("utf-8"))
-        except Exception:
-            pass
-        return {}
+        return self._post_outcome_json("/record_session", payload)
 
     def record_s3_outcome(
         self,
@@ -1233,7 +1254,6 @@ class GatekeeperClient:
         closed_at_utc: str | None = None,
         outcome_status: str | None = None,
     ) -> dict[str, Any]:
-        url = f"{self.base_url}/record_s3_outcome"
         payload: dict[str, Any] = {
             "session_id": session_id,
             "source_ip": source_ip,
@@ -1258,15 +1278,7 @@ class GatekeeperClient:
         for key, val in optional_fields.items():
             if val is not None:
                 payload[key] = val
-        try:
-            data = json.dumps(payload).encode("utf-8")
-            req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                if resp.status == 200:
-                    return json.loads(resp.read().decode("utf-8"))
-        except Exception:
-            pass
-        return {}
+        return self._post_outcome_json("/record_s3_outcome", payload)
 
     def record_s3_missing_snapshot(
         self,
@@ -1275,22 +1287,13 @@ class GatekeeperClient:
         reason: str = "missing_s3_boundary",
         tier_served: str = "T1",
     ) -> dict[str, Any]:
-        url = f"{self.base_url}/record_s3_missing"
         payload: dict[str, Any] = {
             "session_id": session_id,
             "source_ip": source_ip,
             "reason": reason,
             "tier_served": tier_served,
         }
-        try:
-            data = json.dumps(payload).encode("utf-8")
-            req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                if resp.status == 200:
-                    return json.loads(resp.read().decode("utf-8"))
-        except Exception:
-            pass
-        return {}
+        return self._post_outcome_json("/record_s3_missing", payload)
 
 
 class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
@@ -1313,6 +1316,12 @@ class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
             payload = json.loads(body.decode("utf-8"))
         except Exception:
             payload = {}
+        if not isinstance(payload, dict):
+            self.send_response(400)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"error": "JSON object body required"}).encode("utf-8"))
+            return
 
         engine: DecisionEngine = getattr(self.server, "decision_engine", None)
         if not engine:

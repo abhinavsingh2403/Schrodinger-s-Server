@@ -12,7 +12,7 @@ import sys
 import threading
 from urllib.parse import urlparse
 from gatekeeper.decision_api import GatekeeperClient
-from gatekeeper.feature_extractor import SessionFeatureExtractor
+from gatekeeper.feature_extractor import SessionFeatureExtractor, normalize_event_timestamp
 
 
 class LifecycleBridge:
@@ -99,7 +99,7 @@ class LifecycleBridge:
         post_s3_outcome_payload = None
         with self._lock:
             if name == 'cowrie.session.connect' and sid not in self.sessions:
-                self.sessions[sid] = (AdaptiveSessionAdapter(str(event['src_ip']), str(sid),
+                self.sessions[sid] = (AdaptiveSessionAdapter(str(event.get('src_ip') or '127.0.0.1'), str(sid),
                     self.client, self.personas, provenance=self.provenance), SessionFeatureExtractor())
             if sid not in self.sessions:
                 return
@@ -129,7 +129,7 @@ class LifecycleBridge:
                         fallback_snap['boundary_event'],
                         fallback_snap['ordering_guarantee'],
                     )
-            self.prefix.append(sid, event=name, event_time=event.get("timestamp") or event.get("ts"))
+            self.prefix.append(sid, event=name, event_time=normalize_event_timestamp(event) or None)
             adapter.prefix_log = self.prefix
             prev_post_events = extractor.post_s3_event_count
             prev_dups = extractor.post_s3_duplicate_events_ignored
@@ -236,6 +236,27 @@ class LifecycleBridge:
                 closed_at_utc=None,
                 outcome_status=close_summary['outcome_status'],
             )
+
+    def flush_interrupted_sessions(self, reason: str = 'sensor_shutdown') -> int:
+        """Persist open post-S3 sessions as INCOMPLETE (or MISSING_S3_BOUNDARY) on shutdown."""
+        with self._lock:
+            pending = list(self.sessions.items())
+            self.sessions.clear()
+        flushed = 0
+        for sid, (adapter, extractor) in pending:
+            if extractor.has_frozen_s3_snapshot():
+                summary = extractor.get_post_s3_outcome_summary(closed=False, interrupted=True)
+                self._notify_post_s3_outcome(
+                    adapter,
+                    str(sid),
+                    {**summary, 'outcome_status': 'INCOMPLETE', 'interrupted': 1, 'observation_complete': 0},
+                )
+                flushed += 1
+            elif extractor.auth_success:
+                missing_reason = extractor.mark_missing_s3_boundary(reason)
+                self._notify_missing_s3(adapter, str(sid), missing_reason)
+                flushed += 1
+        return flushed
 
     def stage(self, sid, stage, boundary_event=None):
         missing_s3_notify = None
@@ -367,7 +388,9 @@ def main():
     reactor.connectSSL = blocked
     reactor.listenUDP = blocked
     reactor.resolve = lambda *a, **kw: defer.fail(PermissionError('DNS disabled in adaptive lab launcher'))
-    install(LifecycleBridge(GatekeeperClient(base_url=args.gatekeeper_url, timeout=.2), provenance=args.provenance))
+    bridge = LifecycleBridge(GatekeeperClient(base_url=args.gatekeeper_url, timeout=.2), provenance=args.provenance)
+    install(bridge)
+    reactor.addSystemEventTrigger('before', 'shutdown', bridge.flush_interrupted_sessions)
     from twisted.scripts import twistd
     sys.argv = ['twistd', '-n', '--umask=0022', '--pidfile', 'var/run/adaptive.pid',
                 '--logger', 'cowrie.python.logfile.stdoutLogger', 'cowrie']
