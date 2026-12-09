@@ -4,5 +4,15 @@ COPY dashboard dashboard
 COPY results/arm_simulation.json results/base_rates.json results/natural_experiment.json results/
 COPY results/exp0/rules_summary.json results/exp0/
 COPY models/model_s3.json models/
+COPY results/progress.json results/safety_check.json results/cost_model.json results/
+COPY results/cost/concurrency_probe.json results/cost/concurrency_probe_before.json results/cost/cost_T1_only.json results/cost/cost_T2_only.json results/cost/COST_PER_TIER.md results/cost/t1_trace.json results/cost/cost_model_confounded_T2.json results/cost/
+COPY results/study/marker_consistency.json results/study/
+COPY results/exp1/metrics.json results/exp1/cohorts.json results/exp1/ROOT_CAUSE.md results/exp1/EXPERIMENT1_RESULT.md results/exp1/
+COPY results/exp0/NULL_ROOT_CAUSE.md results/exp0/NULL_DIAGNOSIS.md results/exp0/POSTHOC_ML_EVAL.md results/exp0/EXPERIMENT1_FEASIBILITY.md results/exp0/PRECOMMAND_NOT_VERIFIABLE.md results/exp0/
+COPY results/replay/selection.json results/replay/observations.json results/replay/REPLAY_RESULT.md results/replay/
+COPY results/detector/DETECTOR_RESULT.md results/detector/
+COPY results/demo/s1_multi_visitor_proof.json results/demo/s2_mid_session_switch_proof.json results/demo/s3_showcase.json results/demo/
+COPY docs/STATUS.md docs/
+ENV DASHBOARD_COMPOSE_INTERNAL=1
 USER 10001:10001
-ENTRYPOINT ["python","-m","dashboard.app","--host","0.0.0.0","--port","8080","--db","/app/data/gatekeeper.db"]
+ENTRYPOINT ["python","-m","dashboard.app","--host","dashboard","--gatekeeper-host","gatekeeper","--gatekeeper-port","5000","--port","8080","--db","/app/data/gatekeeper.db"]

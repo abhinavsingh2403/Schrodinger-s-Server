@@ -438,10 +438,11 @@ class DashboardServer:
 
     def start(self) -> None:
         """Run the dashboard HTTP server."""
-        if self.host != "127.0.0.1":
+        internal_listener = self.host == "dashboard" and os.environ.get("DASHBOARD_COMPOSE_INTERNAL") == "1"
+        if self.host != "127.0.0.1" and not internal_listener:
             raise ValueError("Dashboard requires IPv4 loopback")
         handler_cls = make_dashboard_handler(self)
-        self.httpd = http.server.HTTPServer((self.host, self.port), handler_cls)
+        self.httpd = http.server.ThreadingHTTPServer((self.host, self.port), handler_cls)
         logger.info("Serving Schrödinger's Server dashboard at http://%s:%d", self.host, self.port)
         self.httpd.serve_forever()
 
@@ -497,15 +498,16 @@ def probe_gatekeeper_health(
     port: int = 15000,
     timeout: float = 1.0,
 ) -> Dict[str, Any]:
-    """Securely probes the local Gatekeeper health endpoint on loopback.
+    """Probe the configured local or Compose-internal gatekeeper.
 
     Security constraints:
-    - Strictly restricts target to IPv4 loopback (127.0.0.1).
+    - The Compose image also permits its fixed internal gatekeeper service name.
     - Prohibits user-supplied or external URLs.
     - Validates HTTP 200 status and {"status": "ok"} response shape.
     - Accurately reports ONLINE, UNAVAILABLE, or UNKNOWN.
     """
-    if host not in ("127.0.0.1", "localhost"):
+    internal_service = host == "gatekeeper" and os.environ.get("DASHBOARD_COMPOSE_INTERNAL") == "1"
+    if host not in ("127.0.0.1", "localhost") and not internal_service:
         return {
             "status": "UNKNOWN",
             "service": "gatekeeper",
@@ -672,7 +674,7 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8080, help="Listen port")
     parser.add_argument("--mode", default="LAB", choices=["LAB", "LIVE", "SYNTHETIC", "UNKNOWN"], help="Operational mode")
     parser.add_argument("--db", default="gatekeeper/gatekeeper.db", help="Path to SQLite decision DB (default: gatekeeper/gatekeeper.db)")
-    parser.add_argument("--gatekeeper-host", default="127.0.0.1", choices=("localhost", "127.0.0.1"))
+    parser.add_argument("--gatekeeper-host", default="127.0.0.1", choices=("localhost", "127.0.0.1", "gatekeeper"))
     parser.add_argument("--gatekeeper-port", default=15000, type=int)
     args = parser.parse_args()
     if not 1 <= args.gatekeeper_port <= 65535:
