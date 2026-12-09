@@ -128,6 +128,8 @@ class VisitorMemory:
 
         try:
             with self._connection() as conn:
+                # Serialize the read-modify-write across concurrent session completions.
+                conn.execute("BEGIN IMMEDIATE")
                 existing = conn.execute(
                     "SELECT n_sessions, highest_tier_served FROM visitors WHERE visitor_id = ?",
                     (visitor_id,),
