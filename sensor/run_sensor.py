@@ -26,7 +26,15 @@ class LifecycleBridge:
         from sensor.prefix_log import PrefixLog
         self.prefix = PrefixLog(os.getenv("SENSOR_PREFIX_LOG"))
         self.sessions = {}
+        self._interrupted_transports = {}
         self._lock = threading.RLock()
+
+    def mark_transport_interrupted(self, sid: str, reason: str) -> None:
+        """Record an abrupt or timed-out Twisted transport disconnect for sid."""
+        if not sid:
+            return
+        with self._lock:
+            self._interrupted_transports[str(sid)] = str(reason or "connection_lost")
 
     def _notify_missing_s3(self, adapter, sid: str, reason: str) -> None:
         engine = getattr(adapter, 'decision_engine', None) or self.client
@@ -191,7 +199,8 @@ class LifecycleBridge:
                     elif extractor.auth_success:
                         missing_reason = extractor.mark_missing_s3_boundary('no_s3_boundary_before_close')
                         missing_s3_notify = (adapter, str(sid), missing_reason)
-                interrupted = self._is_interrupted_close(event)
+                transport_interrupt_reason = self._interrupted_transports.pop(str(sid), None)
+                interrupted = self._is_interrupted_close(event) or (transport_interrupt_reason is not None)
                 close_payload = (
                     adapter,
                     extractor.get_post_s3_outcome_summary(closed=True, interrupted=interrupted),
@@ -305,30 +314,144 @@ def install(bridge):
     original_dispatch = EventDispatcher.dispatch
     original_newkeys = HoneyPotSSHTransport.ssh_NEWKEYS
     original_data_received = getattr(HoneyPotSSHTransport, "dataReceived", None)
+    original_connection_made = getattr(HoneyPotSSHTransport, "connectionMade", None)
+    original_emit_connect = getattr(HoneyPotSSHTransport, "_emit_connect", None)
+    original_connection_lost = getattr(HoneyPotSSHTransport, "connectionLost", None)
+    original_timeout_connection = getattr(HoneyPotSSHTransport, "timeoutConnection", None)
+    original_send_disconnect = getattr(HoneyPotSSHTransport, "sendDisconnect", None)
+    original_receive_error = getattr(HoneyPotSSHTransport, "receiveError", None)
+
+    def proxy_aware_emit_connect(self, *args, **kwargs):
+        if getattr(self, "_suppress_connect_once", False):
+            self._suppress_connect_once = False
+            return None
+        if original_emit_connect is not None:
+            return original_emit_connect(self, *args, **kwargs)
+        return None
+
+    def proxy_aware_connection_made(self, *args, **kwargs):
+        self._deferred_proxy_connect = False
+        self._suppress_connect_once = False
+        try:
+            peer = getattr(self.transport, "getPeer", lambda: None)()
+            peer_ip = getattr(peer, "host", "")
+            from infra.proxy import is_trusted_proxy
+            if is_trusted_proxy(peer_ip) and original_emit_connect is not None and original_data_received is not None:
+                self._suppress_connect_once = True
+                self._deferred_proxy_connect = True
+        except Exception:
+            adaptive_server.logger.exception("Error inspecting peer in connectionMade")
+        if original_connection_made is not None:
+            return original_connection_made(self, *args, **kwargs)
+        return None
 
     def proxy_aware_data_received(self, data):
-        # On first incoming packet, check for PROXY protocol from an authorized trusted proxy
+        # On first incoming bytes from a trusted proxy, parse PROXY v1 BEFORE
+        # emitting cowrie.session.connect so the real client IP binds to the session.
         if not getattr(self, "_proxy_checked", False):
-            self._proxy_checked = True
             try:
                 peer = getattr(self.transport, "getPeer", lambda: None)()
                 peer_ip = getattr(peer, "host", "")
                 from infra.proxy import is_trusted_proxy, parse_proxy_v1
                 if is_trusted_proxy(peer_ip):
-                    parsed = parse_proxy_v1(data)
+                    buf = getattr(self, "_proxy_buf", b"") + data
+                    if (
+                        (b"PROXY ".startswith(buf) or buf.startswith(b"PROXY "))
+                        and b"\r\n" not in buf
+                        and len(buf) < 128
+                    ):
+                        self._proxy_buf = buf
+                        return None
+                    self._proxy_checked = True
+                    self._proxy_buf = b""
+                    parsed = parse_proxy_v1(buf)
+                    remainder = buf
                     if parsed:
                         real_ip, real_port, remainder = parsed
                         from twisted.internet.address import IPv4Address, IPv6Address
                         addr_cls = IPv6Address if ":" in real_ip else IPv4Address
                         self.transport.getPeer = lambda rip=real_ip, rport=real_port, cls=addr_cls: cls("TCP", rip, rport)
-                        if remainder and original_data_received:
-                            return original_data_received(self, remainder)
-                        return
+                    if getattr(self, "_deferred_proxy_connect", False):
+                        self._deferred_proxy_connect = False
+                        if original_emit_connect is not None:
+                            original_emit_connect(self)
+                    if remainder and original_data_received:
+                        return original_data_received(self, remainder)
+                    return None
+                self._proxy_checked = True
             except Exception:
+                self._proxy_checked = True
                 adaptive_server.logger.exception("Error parsing proxy protocol header")
+                if getattr(self, "_deferred_proxy_connect", False):
+                    self._deferred_proxy_connect = False
+                    if original_emit_connect is not None:
+                        original_emit_connect(self)
         if original_data_received:
             return original_data_received(self, data)
 
+    def proxy_aware_timeout_connection(self, *args, **kwargs):
+        self._interrupted_close_reason = "timeout"
+        if original_timeout_connection is not None:
+            return original_timeout_connection(self, *args, **kwargs)
+        return None
+
+    def proxy_aware_send_disconnect(self, reason, desc, *args, **kwargs):
+        if reason != 11:  # SSH_DISCONNECT_BY_APPLICATION
+            self._interrupted_close_reason = "aborted"
+        if original_send_disconnect is not None:
+            return original_send_disconnect(self, reason, desc, *args, **kwargs)
+        return None
+
+    def proxy_aware_receive_error(self, reasonCode, description, *args, **kwargs):
+        if reasonCode == 11:  # SSH_DISCONNECT_BY_APPLICATION
+            self._clean_disconnect_received = True
+        if original_receive_error is not None:
+            return original_receive_error(self, reasonCode, description, *args, **kwargs)
+        return None
+
+    def proxy_aware_connection_lost(self, reason=None, *args, **kwargs):
+        if getattr(self, "_deferred_proxy_connect", False):
+            self._deferred_proxy_connect = False
+            if original_emit_connect is not None and getattr(self, "transport", None) is not None:
+                try:
+                    original_emit_connect(self)
+                except Exception:
+                    adaptive_server.logger.exception("Error flushing deferred proxy connect on close")
+        close_reason = getattr(self, "_interrupted_close_reason", None)
+        if close_reason is None and reason is not None:
+            try:
+                from twisted.internet.error import ConnectionDone
+                if hasattr(reason, "check") and not reason.check(ConnectionDone):
+                    close_reason = "connection_lost"
+            except Exception:
+                pass
+        if close_reason is None and not getattr(self, "_clean_disconnect_received", False):
+            service = getattr(self, "service", None)
+            channels = getattr(service, "channels", None)
+            if isinstance(channels, dict) and any(
+                not getattr(ch, "localClosed", False) for ch in channels.values()
+            ):
+                close_reason = "eof_before_close"
+        tid = getattr(self, "transportId", None)
+        if close_reason is not None and tid:
+            bridge.mark_transport_interrupted(str(tid), close_reason)
+        if original_connection_lost is not None:
+            if args or kwargs or reason is not None:
+                return original_connection_lost(self, reason, *args, **kwargs)
+            return original_connection_lost(self)
+        return None
+
+    if original_connection_made is not None and original_emit_connect is not None:
+        HoneyPotSSHTransport.connectionMade = proxy_aware_connection_made
+        HoneyPotSSHTransport._emit_connect = proxy_aware_emit_connect
+    if original_connection_lost is not None:
+        HoneyPotSSHTransport.connectionLost = proxy_aware_connection_lost
+    if original_timeout_connection is not None:
+        HoneyPotSSHTransport.timeoutConnection = proxy_aware_timeout_connection
+    if original_send_disconnect is not None:
+        HoneyPotSSHTransport.sendDisconnect = proxy_aware_send_disconnect
+    if original_receive_error is not None:
+        HoneyPotSSHTransport.receiveError = proxy_aware_receive_error
     if original_data_received is not None:
         HoneyPotSSHTransport.dataReceived = proxy_aware_data_received
 

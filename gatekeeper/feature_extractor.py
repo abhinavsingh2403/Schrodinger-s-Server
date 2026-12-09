@@ -484,8 +484,12 @@ class SessionFeatureExtractor:
                 outcome_status = "INCOMPLETE"
             else:
                 # Session never established an eligible S3 snapshot (e.g. MISSING_S3_BOUNDARY or pre-auth).
-                value_label = 1 if (len({c for c in self.commands if c}) >= 5 or bool(has_transfer) or bool(has_tcpip)) else (0 if (closed and not interrupted) else None)
-                outcome_status = "POSITIVE" if value_label == 1 else ("NEGATIVE" if value_label == 0 else "INCOMPLETE")
+                if not self.auth_success:
+                    value_label = None
+                    outcome_status = "INCOMPLETE" if interrupted else "UNKNOWN"
+                else:
+                    value_label = 1 if (len({c for c in self.commands if c}) >= 5 or bool(has_transfer) or bool(has_tcpip)) else (0 if (closed and not interrupted) else None)
+                    outcome_status = "POSITIVE" if value_label == 1 else ("NEGATIVE" if value_label == 0 else "INCOMPLETE")
             return {
                 "has_frozen_s3": has_frozen,
                 "value_label": value_label,

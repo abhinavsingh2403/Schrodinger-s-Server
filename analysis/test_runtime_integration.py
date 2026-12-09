@@ -310,3 +310,226 @@ def test_missing_source_ip_isolated_from_localhost_and_other_sessions(tmp_path: 
     assert manifest["excluded_reasons"]["unattributed_identity:MISSING_SOURCE_IP"] == 2
     assert manifest["validation"]["unattributed_identity_count"] == 2
     assert manifest["validation"]["passed"] is True
+
+
+def test_deferred_proxy_emit_connect_and_cowrie_interruption_detection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify install() defers PROXY v1 connect emit until header parsing and flags abrupt Cowrie closes."""
+    import sys
+    import types
+    from sensor import adaptive_server, run_sensor
+
+    # Build isolated Twisted + Cowrie class doubles so install(bridge) executes on Windows without Cowrie installed.
+    class ConnectionDone(Exception):
+        pass
+
+    class ConnectionLost(Exception):
+        pass
+
+    class FakeFailure:
+        def __init__(self, exc_type):
+            self._exc_type = exc_type
+
+        def check(self, *types_to_check):
+            return self._exc_type in types_to_check
+
+    class FakePeer:
+        def __init__(self, proto, host, port):
+            self.type = proto
+            self.host = host
+            self.port = port
+
+    class FakeTransport:
+        def __init__(self, host, port=40000):
+            self._peer = FakePeer("TCP", host, port)
+
+        def getPeer(self):
+            return self._peer
+
+        def write(self, data):
+            pass
+
+        def loseConnection(self):
+            pass
+
+    class FakeEventDispatcher:
+        def dispatch(self, event):
+            return None
+
+    class FakeHoneyPotSSHTransport:
+        def connectionMade(self):
+            self._emit_connect()
+
+        def _emit_connect(self):
+            src_ip = self.transport.getPeer().host
+            self.emitted_connects.append(src_ip)
+            self.dispatcher.dispatch({
+                "eventid": "cowrie.session.connect",
+                "session": self.transportId,
+                "src_ip": src_ip,
+                "seq": self._next_seq(),
+            })
+
+        def dataReceived(self, data):
+            self.received_payloads.append(data)
+
+        def timeoutConnection(self):
+            pass
+
+        def sendDisconnect(self, reason, desc):
+            pass
+
+        def receiveError(self, reasonCode, description):
+            pass
+
+        def ssh_NEWKEYS(self, packet):
+            return None
+
+        def connectionLost(self, reason=None):
+            if hasattr(self, "dispatcher"):
+                self.dispatcher.dispatch({
+                    "eventid": "cowrie.session.closed",
+                    "session": self.transportId,
+                    "duration_ms": 50,
+                    "seq": self._next_seq(),
+                })
+
+    twisted_mod = types.ModuleType("twisted")
+    twisted_net = types.ModuleType("twisted.internet")
+    twisted_addr = types.ModuleType("twisted.internet.address")
+    twisted_addr.IPv4Address = FakePeer
+    twisted_addr.IPv6Address = FakePeer
+    twisted_err = types.ModuleType("twisted.internet.error")
+    twisted_err.ConnectionDone = ConnectionDone
+    twisted_err.ConnectionLost = ConnectionLost
+
+    cowrie_mod = types.ModuleType("cowrie")
+    cowrie_core = types.ModuleType("cowrie.core")
+    cowrie_events = types.ModuleType("cowrie.core.events")
+    cowrie_events.EventDispatcher = FakeEventDispatcher
+    cowrie_ssh = types.ModuleType("cowrie.ssh")
+    cowrie_transport = types.ModuleType("cowrie.ssh.transport")
+    cowrie_transport.HoneyPotSSHTransport = FakeHoneyPotSSHTransport
+
+    for name, mod in (
+        ("twisted", twisted_mod),
+        ("twisted.internet", twisted_net),
+        ("twisted.internet.address", twisted_addr),
+        ("twisted.internet.error", twisted_err),
+        ("cowrie", cowrie_mod),
+        ("cowrie.core", cowrie_core),
+        ("cowrie.core.events", cowrie_events),
+        ("cowrie.ssh", cowrie_ssh),
+        ("cowrie.ssh.transport", cowrie_transport),
+    ):
+        monkeypatch.setitem(sys.modules, name, mod)
+    monkeypatch.setattr(adaptive_server, "register_cowrie_session_adapter", lambda *_a, **_kw: True)
+
+    db_path = tmp_path / "cowrie_live_hooks.db"
+    salt = b"sprint10-salt"
+    engine = DecisionEngine(db_path=db_path, salt=salt)
+    bridge = LifecycleBridge(client=engine, provenance="LAB")
+    run_sensor.install(bridge)
+
+    dispatcher = FakeEventDispatcher()
+
+    def make_transport(sid: str, peer_host: str):
+        t = FakeHoneyPotSSHTransport()
+        t.transportId = sid
+        t.transport = FakeTransport(peer_host)
+        t.dispatcher = dispatcher
+        t.emitted_connects = []
+        t.received_payloads = []
+        seq_box = [0]
+
+        def _next_seq():
+            seq_box[0] += 1
+            return seq_box[0]
+
+        t._next_seq = _next_seq
+        return t
+
+    # 1. Fragmented PROXY TCP4 behind trusted bridge 172.19.0.3: connect deferred until full header arrives.
+    t4 = make_transport("proxy4-sess", "172.19.0.3")
+    t4.connectionMade()
+    assert t4.emitted_connects == []
+    t4.dataReceived(b"PROXY TCP4 203.0.113.")
+    assert t4.emitted_connects == []
+    t4.dataReceived(b"77 172.19.0.5 51000 2222\r\nSSH-2.0-Test4\r\n")
+    assert t4.emitted_connects == ["203.0.113.77"]
+    assert t4.received_payloads == [b"SSH-2.0-Test4\r\n"]
+    assert t4.transportId in bridge.sessions
+    assert bridge.sessions[t4.transportId][0].visitor_ip == "203.0.113.77"
+
+    # 2. PROXY TCP6 behind trusted bridge 172.19.0.3
+    t6 = make_transport("proxy6-sess", "172.19.0.3")
+    t6.connectionMade()
+    assert t6.emitted_connects == []
+    t6.dataReceived(b"PROXY TCP6 2001:db8::77 ::1 51001 2222\r\nSSH-2.0-Test6\r\n")
+    assert t6.emitted_connects == ["2001:db8::77"]
+    assert bridge.sessions[t6.transportId][0].visitor_ip == "2001:db8::77"
+
+    # 3. Direct non-proxy peer connects immediately; abrupt close with unclosed shell channel becomes INCOMPLETE.
+    t_abrupt = make_transport("abrupt-sess", "203.0.113.88")
+    t_abrupt.connectionMade()
+    assert t_abrupt.emitted_connects == ["203.0.113.88"]
+    dispatcher.dispatch({"eventid": "cowrie.login.success", "session": "abrupt-sess", "username": "root", "seq": t_abrupt._next_seq()})
+    dispatcher.dispatch({"eventid": "cowrie.session.params", "session": "abrupt-sess", "arch": "linux-x64-lsb", "seq": t_abrupt._next_seq()})
+    dispatcher.dispatch({"eventid": "cowrie.command.input", "session": "abrupt-sess", "input": "pwd", "seq": t_abrupt._next_seq()})
+    t_abrupt.service = types.SimpleNamespace(channels={0: types.SimpleNamespace(localClosed=False)})
+    t_abrupt.connectionLost(FakeFailure(ConnectionDone))
+    out_abrupt = engine.get_s3_outcome("abrupt-sess")
+    assert out_abrupt is not None
+    assert out_abrupt["interrupted"] == 1
+    assert out_abrupt["outcome_status"] == "INCOMPLETE"
+    assert out_abrupt["observation_complete"] == 0
+    assert out_abrupt["value_label"] is None
+
+    # 4. Timeout interrupt -> INCOMPLETE even without channel open.
+    t_to = make_transport("timeout-sess", "203.0.113.89")
+    t_to.connectionMade()
+    dispatcher.dispatch({"eventid": "cowrie.login.success", "session": "timeout-sess", "username": "root", "seq": t_to._next_seq()})
+    dispatcher.dispatch({"eventid": "cowrie.session.params", "session": "timeout-sess", "arch": "linux-x64-lsb", "seq": t_to._next_seq()})
+    t_to.timeoutConnection()
+    t_to.connectionLost(FakeFailure(ConnectionDone))
+    out_to = engine.get_s3_outcome("timeout-sess")
+    assert out_to is not None
+    assert out_to["interrupted"] == 1
+    assert out_to["outcome_status"] == "INCOMPLETE"
+
+    # 5. Clean exit (localClosed=True + receiveError(11) + ConnectionDone) -> genuine NEGATIVE complete observation.
+    t_clean = make_transport("clean-sess", "203.0.113.90")
+    t_clean.connectionMade()
+    dispatcher.dispatch({"eventid": "cowrie.login.success", "session": "clean-sess", "username": "root", "seq": t_clean._next_seq()})
+    dispatcher.dispatch({"eventid": "cowrie.session.params", "session": "clean-sess", "arch": "linux-x64-lsb", "seq": t_clean._next_seq()})
+    dispatcher.dispatch({"eventid": "cowrie.command.input", "session": "clean-sess", "input": "uname -a", "seq": t_clean._next_seq()})
+    t_clean.service = types.SimpleNamespace(channels={0: types.SimpleNamespace(localClosed=True)})
+    t_clean.receiveError(11, b"disconnected by user")
+    t_clean.connectionLost(FakeFailure(ConnectionDone))
+    out_clean = engine.get_s3_outcome("clean-sess")
+    assert out_clean is not None
+    assert out_clean["interrupted"] == 0
+    assert out_clean["outcome_status"] == "NEGATIVE"
+    assert out_clean["observation_complete"] == 1
+    assert out_clean["value_label"] == 0
+
+
+def test_pre_auth_failed_login_does_not_record_negative_outcome(tmp_path: Path) -> None:
+    """Closed pre-auth sessions never enter S3 and must record UNKNOWN rather than NEGATIVE."""
+    engine = DecisionEngine(db_path=tmp_path / "preauth.db", salt=b"preauth-salt")
+    bridge = LifecycleBridge(client=engine, provenance="LAB")
+    for ev in (
+        {"eventid": "cowrie.session.connect", "session": "fail-auth-1", "src_ip": "203.0.113.91", "seq": 1},
+        {"eventid": "cowrie.login.failed", "session": "fail-auth-1", "username": "root", "seq": 2},
+        {"eventid": "cowrie.session.closed", "session": "fail-auth-1", "seq": 3},
+    ):
+        bridge.event(ev)
+
+    assert engine.get_s3_snapshot("fail-auth-1") is None
+    out = engine.get_s3_outcome("fail-auth-1")
+    assert out is not None
+    assert out["s3_snapshot_status"] == "UNSET"
+    assert out["outcome_status"] == "UNKNOWN"
+    assert out["value_label"] is None
+    assert out["observation_complete"] == 0
