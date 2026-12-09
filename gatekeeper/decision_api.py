@@ -371,6 +371,18 @@ class DecisionEngine:
                 for col_name, col_def in migrations:
                     if col_name not in out_cols:
                         conn.execute(f"ALTER TABLE s3_session_outcomes ADD COLUMN {col_name} {col_def}")
+                conn.execute(
+                    """
+                    CREATE INDEX IF NOT EXISTS idx_s3_snapshots_boundary_identity
+                    ON s3_decision_snapshots(boundary_event, identity_status)
+                    """
+                )
+                conn.execute(
+                    """
+                    CREATE INDEX IF NOT EXISTS idx_s3_outcomes_status
+                    ON s3_session_outcomes(s3_snapshot_status, outcome_status, observation_complete, interrupted)
+                    """
+                )
         except Exception:
             pass
 

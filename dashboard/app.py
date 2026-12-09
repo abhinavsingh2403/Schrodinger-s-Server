@@ -98,6 +98,7 @@ class DashboardServer:
         mode: str = "LAB",
         host: str = "127.0.0.1",
         port: int = 8080,
+        export_manifest_path: str | Path | None = None,
     ) -> None:
         self.db_path = str(db_path)
         self.base_rates_path = str(base_rates_path)
@@ -105,6 +106,7 @@ class DashboardServer:
         self.natural_experiment_path = str(natural_experiment_path)
         self.model_path = str(model_path)
         self.exp0_path = str(exp0_path)
+        self.export_manifest_path = str(export_manifest_path) if export_manifest_path else None
         self.mode = mode.upper() if mode.upper() in ("LIVE", "LAB", "SYNTHETIC", "UNKNOWN") else "UNKNOWN"
         self.host = host
         self.port = port
@@ -274,6 +276,11 @@ class DashboardServer:
             "policy_profile": resolve_policy_profile(r['policy_profile'] for r in decisions),
             "decisions": decisions,
         }
+
+    def get_prospective_health_data(self) -> Dict[str, Any]:
+        """Returns read-only operational prospective S3 collection health telemetry."""
+        _, payload = decision_views.prospective_health_response(self)
+        return payload
 
     def get_sessions_data(self, public=False):
         """Summarize all stored decisions; returning means an earlier observed session."""
@@ -549,6 +556,8 @@ def api_response(server, path):
         return 200, probe_gatekeeper_health()
     if path.startswith("/api/evidence/") or path == "/api/progress":
         return evidence.response(path)
+    if path == "/api/prospective/health":
+        return decision_views.prospective_health_response(server)
     if path == "/api/decisions/summary" or path.startswith("/api/session/"):
         return decision_views.decision_response(server, path)
     name = path.removeprefix("/api/")

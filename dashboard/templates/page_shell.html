@@ -2047,13 +2047,15 @@ async function initLab() {
   const settled = await Promise.allSettled([
     fetchJson('/api/progress'),
     fetchJson('/api/evidence/safety_check'),
-    fetchJson('/api/sessions')
+    fetchJson('/api/sessions'),
+    fetchJson('/api/prospective/health')
   ]);
 
   const getBody = (idx) => (settled[idx].status === 'fulfilled' ? settled[idx].value : null);
   const progRes = getBody(0);
   const safetyRes = getBody(1);
   const sessRes = getBody(2);
+  const prospRes = getBody(3);
 
   const progMeta = progRes ? progRes.body : null;
   setBanner(progMeta);
@@ -2124,6 +2126,59 @@ async function initLab() {
   tTable.append(tThead, tTbody);
   topoCard.appendChild(el('div', '', 'scroll')).appendChild(tTable);
   container.appendChild(topoCard);
+
+  // Prospective S3 Collection Health Card (SQLite s3_decision_snapshots + s3_session_outcomes)
+  const prospCard = el('section', '', 'card highlight');
+  prospCard.appendChild(el('h2', 'Prospective S3 Collection Health & Integrity'));
+  prospCard.appendChild(el('p', 'Read-only SQLite telemetry separating captured S3 snapshots, completed post-S3 observations, eligible evaluation records, and exported artifacts.', 'muted'));
+  const pBody = prospRes ? prospRes.body : null;
+  const pSum = (pBody && (pBody.data || pBody.summary)) ? (pBody.data || pBody.summary) : null;
+  if (pBody) prospCard.appendChild(makeBadgeRow(pBody));
+  if (pBody && pBody.data && pSum) {
+    const kpis = el('div', '', 'kpis');
+    const makeKpi = (title, val, sub) => {
+      const box = el('div', '', 'card');
+      box.style.marginBottom = '0';
+      box.appendChild(el('div', title, 'kpi-title'));
+      box.appendChild(el('div', String(val), 'kpi-value'));
+      box.appendChild(el('div', sub, 'kpi-sub'));
+      return box;
+    };
+    kpis.appendChild(makeKpi('Captured Snapshots', pSum.captured_snapshots, `Primary ${pSum.boundaries.primary} · Fallback ${pSum.boundaries.fallback}`));
+    kpis.appendChild(makeKpi('Completed Observations', pSum.completed_observations, `Positive ${pSum.outcomes.positive} · Negative ${pSum.outcomes.negative}`));
+    kpis.appendChild(makeKpi('Eligible Records', pSum.eligible_records, `Attributed ${pSum.identity.attributed} · Verified ${pSum.ordering.verified}`));
+    kpis.appendChild(makeKpi('Exported Records', pSum.exported_records !== null && pSum.exported_records !== undefined ? pSum.exported_records : 'NOT EXPORTED', pSum.export_manifest ? `Manifest ${pSum.export_manifest.schema_version || 'ok'}` : 'No export manifest configured'));
+    prospCard.appendChild(kpis);
+
+    const pTable = el('table');
+    const pThead = el('thead');
+    const pHtr = el('tr');
+    for (const h of ['Collection Dimension', 'Observed Count', 'Breakdown / Integrity Detail']) pHtr.appendChild(el('th', h));
+    pThead.appendChild(pHtr);
+    const pTbody = el('tbody');
+    const missingReasonTxt = Object.keys(pSum.boundaries.missing_reasons || {}).length
+      ? Object.entries(pSum.boundaries.missing_reasons).map(([k, v]) => `${k}:${v}`).join(', ')
+      : 'none';
+    const metricRows = [
+      ['Identity Attribution', `${pSum.identity.attributed} / ${pSum.identity.unattributed}`, `Attributed: ${pSum.identity.attributed}, Unattributed (MISSING_SOURCE_IP): ${pSum.identity.unattributed}`],
+      ['Snapshot Boundaries', `${pSum.boundaries.primary} / ${pSum.boundaries.fallback} / ${pSum.boundaries.missing_s3}`, `Primary (session.params): ${pSum.boundaries.primary}, Fallback (client.size/var): ${pSum.boundaries.fallback}, Missing S3: ${pSum.boundaries.missing_s3} (${missingReasonTxt})`],
+      ['Event Ordering & Completeness', `${pSum.ordering.verified} / ${pSum.feature_integrity.complete}`, `Verified seq: ${pSum.ordering.verified}, Unverified: ${pSum.ordering.unverified}; Features complete: ${pSum.feature_integrity.complete}, Leakage violations: ${pSum.feature_integrity.post_decision_leakage}`],
+      ['Outcome States', `${pSum.outcomes.positive} / ${pSum.outcomes.negative} / ${pSum.outcomes.incomplete}`, `Positive: ${pSum.outcomes.positive}, Negative: ${pSum.outcomes.negative}, Incomplete: ${pSum.outcomes.incomplete}, Unknown: ${pSum.outcomes.unknown}, Interrupted: ${pSum.outcomes.interrupted}, Awaiting outcome: ${pSum.outcomes.awaiting_outcome}`],
+      ['Duplicate & Stale Protection', String(pSum.duplicates.rejected_duplicate_s3_attempts + pSum.duplicates.rejected_outcome_and_stale_events), `Repeated S3 attempts blocked: ${pSum.duplicates.rejected_duplicate_s3_attempts}, Duplicate/stale outcome events ignored: ${pSum.duplicates.rejected_outcome_and_stale_events}`]
+    ];
+    for (const row of metricRows) {
+      const tr = el('tr');
+      tr.appendChild(el('td', row[0]));
+      tr.appendChild(el('td', row[1], 'mono'));
+      tr.appendChild(el('td', row[2], 'muted'));
+      pTbody.appendChild(tr);
+    }
+    pTable.append(pThead, pTbody);
+    prospCard.appendChild(el('div', '', 'scroll')).appendChild(pTable);
+  } else {
+    prospCard.appendChild(el('p', 'NO DATA · Zero prospective S3 snapshots or outcomes recorded in SQLite.', 'muted mono'));
+  }
+  container.appendChild(prospCard);
 
   // Safety Audit Findings Card (HONEST REPORTING)
   const safeCard = el('section', '', 'card warn');

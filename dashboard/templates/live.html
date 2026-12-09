@@ -530,6 +530,22 @@
   </div>
 </section>
 
+<!-- Prospective S3 Collection Health Card -->
+<section class="card" id="prospective-card" style="margin-top: 18px;" aria-label="Prospective S3 Collection Health">
+  <div class="tools">
+    <h2>Prospective S3 Collection Health</h2>
+    <span id="prosp-badge" class="badge">UNKNOWN</span>
+  </div>
+  <p class="muted">Separates immutable S3 snapshot captures, completed post-S3 observations, export-eligible rows, and exported datasets from live SQLite storage.</p>
+  <section class="summary-strip" style="margin-bottom: 12px;" aria-label="Prospective collection stages">
+    <span><strong>Captured Snapshots:</strong> <span id="prosp-captured" class="mono">NO DATA</span></span>
+    <span><strong>Completed Observations:</strong> <span id="prosp-completed" class="mono">NO DATA</span></span>
+    <span><strong>Eligible Records:</strong> <span id="prosp-eligible" class="mono">NO DATA</span></span>
+    <span><strong>Exported Records:</strong> <span id="prosp-exported" class="mono">NO DATA</span></span>
+  </section>
+  <div id="prosp-details" class="muted mono">NO DATA</div>
+</section>
+
 <footer>
   <div>Metrics cover all stored decision rows in local SQLite store, independent of display filters. Returning visitor indicates the masked visitor ID appeared in a preceding recorded session.</div>
   <details>
@@ -880,13 +896,48 @@ async function pollSummary() {
   } catch (e) {}
 }
 
+async function pollProspectiveHealth() {
+  try {
+    const res = await fetch('/api/prospective/health');
+    if (!res.ok) return;
+    const payload = await res.json();
+    const badge = el('prosp-badge');
+    const summary = payload.data || payload.summary;
+    if (badge) {
+      badge.textContent = payload.status === 'ok' ? `${payload.source || 'UNKNOWN'} · ACTIVE` : 'NO DATA';
+    }
+    if (!payload.data || !summary) {
+      el('prosp-captured').textContent = '0';
+      el('prosp-completed').textContent = '0';
+      el('prosp-eligible').textContent = '0';
+      el('prosp-exported').textContent = 'NOT EXPORTED';
+      el('prosp-details').textContent = 'NO DATA · No prospective S3 snapshots or outcomes recorded yet.';
+      return;
+    }
+    el('prosp-captured').textContent = String(summary.captured_snapshots);
+    el('prosp-completed').textContent = String(summary.completed_observations);
+    el('prosp-eligible').textContent = String(summary.eligible_records);
+    el('prosp-exported').textContent = (summary.exported_records !== null && summary.exported_records !== undefined)
+      ? String(summary.exported_records)
+      : 'NOT EXPORTED';
+    el('prosp-details').textContent =
+      `Primary: ${summary.boundaries.primary} | Fallback: ${summary.boundaries.fallback} | Missing S3: ${summary.boundaries.missing_s3} | ` +
+      `Attributed IDs: ${summary.identity.attributed} | Unattributed IDs: ${summary.identity.unattributed} | ` +
+      `Outcomes (+/-/inc/unk): ${summary.outcomes.positive}/${summary.outcomes.negative}/${summary.outcomes.incomplete}/${summary.outcomes.unknown} | ` +
+      `Interrupted: ${summary.outcomes.interrupted} | Awaiting: ${summary.outcomes.awaiting_outcome} | ` +
+      `Dups Ignored: ${summary.duplicates.rejected_duplicate_s3_attempts + summary.duplicates.rejected_outcome_and_stale_events}`;
+  } catch (e) {}
+}
+
 el('search').addEventListener('input', render);
 el('tier').addEventListener('change', render);
 
 poll();
 pollSummary();
+pollProspectiveHealth();
 setInterval(poll, 5000);
 setInterval(pollSummary, 5000);
+setInterval(pollProspectiveHealth, 5000);
 </script>
 </body>
 </html>

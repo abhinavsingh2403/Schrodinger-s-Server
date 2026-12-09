@@ -3,12 +3,50 @@ from collections import Counter
 from datetime import datetime
 from hashlib import sha256
 import hmac
+import json
 import math
 import os
+from pathlib import Path
 import re
 from statistics import median
 
 from dashboard.evidence import labels
+
+try:
+    from gatekeeper.features import STAGE_ALLOWED_FEATURES as _GK_STAGE_FEATURES
+    _CANONICAL_S3_COUNTERS = tuple(_GK_STAGE_FEATURES["S3"])
+except ImportError:
+    _CANONICAL_S3_COUNTERS = (
+        "cnt_session_connect",
+        "cnt_client_version",
+        "cnt_client_kex",
+        "cnt_client_fingerprint",
+        "cnt_login_failed",
+        "cnt_login_success",
+        "cnt_client_size",
+        "cnt_client_var",
+        "cnt_session_params",
+    )
+
+_PRIMARY_BOUNDARIES = frozenset({"cowrie.session.params"})
+_FALLBACK_BOUNDARIES = frozenset({"cowrie.client.size", "cowrie.client.var"})
+_EXPECTED_SNAPSHOT_VERSION = "s3_snapshot_v1"
+_ALLOWED_PROSPECTIVE_PROVENANCES = frozenset({"LAB", "LIVE"})
+_CANONICAL_S3_ALLOWLIST = frozenset({
+    "s1_ver_len", "s1_has_hassh", "s1_is_openssh", "s1_is_libssh", "s1_is_paramiko",
+    "s1_kex_count", "s1_cipher_count", "s1_mac_count", "s1_comp_count",
+    "s2_auth_attempts", "s2_failed_logins", "s2_has_success",
+    "s3_has_pty", "s3_term_width", "s3_term_height", "s3_is_exec", "has_pty",
+    *_CANONICAL_S3_COUNTERS,
+})
+_POST_DECISION_KEYS = frozenset({
+    "cnt_command_input", "cnt_command_failed", "cnt_command_success",
+    "cnt_file_download", "cnt_file_download_failed", "cnt_file_upload",
+    "cnt_direct_tcpip_request", "cnt_direct_tcpip_data", "commands",
+    "session_command_count", "chaining_ops_count", "cmd_length", "token_count",
+    "distinct_cmd_ratio", "cmd_count", "distinct_cmd_count", "post_s3_event_count",
+    "has_transfer", "has_tcpip", "value_label", "label", "outcome_status",
+})
 
 SOURCES = set("rule_r0_random rule_r1_login_success rule_r6_failed_logins rule_r7_decision_tree rule_r2_pty_requested heuristic_command_chain heuristic_command_base heuristic_file_transfer ml_model_s3 lab_pty_mechanism LAB_DEMO_NOT_ML_s5_command_count fail_cheap_fallback".split())
 
@@ -81,3 +119,283 @@ def decision_response(provider, path):
                                           p95=times[math.ceil(.95*len(times))-1], max=times[-1])
     return 200, {**meta, "data": {"counts": counts, "total_sessions": len({r["session_id"] for r in rows}),
                  "latency_ms": latency, "latency_label": "engine compute time, not end-to-end"}}
+
+
+def _parse_iso(ts_val):
+    if not isinstance(ts_val, str) or not ts_val.strip():
+        return None
+    text = ts_val.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        return datetime.fromisoformat(text)
+    except ValueError:
+        return None
+
+
+def _empty_prospective_health():
+    return {
+        "captured_snapshots": 0,
+        "completed_observations": 0,
+        "eligible_records": 0,
+        "exported_records": None,
+        "export_manifest": None,
+        "identity": {"attributed": 0, "unattributed": 0},
+        "boundaries": {"primary": 0, "fallback": 0, "other": 0, "missing_s3": 0, "missing_reasons": {}},
+        "ordering": {"verified": 0, "unverified": 0},
+        "outcomes": {
+            "positive": 0,
+            "negative": 0,
+            "incomplete": 0,
+            "unknown": 0,
+            "interrupted": 0,
+            "awaiting_outcome": 0,
+        },
+        "duplicates": {
+            "repeated_s3_sessions": 0,
+            "rejected_duplicate_s3_attempts": 0,
+            "rejected_outcome_and_stale_events": 0,
+        },
+        "feature_integrity": {
+            "complete": 0,
+            "incomplete": 0,
+            "invalid_values": 0,
+            "post_decision_leakage": 0,
+        },
+        "provenance_counts": {},
+        "policy_profile_counts": {},
+    }
+
+
+def _read_export_manifest(manifest_path):
+    if not manifest_path:
+        return None, None
+    p = Path(manifest_path)
+    if not p.is_file():
+        return None, None
+    try:
+        manifest = json.loads(p.read_text(encoding="utf-8"))
+        if not isinstance(manifest, dict):
+            return None, None
+        eligible = manifest.get("eligible_rows")
+        dataset_path = manifest.get("dataset_path")
+        actual_rows = None
+        if isinstance(dataset_path, str) and Path(dataset_path).is_file():
+            with Path(dataset_path).open("r", encoding="utf-8") as fh:
+                actual_rows = sum(1 for line in fh if line.strip())
+        exported_count = actual_rows if actual_rows is not None else (int(eligible) if isinstance(eligible, int) else None)
+        return exported_count, {
+            "schema_version": manifest.get("schema_version"),
+            "dataset_sha256": manifest.get("dataset_sha256"),
+            "eligible_rows_manifest": eligible,
+            "dataset_rows_verified": actual_rows,
+        }
+    except Exception:
+        return None, None
+
+
+def compute_prospective_health(conn, export_manifest_path=None):
+    """Compute privacy-safe prospective S3 collection health metrics from read-only SQLite."""
+    summary = _empty_prospective_health()
+    exported_count, export_meta = _read_export_manifest(export_manifest_path)
+    summary["exported_records"] = exported_count
+    summary["export_manifest"] = export_meta
+
+    if conn is None:
+        return {**summary, "_provenances": [], "_profiles": [], "_has_data": False}
+
+    tables = {
+        r[0]
+        for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+    }
+    if "s3_decision_snapshots" not in tables or "s3_session_outcomes" not in tables:
+        return {**summary, "_provenances": [], "_profiles": [], "_has_data": False}
+
+    snapshots = [dict(r) for r in conn.execute("SELECT * FROM s3_decision_snapshots").fetchall()]
+    outcomes = [dict(r) for r in conn.execute("SELECT * FROM s3_session_outcomes").fetchall()]
+    outcomes_by_key = {o["session_key"]: o for o in outcomes}
+
+    if "decision_log" in tables:
+        for row in conn.execute(
+            "SELECT COUNT(*) AS n FROM decision_log WHERE stage = 'S3' GROUP BY session_id HAVING COUNT(*) > 1"
+        ).fetchall():
+            summary["duplicates"]["repeated_s3_sessions"] += 1
+            summary["duplicates"]["rejected_duplicate_s3_attempts"] += int(row["n"]) - 1
+
+    provenance_counts = Counter()
+    profile_counts = Counter()
+    missing_reasons = Counter()
+    raw_provenances = []
+    raw_profiles = []
+
+    for snap in snapshots:
+        summary["captured_snapshots"] += 1
+        prov = str(snap.get("provenance") or "UNKNOWN").upper()
+        prof = str(snap.get("policy_profile") or "UNKNOWN")
+        provenance_counts[prov] += 1
+        profile_counts[prof] += 1
+        raw_provenances.append(prov)
+        raw_profiles.append(prof)
+
+        id_status = str(snap.get("identity_status") or "ATTRIBUTED")
+        if id_status == "ATTRIBUTED":
+            summary["identity"]["attributed"] += 1
+        else:
+            summary["identity"]["unattributed"] += 1
+
+        boundary = str(snap.get("boundary_event") or "")
+        if boundary in _PRIMARY_BOUNDARIES:
+            summary["boundaries"]["primary"] += 1
+        elif boundary in _FALLBACK_BOUNDARIES:
+            summary["boundaries"]["fallback"] += 1
+        else:
+            summary["boundaries"]["other"] += 1
+
+        seq = snap.get("event_seq")
+        ordering_ok = (
+            snap.get("ordering_guarantee") == "INTERNAL_MONOTONIC_SEQ"
+            and seq is not None
+            and not isinstance(seq, bool)
+            and isinstance(seq, int)
+            and seq >= 1
+        )
+        if ordering_ok:
+            summary["ordering"]["verified"] += 1
+        else:
+            summary["ordering"]["unverified"] += 1
+
+        # Parse and validate S3 feature integrity without mutating SQLite
+        feat_complete = False
+        feat_finite = True
+        feat_leak_free = True
+        try:
+            feats = json.loads(snap["features_json"])
+            if not isinstance(feats, dict):
+                raise ValueError("features_json must be an object")
+            feat_complete = all(k in feats for k in _CANONICAL_S3_COUNTERS)
+            for k, v in feats.items():
+                if (
+                    k in _POST_DECISION_KEYS
+                    or k.startswith(("s4_", "s5_"))
+                    or k not in _CANONICAL_S3_ALLOWLIST
+                ):
+                    feat_leak_free = False
+                if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
+                    feat_finite = False
+        except Exception:
+            feat_complete = False
+            feat_finite = False
+
+        if feat_complete:
+            summary["feature_integrity"]["complete"] += 1
+        else:
+            summary["feature_integrity"]["incomplete"] += 1
+        if not feat_finite:
+            summary["feature_integrity"]["invalid_values"] += 1
+        if not feat_leak_free:
+            summary["feature_integrity"]["post_decision_leakage"] += 1
+
+        out = outcomes_by_key.get(snap["session_key"])
+        dec_ts = _parse_iso(snap.get("decision_timestamp"))
+        if out is None:
+            summary["outcomes"]["awaiting_outcome"] += 1
+            continue
+
+        obs_complete = int(out.get("observation_complete") or 0) == 1
+        interrupted = int(out.get("interrupted") or 0) == 1
+        status = str(out.get("outcome_status") or "UNKNOWN").upper()
+        val_label = out.get("value_label")
+
+        if status == "POSITIVE":
+            summary["outcomes"]["positive"] += 1
+        elif status == "NEGATIVE" and obs_complete and not interrupted and val_label == 0:
+            summary["outcomes"]["negative"] += 1
+        elif status == "INCOMPLETE":
+            summary["outcomes"]["incomplete"] += 1
+        else:
+            summary["outcomes"]["unknown"] += 1
+
+        if interrupted:
+            summary["outcomes"]["interrupted"] += 1
+
+        closed_ts = _parse_iso(out.get("closed_at_utc"))
+        ts_consistent = (
+            dec_ts is not None
+            and (out.get("closed_at_utc") is None or (closed_ts is not None and closed_ts >= dec_ts))
+        )
+        completed_valid = (
+            out.get("s3_snapshot_status") == "CAPTURED"
+            and obs_complete
+            and not interrupted
+            and status in ("POSITIVE", "NEGATIVE")
+            and val_label in (0, 1)
+            and ts_consistent
+        )
+        if completed_valid:
+            summary["completed_observations"] += 1
+            if (
+                prov in _ALLOWED_PROSPECTIVE_PROVENANCES
+                and id_status == "ATTRIBUTED"
+                and snap.get("snapshot_version") == _EXPECTED_SNAPSHOT_VERSION
+                and ordering_ok
+                and feat_complete
+                and feat_finite
+                and feat_leak_free
+            ):
+                summary["eligible_records"] += 1
+
+    for out in outcomes:
+        summary["duplicates"]["rejected_outcome_and_stale_events"] += int(out.get("duplicate_events_ignored") or 0)
+        if out.get("s3_snapshot_status") == "MISSING_S3_BOUNDARY":
+            summary["boundaries"]["missing_s3"] += 1
+            missing_reasons[str(out.get("missing_reason") or "unspecified")] += 1
+
+    summary["boundaries"]["missing_reasons"] = dict(sorted(missing_reasons.items()))
+    summary["provenance_counts"] = dict(sorted(provenance_counts.items()))
+    summary["policy_profile_counts"] = dict(sorted(profile_counts.items()))
+    has_data = bool(snapshots or outcomes)
+    return {**summary, "_provenances": raw_provenances, "_profiles": raw_profiles, "_has_data": has_data}
+
+
+def prospective_health_response(server):
+    """Return standardized /api/prospective/health envelope without leaking raw IDs or IPs."""
+    conn = server._get_db_connection()
+    try:
+        raw = compute_prospective_health(
+            conn,
+            export_manifest_path=getattr(server, "export_manifest_path", None),
+        )
+    finally:
+        if conn is not None:
+            conn.close()
+
+    provs = raw.pop("_provenances", [])
+    profs = raw.pop("_profiles", [])
+    has_data = raw.pop("_has_data", False)
+
+    unique_provs = set(provs)
+    if not unique_provs:
+        scope = "UNKNOWN"
+    elif len(unique_provs) == 1:
+        scope = next(iter(unique_provs))
+    else:
+        scope = "MIXED"
+
+    unique_profs = {p if p in ("DEFAULT", "LAB_DEMO") else "UNKNOWN" for p in profs}
+    profile = next(iter(unique_profs)) if len(unique_profs) == 1 else "UNKNOWN"
+    status_label = "ok" if has_data else "NO DATA"
+    meta = labels(
+        "s3_decision_snapshots+s3_session_outcomes",
+        scope if scope in ("SYNTHETIC", "LAB", "LIVE", "UNKNOWN") else "UNKNOWN",
+        "done" if has_data else "NOT RUN",
+        profile,
+    )
+    return 200, {
+        **meta,
+        "status": status_label,
+        "source": scope,
+        "policy_profile": profile,
+        "data": raw if has_data else None,
+        "summary": raw,
+        "empty": None if has_data else "NO DATA",
+    }
