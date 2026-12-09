@@ -38,7 +38,7 @@ class StickyRouter:
         self,
         visitor_memory: Any,
         backends: Optional[TierBackendConfig] = None,
-        listen_host: str = "0.0.0.0",
+        listen_host: str = "127.0.0.1",
         listen_port: int = 2220,
     ) -> None:
         self.visitor_memory = visitor_memory

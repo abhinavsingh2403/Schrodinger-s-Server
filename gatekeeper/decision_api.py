@@ -516,7 +516,7 @@ class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
 
 
 def run_server(
-    host: str = "0.0.0.0",
+    host: str = "127.0.0.1",
     port: int = 5000,
     db_path: str | Path = "gatekeeper/gatekeeper.db",
     lab_mode: bool = False,
@@ -549,13 +549,18 @@ def run_server(
         server.server_close()
 
 
-if __name__ == "__main__":
+def build_parser():
+    """Build the CLI with local-only network defaults."""
     parser = argparse.ArgumentParser(description="Gatekeeper Decision Service")
-    parser.add_argument("--host", default="0.0.0.0", help="HTTP host to bind (default: 0.0.0.0)")
+    parser.add_argument("--host", default="127.0.0.1", help="HTTP host to bind (default: %(default)s)")
     parser.add_argument("--port", type=int, default=5000, help="HTTP port to bind (default: 5000)")
     parser.add_argument("--db", default="gatekeeper/gatekeeper.db", help="Path to SQLite DB")
     parser.add_argument("--lab-mode", action="store_true",
                         help="Use lower demo thresholds (config/policy_lab.yaml) so interactive "
                              "attackers visibly trigger T2 escalation in live demonstrations")
-    args = parser.parse_args()
+    return parser
+
+
+if __name__ == "__main__":
+    args = build_parser().parse_args()
     run_server(host=args.host, port=args.port, db_path=args.db, lab_mode=args.lab_mode)
