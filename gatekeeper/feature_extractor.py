@@ -10,6 +10,7 @@ Per AGENTS.md Rule 10 & EXPERIMENT0.md Section 4:
 
 from __future__ import annotations
 
+import hashlib
 import re
 import threading
 from typing import Any
@@ -53,6 +54,17 @@ class SessionFeatureExtractor:
             self._frozen_s3_snapshot: dict[str, Any] | None = None
             self._pending_s3_fallback_snapshot: dict[str, Any] | None = None
             self._missing_s3_reason: str | None = None
+            # Strictly post-S3 outcome tracking (populated only after frozen S3 boundary)
+            self.post_s3_command_hashes: set[str] = set()
+            self.post_s3_cmd_count: int = 0
+            self.post_s3_transfer_events: int = 0
+            self.post_s3_tcpip_events: int = 0
+            self.post_s3_event_count: int = 0
+            self.post_s3_duplicate_events_ignored: int = 0
+            self.post_s3_last_event_ts: str | None = None
+            self._seen_external_seq_pairs: set[tuple[str, int]] = set()
+            self._seen_post_s3_event_uids: set[str] = set()
+            self._seen_post_s3_signatures: set[tuple[str, str, str]] = set()
             # Aggregate event counters for offline/live parity (STAGE_ALLOWED_FEATURES)
             self.cnt_session_connect: int = 0
             self.cnt_client_version: int = 0
@@ -107,15 +119,67 @@ class SessionFeatureExtractor:
     def _ingest_event_unlocked(self, event: dict[str, Any]) -> None:
         raw_ev = event.get("eventid", "")
         event_id = str(raw_ev).strip() if raw_ev is not None else ""
-        if "seq" in event and event["seq"] is not None:
-            raw_seq = event["seq"]
+        ev_ts = event.get("timestamp") or event.get("ts")
+        ev_ts_str = str(ev_ts) if ev_ts is not None else ""
+
+        # Deduplicate repeated delivery when explicit external identifiers or
+        # exact post-S3 event signatures indicate the same event was replayed.
+        raw_seq = event.get("seq")
+        valid_ext_seq = (
+            raw_seq is not None
+            and not isinstance(raw_seq, bool)
+            and isinstance(raw_seq, int)
+            and raw_seq >= 1
+        )
+        raw_uid = event.get("event_uid") or event.get("event_uuid") or event.get("uuid")
+        uid_str = str(raw_uid).strip() if raw_uid is not None and str(raw_uid).strip() else ""
+
+        if self._frozen_s3_snapshot is not None:
+            if valid_ext_seq and (event_id, raw_seq) in self._seen_external_seq_pairs:
+                self.post_s3_duplicate_events_ignored += 1
+                return
+            if uid_str and uid_str in self._seen_post_s3_event_uids:
+                self.post_s3_duplicate_events_ignored += 1
+                return
+            if event_id in (
+                "cowrie.command.input",
+                "cowrie.session.file_download",
+                "cowrie.session.file_upload",
+                "cowrie.direct-tcpip.request",
+                "cowrie.session.closed",
+            ) and ev_ts_str:
+                payload_parts = (
+                    event.get("input") or event.get("command") or "",
+                    event.get("url") or "",
+                    event.get("outfile") or event.get("filename") or "",
+                    event.get("shasum") or "",
+                    event.get("dst_ip") or "",
+                    event.get("dst_port") or "",
+                )
+                payload_key = "|".join(str(p).strip() for p in payload_parts)
+                sig = (event_id, payload_key, ev_ts_str)
+                # Only rely on timestamp/payload signature deduplication when the event
+                # lacks both a unique external sequence and an event UID, so two rapid
+                # genuinely distinct events with advancing `seq` in the same second stay kept.
+                if not valid_ext_seq and not uid_str and sig in self._seen_post_s3_signatures:
+                    self.post_s3_duplicate_events_ignored += 1
+                    return
+                self._seen_post_s3_signatures.add(sig)
+            if uid_str:
+                self._seen_post_s3_event_uids.add(uid_str)
+
+        if valid_ext_seq:
+            self._seen_external_seq_pairs.add((event_id, raw_seq))
+
+        if "seq" in event and raw_seq is not None:
             if isinstance(raw_seq, bool) or not isinstance(raw_seq, int) or raw_seq < 1 or raw_seq <= self.event_seq:
                 self.external_seq_valid = False
         self.event_seq += 1
         self.last_event_id = event_id
-        ev_ts = event.get("timestamp") or event.get("ts")
         if ev_ts is not None:
-            self.last_event_ts = str(ev_ts)
+            self.last_event_ts = ev_ts_str
+            if self._frozen_s3_snapshot is not None:
+                self.post_s3_last_event_ts = ev_ts_str
         if event_id in EVENT_COUNTERS:
             self.counters[EVENT_COUNTERS[event_id]] += 1
 
@@ -241,15 +305,29 @@ class SessionFeatureExtractor:
                 if not self.commands and "ts" in event:
                     self.ts_cmd1 = str(event["ts"])
                 self.commands.append(cmd)
+            if event_id == "cowrie.command.input" and self._frozen_s3_snapshot is not None:
+                self.post_s3_cmd_count += 1
+                self.post_s3_event_count += 1
+                if cmd:
+                    self.post_s3_command_hashes.add(hashlib.sha256(cmd.encode("utf-8")).hexdigest())
 
         elif event_id == "cowrie.session.file_download":
             self.cnt_file_download += 1
+            if self._frozen_s3_snapshot is not None:
+                self.post_s3_transfer_events += 1
+                self.post_s3_event_count += 1
 
         elif event_id == "cowrie.session.file_upload":
             self.cnt_file_upload += 1
+            if self._frozen_s3_snapshot is not None:
+                self.post_s3_transfer_events += 1
+                self.post_s3_event_count += 1
 
         elif event_id == "cowrie.direct-tcpip.request":
             self.cnt_direct_tcpip_request += 1
+            if self._frozen_s3_snapshot is not None:
+                self.post_s3_tcpip_events += 1
+                self.post_s3_event_count += 1
 
     def _build_s3_snapshot_unlocked(self, boundary_event: str | None = None) -> dict[str, Any]:
         """Build a frozen Stage S3 snapshot dict from current extractor state (caller holds _lock)."""
@@ -360,6 +438,50 @@ class SessionFeatureExtractor:
             return {
                 **frozen,
                 "features": dict(frozen["features"]),
+            }
+
+    def get_post_s3_outcome_summary(
+        self,
+        *,
+        closed: bool = False,
+        interrupted: bool = False,
+    ) -> dict[str, Any]:
+        """Summarize post-S3 outcome evidence independently of S3 snapshot features."""
+        with self._lock:
+            has_frozen = self._frozen_s3_snapshot is not None
+            distinct_cmds = len(self.post_s3_command_hashes) if has_frozen else 0
+            cmd_cnt = self.post_s3_cmd_count if has_frozen else 0
+            has_transfer = int(self.post_s3_transfer_events > 0) if has_frozen else int((self.cnt_file_download + self.cnt_file_upload) > 0)
+            has_tcpip = int(self.post_s3_tcpip_events > 0) if has_frozen else int(self.cnt_direct_tcpip_request > 0)
+            positive = distinct_cmds >= 5 or bool(has_transfer) or bool(has_tcpip)
+            observation_complete = bool(closed and not interrupted and has_frozen)
+            if positive:
+                value_label: int | None = 1
+                outcome_status = "POSITIVE"
+            elif observation_complete:
+                value_label = 0
+                outcome_status = "NEGATIVE"
+            elif has_frozen:
+                value_label = None
+                outcome_status = "INCOMPLETE"
+            else:
+                # Session never established an eligible S3 snapshot (e.g. MISSING_S3_BOUNDARY or pre-auth).
+                value_label = 1 if (len({c for c in self.commands if c}) >= 5 or bool(has_transfer) or bool(has_tcpip)) else (0 if (closed and not interrupted) else None)
+                outcome_status = "POSITIVE" if value_label == 1 else ("NEGATIVE" if value_label == 0 else "INCOMPLETE")
+            return {
+                "has_frozen_s3": has_frozen,
+                "value_label": value_label,
+                "outcome_status": outcome_status,
+                "cmd_count": cmd_cnt if has_frozen else len(self.commands),
+                "distinct_cmd_count": distinct_cmds if has_frozen else len({c for c in self.commands if c}),
+                "has_transfer": has_transfer,
+                "has_tcpip": has_tcpip,
+                "post_s3_event_count": self.post_s3_event_count if has_frozen else 0,
+                "duplicate_events_ignored": self.post_s3_duplicate_events_ignored,
+                "observation_complete": 1 if observation_complete else 0,
+                "interrupted": 1 if interrupted else 0,
+                "event_seq": self.event_seq if self.event_seq >= 1 else None,
+                "closed_at_utc": (self.post_s3_last_event_ts or self.last_event_ts) if closed else None,
             }
 
     def extract_stage_features(self, stage: str) -> dict[str, float | int]:

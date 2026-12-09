@@ -29,11 +29,13 @@ from typing import Any
 
 from gatekeeper.feature_extractor import SessionFeatureExtractor
 from gatekeeper.features import stage_vector, STAGE_ALLOWED_FEATURES
-from gatekeeper.policy import EscalationPolicy, SessionBudget
+from gatekeeper.policy import EscalationPolicy, SessionBudget, TIER_RANK
 from gatekeeper.visitor_memory import VisitorMemory, derive_visitor_id, get_masked_id
 
 VALID_PROVENANCES = frozenset({"SYNTHETIC", "LAB", "LIVE", "UNKNOWN"})
 S3_SNAPSHOT_SCHEMA_VERSION = "s3_snapshot_v1"
+S3_OUTCOME_SCHEMA_VERSION = "s3_outcome_v1"
+VALID_OUTCOME_STATUSES = frozenset({"POSITIVE", "NEGATIVE", "INCOMPLETE", "UNKNOWN"})
 _S3_POST_DECISION_EXCLUDED_KEYS = frozenset({
     "cnt_command_input",
     "cnt_command_failed",
@@ -105,8 +107,7 @@ def _freeze_s3_snapshot_features(features: dict[str, Any]) -> dict[str, float | 
             if alt in features:
                 val = features[alt]
                 break
-        if val is not None:
-            frozen[fname] = _finite_float(val, 0.0)
+        frozen[fname] = _finite_float(val, 0.0)
     return frozen
 
 
@@ -326,6 +327,15 @@ class DecisionEngine:
                         outcome_source TEXT NOT NULL,
                         s3_snapshot_status TEXT NOT NULL DEFAULT 'UNSET',
                         missing_reason TEXT,
+                        outcome_status TEXT NOT NULL DEFAULT 'UNKNOWN',
+                        distinct_cmd_count INTEGER,
+                        post_s3_event_count INTEGER,
+                        observation_complete INTEGER NOT NULL DEFAULT 0,
+                        interrupted INTEGER NOT NULL DEFAULT 0,
+                        outcome_provenance TEXT NOT NULL DEFAULT 'UNKNOWN',
+                        outcome_event_seq INTEGER,
+                        duplicate_events_ignored INTEGER NOT NULL DEFAULT 0,
+                        closed_at_utc TEXT,
                         recorded_at_utc TEXT NOT NULL
                     )
                     """
@@ -334,14 +344,22 @@ class DecisionEngine:
                     row[1]
                     for row in conn.execute("PRAGMA table_info(s3_session_outcomes)").fetchall()
                 ]
-                if "s3_snapshot_status" not in out_cols:
-                    conn.execute(
-                        "ALTER TABLE s3_session_outcomes ADD COLUMN s3_snapshot_status TEXT NOT NULL DEFAULT 'UNSET'"
-                    )
-                if "missing_reason" not in out_cols:
-                    conn.execute(
-                        "ALTER TABLE s3_session_outcomes ADD COLUMN missing_reason TEXT"
-                    )
+                migrations = [
+                    ("s3_snapshot_status", "TEXT NOT NULL DEFAULT 'UNSET'"),
+                    ("missing_reason", "TEXT"),
+                    ("outcome_status", "TEXT NOT NULL DEFAULT 'UNKNOWN'"),
+                    ("distinct_cmd_count", "INTEGER"),
+                    ("post_s3_event_count", "INTEGER"),
+                    ("observation_complete", "INTEGER NOT NULL DEFAULT 0"),
+                    ("interrupted", "INTEGER NOT NULL DEFAULT 0"),
+                    ("outcome_provenance", "TEXT NOT NULL DEFAULT 'UNKNOWN'"),
+                    ("outcome_event_seq", "INTEGER"),
+                    ("duplicate_events_ignored", "INTEGER NOT NULL DEFAULT 0"),
+                    ("closed_at_utc", "TEXT"),
+                ]
+                for col_name, col_def in migrations:
+                    if col_name not in out_cols:
+                        conn.execute(f"ALTER TABLE s3_session_outcomes ADD COLUMN {col_name} {col_def}")
         except Exception:
             pass
 
@@ -753,8 +771,24 @@ class DecisionEngine:
         has_tcpip: int | None = None,
         outcome_source: str = "session_closed",
         timestamp: str | None = None,
+        *,
+        distinct_cmd_count: int | None = None,
+        post_s3_event_count: int | None = None,
+        observation_complete: int | None = None,
+        interrupted: int | None = None,
+        provenance: str = "UNKNOWN",
+        outcome_event_seq: int | None = None,
+        duplicate_events_ignored: int | None = None,
+        closed_at_utc: str | None = None,
+        outcome_status: str | None = None,
     ) -> dict[str, Any]:
         """Persist post-decision future session outcomes separately from immutable S3 snapshots."""
+        if provenance not in VALID_PROVENANCES:
+            raise ValueError(f"Invalid provenance {provenance!r}; must be one of {sorted(VALID_PROVENANCES)}")
+        if outcome_status is not None and outcome_status not in VALID_OUTCOME_STATUSES:
+            raise ValueError(f"Invalid outcome_status {outcome_status!r}")
+        validated_seq = _validate_event_seq(outcome_event_seq)
+
         session_key = derive_visitor_id(f"session:{session_id}", self.salt)
         masked_id = get_masked_id(source_ip, self.salt)
         now = timestamp or datetime.now(timezone.utc).isoformat()
@@ -764,19 +798,125 @@ class DecisionEngine:
                 (session_key,),
             ).fetchone() is not None
             initial_status = "CAPTURED" if has_snap else "UNSET"
+            existing = conn.execute(
+                "SELECT * FROM s3_session_outcomes WHERE session_key = ?",
+                (session_key,),
+            ).fetchone()
+
+            if existing is not None:
+                prev_seq = existing["outcome_event_seq"]
+                prev_complete = int(existing["observation_complete"] or 0)
+                stale_seq = validated_seq is not None and prev_seq is not None and validated_seq <= prev_seq
+                dup_close = prev_complete == 1 and outcome_source == "session_closed" and existing["outcome_source"] == "session_closed"
+                delayed_post_close = prev_complete == 1 and outcome_source != "session_closed" and (validated_seq is None or prev_seq is None or validated_seq <= prev_seq)
+                if stale_seq or dup_close or delayed_post_close:
+                    new_dups = max(
+                        int(existing["duplicate_events_ignored"] or 0) + 1,
+                        int(duplicate_events_ignored or 0),
+                    )
+                    conn.execute(
+                        """
+                        UPDATE s3_session_outcomes
+                        SET duplicate_events_ignored = ?, recorded_at_utc = ?
+                        WHERE session_key = ?
+                        """,
+                        (new_dups, now, session_key),
+                    )
+                    row = conn.execute(
+                        "SELECT * FROM s3_session_outcomes WHERE session_key = ?",
+                        (session_key,),
+                    ).fetchone()
+                    return dict(row) if row is not None else {}
+
+            prev_interrupted = int(existing["interrupted"] or 0) if existing is not None else 0
+            is_interrupted = 1 if (bool(interrupted) or prev_interrupted == 1) else 0
+            if observation_complete is None:
+                obs_complete = 1 if (outcome_source == "session_closed" and not is_interrupted) else 0
+            else:
+                obs_complete = 1 if (int(observation_complete) == 1 and not is_interrupted) else 0
+            if existing is not None and int(existing["observation_complete"] or 0) == 1 and not is_interrupted:
+                obs_complete = 1
+
+            prev_tier = str(existing["tier_served"]) if existing is not None else "T1"
+            resolved_tier = tier_served if TIER_RANK.get(tier_served, 0) >= TIER_RANK.get(prev_tier, 0) else prev_tier
+            resolved_source = "session_closed" if (existing is not None and existing["outcome_source"] == "session_closed" and obs_complete == 1) else outcome_source
+
+            prev_label = existing["value_label"] if existing is not None else None
+            eff_transfer = int(bool(has_transfer) or bool(existing["has_transfer"] if existing is not None else 0)) if (has_transfer is not None or (existing is not None and existing["has_transfer"] is not None)) else None
+            eff_tcpip = int(bool(has_tcpip) or bool(existing["has_tcpip"] if existing is not None else 0)) if (has_tcpip is not None or (existing is not None and existing["has_tcpip"] is not None)) else None
+            eff_distinct = max(
+                int(distinct_cmd_count) if distinct_cmd_count is not None else -1,
+                int(existing["distinct_cmd_count"]) if (existing is not None and existing["distinct_cmd_count"] is not None) else -1,
+            )
+            resolved_distinct = eff_distinct if eff_distinct >= 0 else None
+
+            eff_cmd = max(
+                int(cmd_count) if cmd_count is not None else -1,
+                int(existing["cmd_count"]) if (existing is not None and existing["cmd_count"] is not None) else -1,
+            )
+            resolved_cmd = eff_cmd if eff_cmd >= 0 else None
+
+            eff_events = max(
+                int(post_s3_event_count) if post_s3_event_count is not None else -1,
+                int(existing["post_s3_event_count"]) if (existing is not None and existing["post_s3_event_count"] is not None) else -1,
+            )
+            resolved_events = eff_events if eff_events >= 0 else None
+
+            positive_evidence = (
+                value_label == 1
+                or prev_label == 1
+                or bool(eff_transfer)
+                or bool(eff_tcpip)
+                or (resolved_distinct is not None and resolved_distinct >= 5)
+            )
+            if positive_evidence:
+                resolved_label: int | None = 1
+                resolved_status = "POSITIVE"
+            elif is_interrupted:
+                resolved_label = None
+                resolved_status = "INCOMPLETE"
+                obs_complete = 0
+            elif outcome_status is not None:
+                resolved_status = outcome_status
+                if resolved_status == "NEGATIVE" and obs_complete == 1:
+                    resolved_label = 0
+                elif resolved_status == "POSITIVE":
+                    resolved_label = 1
+                else:
+                    resolved_label = None
+            elif obs_complete == 1:
+                resolved_label = 0 if value_label is None else int(value_label)
+                resolved_status = "POSITIVE" if resolved_label == 1 else "NEGATIVE"
+            else:
+                resolved_label = None
+                resolved_status = "INCOMPLETE"
+
+            resolved_closed_ts = closed_at_utc or (now if (outcome_source == "session_closed" or obs_complete == 1 or is_interrupted == 1) else None)
+            if existing is not None and existing["closed_at_utc"] and resolved_closed_ts is None:
+                resolved_closed_ts = existing["closed_at_utc"]
+
+            resolved_dups = max(
+                int(duplicate_events_ignored or 0),
+                int(existing["duplicate_events_ignored"] or 0) if existing is not None else 0,
+            )
+
             conn.execute(
                 """
                 INSERT INTO s3_session_outcomes (
                     session_key, visitor_id, value_label, tier_served,
                     cmd_count, has_transfer, has_tcpip, outcome_source,
-                    s3_snapshot_status, missing_reason, recorded_at_utc
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    s3_snapshot_status, missing_reason, outcome_status,
+                    distinct_cmd_count, post_s3_event_count,
+                    observation_complete, interrupted, outcome_provenance,
+                    outcome_event_seq, duplicate_events_ignored, closed_at_utc,
+                    recorded_at_utc
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(session_key) DO UPDATE SET
-                    value_label = COALESCE(excluded.value_label, s3_session_outcomes.value_label),
+                    value_label = excluded.value_label,
                     tier_served = excluded.tier_served,
-                    cmd_count = COALESCE(excluded.cmd_count, s3_session_outcomes.cmd_count),
-                    has_transfer = COALESCE(excluded.has_transfer, s3_session_outcomes.has_transfer),
-                    has_tcpip = COALESCE(excluded.has_tcpip, s3_session_outcomes.has_tcpip),
+                    cmd_count = excluded.cmd_count,
+                    has_transfer = excluded.has_transfer,
+                    has_tcpip = excluded.has_tcpip,
                     outcome_source = excluded.outcome_source,
                     s3_snapshot_status = CASE
                         WHEN excluded.s3_snapshot_status = 'CAPTURED' THEN 'CAPTURED'
@@ -786,19 +926,40 @@ class DecisionEngine:
                         WHEN excluded.s3_snapshot_status = 'CAPTURED' THEN NULL
                         ELSE s3_session_outcomes.missing_reason
                     END,
+                    outcome_status = excluded.outcome_status,
+                    distinct_cmd_count = excluded.distinct_cmd_count,
+                    post_s3_event_count = excluded.post_s3_event_count,
+                    observation_complete = excluded.observation_complete,
+                    interrupted = MAX(s3_session_outcomes.interrupted, excluded.interrupted),
+                    outcome_provenance = CASE
+                        WHEN excluded.outcome_provenance != 'UNKNOWN' THEN excluded.outcome_provenance
+                        ELSE s3_session_outcomes.outcome_provenance
+                    END,
+                    outcome_event_seq = COALESCE(excluded.outcome_event_seq, s3_session_outcomes.outcome_event_seq),
+                    duplicate_events_ignored = MAX(s3_session_outcomes.duplicate_events_ignored, excluded.duplicate_events_ignored),
+                    closed_at_utc = COALESCE(excluded.closed_at_utc, s3_session_outcomes.closed_at_utc),
                     recorded_at_utc = excluded.recorded_at_utc
                 """,
                 (
                     session_key,
                     masked_id,
-                    value_label,
-                    tier_served,
-                    cmd_count,
-                    has_transfer,
-                    has_tcpip,
-                    outcome_source,
+                    resolved_label,
+                    resolved_tier,
+                    resolved_cmd,
+                    eff_transfer,
+                    eff_tcpip,
+                    resolved_source,
                     initial_status,
                     None,
+                    resolved_status,
+                    resolved_distinct,
+                    resolved_events,
+                    obs_complete,
+                    is_interrupted,
+                    provenance,
+                    validated_seq,
+                    resolved_dups,
+                    resolved_closed_ts,
                     now,
                 ),
             )
@@ -884,6 +1045,17 @@ class DecisionEngine:
         cmd_count: int | None = None,
         has_transfer: int | None = None,
         has_tcpip: int | None = None,
+        *,
+        distinct_cmd_count: int | None = None,
+        post_s3_event_count: int | None = None,
+        observation_complete: int | None = None,
+        interrupted: int | None = None,
+        provenance: str = "UNKNOWN",
+        outcome_event_seq: int | None = None,
+        duplicate_events_ignored: int | None = None,
+        closed_at_utc: str | None = None,
+        outcome_status: str | None = None,
+        outcome_source: str = "session_closed",
     ) -> dict[str, Any]:
         """
         Records completed session in visitor memory to persist tier history.
@@ -905,6 +1077,16 @@ class DecisionEngine:
                     cmd_count=cmd_count,
                     has_transfer=has_transfer,
                     has_tcpip=has_tcpip,
+                    outcome_source=outcome_source,
+                    distinct_cmd_count=distinct_cmd_count,
+                    post_s3_event_count=post_s3_event_count,
+                    observation_complete=observation_complete,
+                    interrupted=interrupted,
+                    provenance=provenance,
+                    outcome_event_seq=outcome_event_seq,
+                    duplicate_events_ignored=duplicate_events_ignored,
+                    closed_at_utc=closed_at_utc,
+                    outcome_status=outcome_status,
                 )
             return mem_res
         except Exception:
@@ -980,6 +1162,17 @@ class GatekeeperClient:
         cmd_count: int | None = None,
         has_transfer: int | None = None,
         has_tcpip: int | None = None,
+        *,
+        distinct_cmd_count: int | None = None,
+        post_s3_event_count: int | None = None,
+        observation_complete: int | None = None,
+        interrupted: int | None = None,
+        provenance: str = "UNKNOWN",
+        outcome_event_seq: int | None = None,
+        duplicate_events_ignored: int | None = None,
+        closed_at_utc: str | None = None,
+        outcome_status: str | None = None,
+        outcome_source: str = "session_closed",
     ) -> dict[str, Any]:
         url = f"{self.base_url}/record_session"
         payload: dict[str, Any] = {
@@ -988,14 +1181,83 @@ class GatekeeperClient:
             "value_label": value_label,
             "agent_score": agent_score,
         }
-        if session_id is not None:
-            payload["session_id"] = session_id
-        if cmd_count is not None:
-            payload["cmd_count"] = cmd_count
-        if has_transfer is not None:
-            payload["has_transfer"] = has_transfer
-        if has_tcpip is not None:
-            payload["has_tcpip"] = has_tcpip
+        optional_fields = {
+            "session_id": session_id,
+            "cmd_count": cmd_count,
+            "has_transfer": has_transfer,
+            "has_tcpip": has_tcpip,
+            "distinct_cmd_count": distinct_cmd_count,
+            "post_s3_event_count": post_s3_event_count,
+            "observation_complete": observation_complete,
+            "interrupted": interrupted,
+            "outcome_event_seq": outcome_event_seq,
+            "duplicate_events_ignored": duplicate_events_ignored,
+            "closed_at_utc": closed_at_utc,
+            "outcome_status": outcome_status,
+        }
+        for key, val in optional_fields.items():
+            if val is not None:
+                payload[key] = val
+        if provenance != "UNKNOWN":
+            payload["provenance"] = provenance
+        if outcome_source != "session_closed":
+            payload["outcome_source"] = outcome_source
+        try:
+            data = json.dumps(payload).encode("utf-8")
+            req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                if resp.status == 200:
+                    return json.loads(resp.read().decode("utf-8"))
+        except Exception:
+            pass
+        return {}
+
+    def record_s3_outcome(
+        self,
+        session_id: str,
+        source_ip: str = "127.0.0.1",
+        value_label: int | None = None,
+        tier_served: str = "T1",
+        cmd_count: int | None = None,
+        has_transfer: int | None = None,
+        has_tcpip: int | None = None,
+        outcome_source: str = "post_s3_event",
+        *,
+        distinct_cmd_count: int | None = None,
+        post_s3_event_count: int | None = None,
+        observation_complete: int | None = None,
+        interrupted: int | None = None,
+        provenance: str = "UNKNOWN",
+        outcome_event_seq: int | None = None,
+        duplicate_events_ignored: int | None = None,
+        closed_at_utc: str | None = None,
+        outcome_status: str | None = None,
+    ) -> dict[str, Any]:
+        url = f"{self.base_url}/record_s3_outcome"
+        payload: dict[str, Any] = {
+            "session_id": session_id,
+            "source_ip": source_ip,
+            "value_label": value_label,
+            "tier_served": tier_served,
+            "outcome_source": outcome_source,
+            "provenance": provenance,
+        }
+        optional_fields = {
+            "cmd_count": cmd_count,
+            "has_transfer": has_transfer,
+            "has_tcpip": has_tcpip,
+            "distinct_cmd_count": distinct_cmd_count,
+            "post_s3_event_count": post_s3_event_count,
+            "observation_complete": observation_complete,
+            "interrupted": interrupted,
+            "outcome_event_seq": outcome_event_seq,
+            "duplicate_events_ignored": duplicate_events_ignored,
+            "closed_at_utc": closed_at_utc,
+            "outcome_status": outcome_status,
+        }
+        for key, val in optional_fields.items():
+            if val is not None:
+                payload[key] = val
         try:
             data = json.dumps(payload).encode("utf-8")
             req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
@@ -1093,6 +1355,48 @@ class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
                 cmd_count=payload.get("cmd_count"),
                 has_transfer=payload.get("has_transfer"),
                 has_tcpip=payload.get("has_tcpip"),
+                distinct_cmd_count=payload.get("distinct_cmd_count"),
+                post_s3_event_count=payload.get("post_s3_event_count"),
+                observation_complete=payload.get("observation_complete"),
+                interrupted=payload.get("interrupted"),
+                provenance=payload.get("provenance", "UNKNOWN"),
+                outcome_event_seq=payload.get("outcome_event_seq"),
+                duplicate_events_ignored=payload.get("duplicate_events_ignored"),
+                closed_at_utc=payload.get("closed_at_utc"),
+                outcome_status=payload.get("outcome_status"),
+                outcome_source=payload.get("outcome_source", "session_closed"),
+            )
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(resp).encode("utf-8"))
+
+        elif self.path == "/record_s3_outcome":
+            prov = payload.get("provenance", "UNKNOWN")
+            if prov not in VALID_PROVENANCES:
+                self.send_response(400)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": f"Invalid provenance: {prov}"}).encode("utf-8"))
+                return
+            resp = engine.record_s3_outcome(
+                session_id=payload.get("session_id", "sess_unknown"),
+                source_ip=payload.get("source_ip", "127.0.0.1"),
+                value_label=payload.get("value_label"),
+                tier_served=payload.get("tier_served", "T1"),
+                cmd_count=payload.get("cmd_count"),
+                has_transfer=payload.get("has_transfer"),
+                has_tcpip=payload.get("has_tcpip"),
+                outcome_source=payload.get("outcome_source", "post_s3_event"),
+                distinct_cmd_count=payload.get("distinct_cmd_count"),
+                post_s3_event_count=payload.get("post_s3_event_count"),
+                observation_complete=payload.get("observation_complete"),
+                interrupted=payload.get("interrupted"),
+                provenance=prov,
+                outcome_event_seq=payload.get("outcome_event_seq"),
+                duplicate_events_ignored=payload.get("duplicate_events_ignored"),
+                closed_at_utc=payload.get("closed_at_utc"),
+                outcome_status=payload.get("outcome_status"),
             )
             self.send_response(200)
             self.send_header("Content-Type", "application/json")

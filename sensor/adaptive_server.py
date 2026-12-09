@@ -286,32 +286,67 @@ class AdaptiveSessionAdapter:
         value_label: Optional[int] = None,
         has_transfer: Optional[int] = None,
         has_tcpip: Optional[int] = None,
+        *,
+        distinct_cmd_count: Optional[int] = None,
+        cmd_count: Optional[int] = None,
+        post_s3_event_count: Optional[int] = None,
+        observation_complete: Optional[int] = None,
+        interrupted: Optional[int] = None,
+        outcome_event_seq: Optional[int] = None,
+        duplicate_events_ignored: Optional[int] = None,
+        closed_at_utc: Optional[str] = None,
+        outcome_status: Optional[str] = None,
     ) -> None:
         """Event handler: SSH session terminated; persists completed session to visitor memory."""
         if not self.decision_engine:
             return
         try:
             if hasattr(self.decision_engine, "record_session"):
+                distinct_cmds = distinct_cmd_count if distinct_cmd_count is not None else len({c for c in self.commands_history if c})
+                total_cmds = cmd_count if cmd_count is not None else len(self.commands_history)
                 if value_label is not None:
                     label = value_label
+                elif interrupted:
+                    positive = distinct_cmds >= 5 or bool(has_transfer) or bool(has_tcpip)
+                    label = 1 if positive else None
                 else:
-                    label = 1 if (len(self.commands_history) >= 5 or bool(has_transfer) or bool(has_tcpip)) else 0
+                    label = 1 if (distinct_cmds >= 5 or bool(has_transfer) or bool(has_tcpip)) else 0
                 try:
                     self.decision_engine.record_session(
                         source_ip=self.visitor_ip,
                         tier_served=self.current_tier,
                         value_label=label,
                         session_id=self.session_id,
-                        cmd_count=len(self.commands_history),
+                        cmd_count=total_cmds,
                         has_transfer=has_transfer,
                         has_tcpip=has_tcpip,
+                        distinct_cmd_count=distinct_cmds,
+                        post_s3_event_count=post_s3_event_count,
+                        observation_complete=observation_complete,
+                        interrupted=interrupted,
+                        provenance=self.provenance,
+                        outcome_event_seq=outcome_event_seq,
+                        duplicate_events_ignored=duplicate_events_ignored,
+                        closed_at_utc=closed_at_utc,
+                        outcome_status=outcome_status,
                     )
                 except TypeError:
-                    self.decision_engine.record_session(
-                        source_ip=self.visitor_ip,
-                        tier_served=self.current_tier,
-                        value_label=label,
-                    )
+                    try:
+                        self.decision_engine.record_session(
+                            source_ip=self.visitor_ip,
+                            tier_served=self.current_tier,
+                            value_label=label,
+                            session_id=self.session_id,
+                            cmd_count=total_cmds,
+                            has_transfer=has_transfer,
+                            has_tcpip=has_tcpip,
+                        )
+                    except TypeError:
+                        self.decision_engine.record_session(
+                            source_ip=self.visitor_ip,
+                            tier_served=self.current_tier,
+                            value_label=label,
+                        )
         except Exception:
             pass
 

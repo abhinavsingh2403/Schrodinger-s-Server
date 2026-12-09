@@ -41,6 +41,50 @@ class LifecycleBridge:
             except Exception:
                 pass
 
+    def _notify_post_s3_outcome(self, adapter, sid: str, summary: dict) -> None:
+        engine = getattr(adapter, 'decision_engine', None) or self.client
+        recorder = getattr(engine, 'record_s3_outcome', None)
+        if callable(recorder):
+            try:
+                recorder(
+                    session_id=str(sid),
+                    source_ip=adapter.visitor_ip,
+                    value_label=summary['value_label'],
+                    tier_served=adapter.current_tier,
+                    cmd_count=summary['cmd_count'],
+                    has_transfer=summary['has_transfer'],
+                    has_tcpip=summary['has_tcpip'],
+                    outcome_source='post_s3_event',
+                    distinct_cmd_count=summary['distinct_cmd_count'],
+                    post_s3_event_count=summary['post_s3_event_count'],
+                    observation_complete=summary['observation_complete'],
+                    interrupted=summary['interrupted'],
+                    provenance=adapter.provenance,
+                    outcome_event_seq=summary['event_seq'],
+                    duplicate_events_ignored=summary['duplicate_events_ignored'],
+                    closed_at_utc=None,
+                    outcome_status=summary['outcome_status'],
+                )
+            except Exception:
+                pass
+
+    @staticmethod
+    def _is_interrupted_close(event: dict) -> bool:
+        if bool(event.get('interrupted')) or bool(event.get('premature')):
+            return True
+        if event.get('clean_close') is False:
+            return True
+        reason = str(event.get('reason') or event.get('close_reason') or '').strip().lower()
+        return reason in (
+            'timeout',
+            'aborted',
+            'error',
+            'killed',
+            'connection_lost',
+            'eof_before_close',
+            'interrupted',
+        )
+
     def event(self, event):
         from sensor.adaptive_server import AdaptiveSessionAdapter
         sid = event.get('session')
@@ -52,6 +96,7 @@ class LifecycleBridge:
         eval_payload = None
         pre_s3_eval = None
         missing_s3_notify = None
+        post_s3_outcome_payload = None
         with self._lock:
             if name == 'cowrie.session.connect' and sid not in self.sessions:
                 self.sessions[sid] = (AdaptiveSessionAdapter(str(event['src_ip']), str(sid),
@@ -73,9 +118,23 @@ class LifecycleBridge:
                 else:
                     missing_reason = extractor.mark_missing_s3_boundary('command_before_s3_boundary')
                     missing_s3_notify = (adapter, str(sid), missing_reason)
+            elif name in ('cowrie.session.file_download', 'cowrie.session.file_upload', 'cowrie.direct-tcpip.request') and not extractor.has_frozen_s3_snapshot():
+                fallback_snap = extractor.consume_s3_fallback_snapshot()
+                if fallback_snap is not None:
+                    pre_s3_eval = (
+                        adapter,
+                        'S3',
+                        fallback_snap['features'],
+                        fallback_snap['event_seq'],
+                        fallback_snap['boundary_event'],
+                        fallback_snap['ordering_guarantee'],
+                    )
             self.prefix.append(sid, event=name, event_time=event.get("timestamp") or event.get("ts"))
             adapter.prefix_log = self.prefix
+            prev_post_events = extractor.post_s3_event_count
+            prev_dups = extractor.post_s3_duplicate_events_ignored
             extractor.ingest_event(event)
+            is_dup_post_event = extractor.post_s3_duplicate_events_ignored > prev_dups and extractor.post_s3_event_count == prev_post_events
             if name in ('cowrie.login.success', 'cowrie.login.failed'):
                 eval_payload = (
                     adapter,
@@ -100,7 +159,21 @@ class LifecycleBridge:
                     missing_reason = extractor.get_missing_s3_reason() or 'post_command_before_s3_boundary'
                     missing_s3_notify = (adapter, str(sid), missing_reason)
             elif name == 'cowrie.command.input':
-                cmd_input = str(event.get('input', ''))
+                if not is_dup_post_event:
+                    cmd_input = str(event.get('input', ''))
+                if extractor.has_frozen_s3_snapshot():
+                    post_s3_outcome_payload = (
+                        adapter,
+                        str(sid),
+                        extractor.get_post_s3_outcome_summary(closed=False, interrupted=False),
+                    )
+            elif name in ('cowrie.session.file_download', 'cowrie.session.file_upload', 'cowrie.direct-tcpip.request'):
+                if extractor.has_frozen_s3_snapshot():
+                    post_s3_outcome_payload = (
+                        adapter,
+                        str(sid),
+                        extractor.get_post_s3_outcome_summary(closed=False, interrupted=False),
+                    )
             elif name == 'cowrie.session.closed':
                 if not extractor.has_frozen_s3_snapshot():
                     fallback_snap = extractor.consume_s3_fallback_snapshot()
@@ -116,10 +189,10 @@ class LifecycleBridge:
                     elif extractor.auth_success:
                         missing_reason = extractor.mark_missing_s3_boundary('no_s3_boundary_before_close')
                         missing_s3_notify = (adapter, str(sid), missing_reason)
+                interrupted = self._is_interrupted_close(event)
                 close_payload = (
                     adapter,
-                    int((extractor.cnt_file_download + extractor.cnt_file_upload) > 0),
-                    int(extractor.cnt_direct_tcpip_request > 0),
+                    extractor.get_post_s3_outcome_summary(closed=True, interrupted=interrupted),
                 )
                 del self.sessions[sid]
 
@@ -145,9 +218,24 @@ class LifecycleBridge:
             )
         if cmd_input is not None:
             adapter.on_command_received(cmd_input)
+        if post_s3_outcome_payload is not None:
+            self._notify_post_s3_outcome(*post_s3_outcome_payload)
         if close_payload is not None:
-            closed_adapter, has_transfer, has_tcpip = close_payload
-            closed_adapter.on_session_closed(has_transfer=has_transfer, has_tcpip=has_tcpip)
+            closed_adapter, close_summary = close_payload
+            closed_adapter.on_session_closed(
+                value_label=close_summary['value_label'],
+                has_transfer=close_summary['has_transfer'],
+                has_tcpip=close_summary['has_tcpip'],
+                distinct_cmd_count=close_summary['distinct_cmd_count'],
+                cmd_count=close_summary['cmd_count'],
+                post_s3_event_count=close_summary['post_s3_event_count'],
+                observation_complete=close_summary['observation_complete'],
+                interrupted=close_summary['interrupted'],
+                outcome_event_seq=close_summary['event_seq'],
+                duplicate_events_ignored=close_summary['duplicate_events_ignored'],
+                closed_at_utc=None,
+                outcome_status=close_summary['outcome_status'],
+            )
 
     def stage(self, sid, stage, boundary_event=None):
         missing_s3_notify = None
