@@ -172,6 +172,7 @@ class DashboardServer:
         latencies: List[float] = []
         row_provenances: List[str] = []
         profiles = []
+        sensor_read_ok = False
 
         conn = self._get_db_connection()
         if conn:
@@ -187,6 +188,7 @@ class DashboardServer:
                     row_provenances.append(prov)
                     profiles.append(r['policy_profile'])
                 total_decisions = len(rows)
+                sensor_read_ok = True
             except Exception:
                 pass
             finally:
@@ -210,6 +212,9 @@ class DashboardServer:
             ) if total_decisions > 0 else None,
             "p95_latency_ms": round(p95_lat, 2) if p95_lat is not None else None,
         }
+
+        if not sensor_read_ok:
+            sensor_stats["status"] = "NO DATA"
 
         return {
             "status": "ok",
