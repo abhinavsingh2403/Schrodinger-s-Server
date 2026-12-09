@@ -1,0 +1,262 @@
+{
+  "host": "127.0.0.1",
+  "clients": 8,
+  "repeats": 3,
+  "deadline_ms": 200.0,
+  "command": "python -m gatekeeper.decision_api --host 127.0.0.1 --port 52036 --lab-mode --db probe.sqlite",
+  "scope": "Decision API only; separate deadline-limited sensor client calls",
+  "round_trip": {
+    "requests": [
+      {
+        "ms": 50.23250007070601,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 40.83489999175072,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 535.0032000569627,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 10.927099967375398,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 521.1089999647811,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 27.404800057411194,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 12.121399980969727,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 27.15780003927648,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 6.25079998280853,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 6.752500077709556,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 14.663300011307001,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 45.826900051906705,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 69.12160001229495,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 31.11670003272593,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 14.07100004144013,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 15.870300005190074,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 6.373599986545742,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 4.616199992597103,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 6.921000080183148,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 41.666400036774576,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 6.385200074873865,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 4.713800037279725,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 60.1104999659583,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 22.253000061027706,
+        "network_fallback": false,
+        "tier": "T1"
+      }
+    ],
+    "network_fallback_T1": 0,
+    "p50_ms": 19.06165003310889,
+    "p95_ms": 521.1089999647811,
+    "max_ms": 535.0032000569627,
+    "over_deadline": 2
+  },
+  "sensor_client": {
+    "requests": [
+      {
+        "ms": 18.444100045599043,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 9.318100055679679,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 53.252700017765164,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 202.53360003698617,
+        "network_fallback": true,
+        "tier": "T1"
+      },
+      {
+        "ms": 9.569499990902841,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 18.19540001451969,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 17.652399954386055,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 33.66099996492267,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 29.063900001347065,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 213.53279997128993,
+        "network_fallback": true,
+        "tier": "T1"
+      },
+      {
+        "ms": 43.47419994883239,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 58.43599990475923,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 8.829400059767067,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 9.402499999850988,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 9.149200050160289,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 8.779500029049814,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 28.043300029821694,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 12.140700011514127,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 49.89270004443824,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 28.140899958088994,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 14.307099976576865,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 5.193900084123015,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 4.7327999491244555,
+        "network_fallback": false,
+        "tier": "T1"
+      },
+      {
+        "ms": 6.261499947868288,
+        "network_fallback": false,
+        "tier": "T1"
+      }
+    ],
+    "network_fallback_T1": 2
+  }
+}
