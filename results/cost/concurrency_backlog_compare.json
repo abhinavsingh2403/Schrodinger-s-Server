@@ -1,0 +1,105 @@
+{
+  "os": "Windows-11-10.0.26300-SP0",
+  "host": "127.0.0.1",
+  "clients": 8,
+  "repeats_per_run": 3,
+  "deadline_ms": 200.0,
+  "commands": [
+    "python -m analysis.compare_listen_backlog before baseline.json",
+    "python -m analysis.compare_listen_backlog after baseline.json --output results/cost/concurrency_backlog_compare.json"
+  ],
+  "before": {
+    "queue": 5,
+    "runs": [
+      {
+        "connect_ms": {
+          "p50_ms": 0.825700000859797,
+          "p95_ms": 526.915599941276,
+          "max_ms": 530.4646000731736
+        },
+        "round_trip_ms": {
+          "p50_ms": 17.561699962243438,
+          "p95_ms": 541.7378999991342,
+          "max_ms": 545.2335000736639
+        },
+        "connect_over_deadline": 4,
+        "round_trip_over_deadline": 4
+      },
+      {
+        "connect_ms": {
+          "p50_ms": 0.8466000435873866,
+          "p95_ms": 505.93390001449734,
+          "max_ms": 518.8550000311807
+        },
+        "round_trip_ms": {
+          "p50_ms": 29.419600032269955,
+          "p95_ms": 518.2488999562338,
+          "max_ms": 524.7997000114992
+        },
+        "connect_over_deadline": 3,
+        "round_trip_over_deadline": 3
+      },
+      {
+        "connect_ms": {
+          "p50_ms": 0.6526000215671957,
+          "p95_ms": 519.1459999186918,
+          "max_ms": 525.872900034301
+        },
+        "round_trip_ms": {
+          "p50_ms": 25.85989999352023,
+          "p95_ms": 523.3182999072596,
+          "max_ms": 532.0750999962911
+        },
+        "connect_over_deadline": 4,
+        "round_trip_over_deadline": 4
+      }
+    ]
+  },
+  "after": {
+    "queue": 128,
+    "runs": [
+      {
+        "connect_ms": {
+          "p50_ms": 0.7707999902777374,
+          "p95_ms": 1.1902999831363559,
+          "max_ms": 1.5663000522181392
+        },
+        "round_trip_ms": {
+          "p50_ms": 29.06759997131303,
+          "p95_ms": 63.65480006206781,
+          "max_ms": 76.68669999111444
+        },
+        "connect_over_deadline": 0,
+        "round_trip_over_deadline": 0
+      },
+      {
+        "connect_ms": {
+          "p50_ms": 1.1124499724246562,
+          "p95_ms": 2.016599988564849,
+          "max_ms": 10.453199967741966
+        },
+        "round_trip_ms": {
+          "p50_ms": 25.319049949757755,
+          "p95_ms": 69.38769994303584,
+          "max_ms": 88.24740001000464
+        },
+        "connect_over_deadline": 0,
+        "round_trip_over_deadline": 0
+      },
+      {
+        "connect_ms": {
+          "p50_ms": 0.7057000184431672,
+          "p95_ms": 1.8980000168085098,
+          "max_ms": 2.226100070402026
+        },
+        "round_trip_ms": {
+          "p50_ms": 12.608000019099563,
+          "p95_ms": 48.699600039981306,
+          "max_ms": 60.347900027409196
+        },
+        "connect_over_deadline": 0,
+        "round_trip_over_deadline": 0
+      }
+    ]
+  }
+}

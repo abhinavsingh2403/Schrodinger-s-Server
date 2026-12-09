@@ -32,6 +32,7 @@ from gatekeeper.features import stage_vector, STAGE_ALLOWED_FEATURES
 from gatekeeper.policy import EscalationPolicy, SessionBudget, RANK_TO_TIER, TIER_RANK
 from gatekeeper.visitor_memory import VisitorMemory, derive_visitor_id, get_masked_id
 
+LISTEN_BACKLOG = 128  # Allow simultaneous sensor connections to queue while the server accepts them.
 MAX_REQUEST_BYTES = 64 * 1024
 VALID_PROVENANCES = frozenset({"SYNTHETIC", "LAB", "LIVE", "UNKNOWN"})
 
@@ -548,6 +549,11 @@ class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
         pass
 
 
+class GatekeeperHTTPServer(http.server.ThreadingHTTPServer):
+    """Queue incoming sensor connections during short bursts."""
+    request_queue_size = LISTEN_BACKLOG
+
+
 def run_server(
     host: str = "127.0.0.1",
     port: int = 5000,
@@ -570,7 +576,7 @@ def run_server(
         engine = DecisionEngine(db_path=db_path, policy=policy, lab_mode=True)
     else:
         engine = DecisionEngine(db_path=db_path)
-    server = http.server.ThreadingHTTPServer((host, port), GatekeeperHTTPHandler)
+    server = GatekeeperHTTPServer((host, port), GatekeeperHTTPHandler)
     server.decision_engine = engine  # type: ignore[attr-defined]
     mode_label = "LAB" if lab_mode else "PRODUCTION"
     print(f"Gatekeeper Decision Service [{mode_label}] listening on http://{host}:{port}")
