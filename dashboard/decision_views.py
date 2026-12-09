@@ -74,10 +74,17 @@ def decision_response(provider, path):
             decisions.append({**item, "tier_decided": row["tier"],
                               "demo_label": "LAB_DEMO_NOT_ML" if row["policy_profile"] == "LAB_DEMO" else None})
         return 200, {**meta, "data": {"session_id": requested, "decisions": decisions}}
+    return 200, {**meta, "data": summarize_decisions(rows)}
+
+
+def summarize_decisions(rows):
+    """Compute aggregate metrics from the same public decision rows shown to the user."""
+    if not rows:
+        return None
     counts = {k: dict(Counter(r[k] for r in rows)) for k in
               ("tier","stage","provenance","policy_profile","score_source")}
     times = sorted(r["latency_ms"] for r in rows if r["latency_ms"] is not None)
     latency = None if not times else dict(min=times[0], median=median(times),
                                           p95=times[math.ceil(.95*len(times))-1], max=times[-1])
-    return 200, {**meta, "data": {"counts": counts, "total_sessions": len({r["session_id"] for r in rows}),
-                 "latency_ms": latency, "latency_label": "engine compute time, not end-to-end"}}
+    return {"counts": counts, "total_sessions": len({r["session_id"] for r in rows}),
+            "latency_ms": latency, "latency_label": "engine compute time, not end-to-end"}

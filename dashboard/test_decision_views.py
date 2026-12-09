@@ -8,6 +8,7 @@ def test_timelines_and_summary(tmp_path):
     server = DashboardServer(db_path=path)
     summary = "/api/decisions/summary"
     assert api_response(server, summary)[1]["data"] is None
+    assert api_response(server, "/api/sessions", include_summary=True)[1]["summary"] is None
     assert not path.exists()
     with sqlite3.connect(path) as db:
         db.execute("CREATE TABLE decision_log(id INTEGER, session_id, visitor_id, stage, tier_decided, score, score_source, latency_ms, timestamp, provenance, policy_profile)")
@@ -19,6 +20,9 @@ def test_timelines_and_summary(tmp_path):
     assert data["data"]["latency_ms"] == dict(min=1, median=2, p95=3, max=3)
     assert data["data"]["counts"]["tier"] == {"T1":1, "T2":2}
     sessions = api_response(server, "/api/sessions")[1]
+    snapshot = api_response(server, "/api/sessions", include_summary=True)[1]
+    assert snapshot.pop("summary") == data["data"]
+    assert snapshot == sessions
     assert "private-" not in str(sessions)
     sid = sessions["sessions"][0]["session_id"]
     rows = api_response(server, "/api/session/" + sid)[1]["data"]["decisions"]

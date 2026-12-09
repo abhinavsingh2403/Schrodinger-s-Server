@@ -1437,9 +1437,10 @@ function render() {
 
 async function poll() {
   try {
-    const res = await fetch('/api/sessions', {signal: AbortSignal.timeout(10000)});
+    const res = await fetch('/api/sessions?include=summary', {signal: AbortSignal.timeout(10000)});
     if (!res.ok) throw new Error('API returned ' + res.status);
     data = await res.json();
+    renderSummary(data.summary);
 
     const meta = data.metadata || {};
     const banner = el('banner');
@@ -1477,6 +1478,32 @@ async function poll() {
       statusDash.style.color = 'var(--text-primary)';
     }
 
+    // SSH Sensor: Port 2222 raw SSH protocol is not web-verifiable.
+    const dotCowrie = el('dot-cowrie');
+    const statusCowrie = el('status-cowrie');
+    if (dotCowrie) dotCowrie.className = 'status-dot neutral';
+    if (statusCowrie) {
+      statusCowrie.textContent = 'Port 2222 (Configured · NOT CHECKED)';
+      statusCowrie.style.color = 'var(--text-secondary)';
+    }
+
+    const profBadge = el('policy-profile-badge');
+    if (profBadge) profBadge.textContent = meta.policy_profile || 'UNKNOWN';
+
+    // Update Decision Galaxy Particles
+    const galaxySessions = (data.sessions || []).slice(0, MAX_GALAXY_PARTICLES);
+    const nextGalaxy = JSON.stringify(galaxySessions.map(s => [s.session_id, s.visitor_id, s.stages, s.transitions, s.reached_t2]));
+    if (nextGalaxy !== galaxySignature) {
+      initGalaxyParticles(galaxySessions);
+      galaxySignature = nextGalaxy;
+    }
+    if (!galaxyAnimationId) runGalaxyLoop();
+
+    // Update Sparkline
+    renderActivitySparkline(data.sessions || []);
+
+    render();
+
     // Live Gatekeeper verified via same-origin probe
     const dotGk = el('dot-gk');
     const statusGk = el('status-gk');
@@ -1511,34 +1538,9 @@ async function poll() {
       }
     }
 
-    // SSH Sensor: Port 2222 raw SSH protocol is not web-verifiable.
-    const dotCowrie = el('dot-cowrie');
-    const statusCowrie = el('status-cowrie');
-    if (dotCowrie) dotCowrie.className = 'status-dot neutral';
-    if (statusCowrie) {
-      statusCowrie.textContent = 'Port 2222 (Configured · NOT CHECKED)';
-      statusCowrie.style.color = 'var(--text-secondary)';
-    }
-
-    const profBadge = el('policy-profile-badge');
-    if (profBadge) profBadge.textContent = meta.policy_profile || 'UNKNOWN';
-
-    // Update Decision Galaxy Particles
-    const galaxySessions = (data.sessions || []).slice(0, MAX_GALAXY_PARTICLES);
-    const nextGalaxy = JSON.stringify(galaxySessions.map(s => [s.session_id, s.visitor_id, s.stages, s.transitions, s.reached_t2]));
-    if (nextGalaxy !== galaxySignature) {
-      initGalaxyParticles(galaxySessions);
-      galaxySignature = nextGalaxy;
-    }
-    if (!galaxyAnimationId) runGalaxyLoop();
-
-    // Update Sparkline
-    renderActivitySparkline(data.sessions || []);
-
     // Update Readiness Checklist
     updateReadinessChecklist(true, gkStatus, totalSess, meta.scope);
 
-    render();
   } catch (e) {
     const dotDash = el('dot-dash');
     const statusDash = el('status-dash');
@@ -1557,15 +1559,7 @@ async function poll() {
   }
 }
 
-async function pollSummary() {
-  let sum;
-  try {
-    const res = await fetch('/api/decisions/summary', {signal: AbortSignal.timeout(10000)});
-    if (!res.ok) throw new Error(String(res.status));
-    sum = (await res.json()).data;
-  } catch {
-    sum = null;
-  }
+function renderSummary(sum) {
   const counts = sum?.counts || {};
   const tiers = counts.tier || sum?.tiers || {};
   const stages = counts.stage || sum?.stages || {};
@@ -1596,7 +1590,7 @@ el('tier').addEventListener('change', render);
 
 async function refresh() {
   try {
-    await Promise.all([poll(), pollSummary()]);
+    await poll();
   } finally {
     setTimeout(refresh, 5000);
   }

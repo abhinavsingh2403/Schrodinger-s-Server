@@ -77,6 +77,13 @@ def test_internal_dashboard_serves_sessions_and_health(tmp_path, monkeypatch):
             sessions = get("/api/sessions")
             assert sessions["has_lab_demo"] and sessions["kpis"]["sessions"] == 1
             assert sessions["sessions"][0]["session_id"].startswith("ses_")
+            assert "summary" not in sessions
+            from unittest.mock import patch
+            with patch.object(dash, "get_decisions_data", wraps=dash.get_decisions_data) as reads:
+                snapshot = get("/api/sessions?include=summary")
+                reads.assert_called_once_with(limit=-1, public=True)
+            assert snapshot.pop("summary") == get("/api/decisions/summary")["data"]
+            assert snapshot == sessions
         finally:
             if ready.is_set():
                 dash.stop()

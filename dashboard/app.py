@@ -24,7 +24,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 # Ensure project root is in sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -285,7 +285,7 @@ class DashboardServer:
             "decisions": decisions,
         }
 
-    def get_sessions_data(self, public=False):
+    def get_sessions_data(self, public=False, include_summary=False):
         """Summarize all stored decisions; returning means an earlier observed session."""
         payload = self.get_decisions_data(limit=-1, public=public)
         rows = list(reversed(payload['decisions']))
@@ -307,12 +307,15 @@ class DashboardServer:
         times = [r["latency_ms"] for r in rows if r["latency_ms"] is not None]
         count = len(sessions)
         escalated = sum(s['reached_t2'] for s in sessions.values())
-        return {'status': payload['status'], 'source': payload['source'],
+        result = {'status': payload['status'], 'source': payload['source'],
             'has_lab_demo': any(r['policy_profile'] == 'LAB_DEMO' for r in rows),
             'sessions': list(sessions.values()),
             'kpis': {'sessions': count, 'reached_t2': escalated,
                 'escalation_fraction': escalated/count if count else None,
                 'median_compute_ms': statistics.median(round(t, 2) for t in times) if times else None}}
+        if include_summary:
+            result["summary"] = decision_views.summarize_decisions(rows)
+        return result
 
     def get_arms_data(self) -> Dict[str, Any]:
         """Returns comparative intelligence yield per rupee across experimental arms.
@@ -584,7 +587,7 @@ def probe_gatekeeper_health(
         }
 
 
-def api_response(server, path):
+def api_response(server, path, *, include_summary=False):
     """One wire representation for HTTP and offline fixture generation."""
     if path in ("/api/gatekeeper/health", "/api/health/gatekeeper"):
         health = probe_gatekeeper_health(server.gatekeeper_host, server.gatekeeper_port)
@@ -598,7 +601,10 @@ def api_response(server, path):
     if name not in LEGACY:
         return 404, {**evidence.labels(), "data": None, "empty": "Unknown endpoint"}
     getter = getattr(server, f"get_{name}_data")
-    payload = getter(public=True) if name in ("sessions", "decisions") else evidence.clean(getter())
+    if name == "sessions" and include_summary:
+        payload = getter(public=True, include_summary=True)
+    else:
+        payload = getter(public=True) if name in ("sessions", "decisions") else evidence.clean(getter())
     rows = payload.get("decisions", []) if name == "decisions" else [
         r for session in payload.get("sessions", []) for r in session["decisions"]]
     scope = payload.get("source")
@@ -623,7 +629,8 @@ def make_dashboard_handler(server_instance: DashboardServer):
             path = parsed.path
 
             if path.startswith("/api/"):
-                code, data = api_response(server_instance, path)
+                include_summary = path == "/api/sessions" and "summary" in parse_qs(parsed.query).get("include", [])
+                code, data = api_response(server_instance, path, include_summary=include_summary)
                 self.send_response(code)
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
