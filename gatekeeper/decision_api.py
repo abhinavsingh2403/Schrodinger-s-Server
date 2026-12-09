@@ -28,9 +28,10 @@ from typing import Any
 
 from gatekeeper.feature_extractor import SessionFeatureExtractor
 from gatekeeper.features import stage_vector, STAGE_ALLOWED_FEATURES
-from gatekeeper.policy import EscalationPolicy, SessionBudget
+from gatekeeper.policy import EscalationPolicy, SessionBudget, RANK_TO_TIER, TIER_RANK
 from gatekeeper.visitor_memory import VisitorMemory, derive_visitor_id, get_masked_id
 
+MAX_REQUEST_BYTES = 64 * 1024
 VALID_PROVENANCES = frozenset({"SYNTHETIC", "LAB", "LIVE", "UNKNOWN"})
 
 try:
@@ -331,7 +332,15 @@ class DecisionEngine:
             }
 
         except Exception:
-            # Fail-cheap rule: If any error happens, default to T1
+            # Preserve the recorded floor when scoring fails before budget admission.
+            floor = TIER_RANK.get(current_tier, 1)
+            try:
+                with self._connection() as conn:
+                    row = conn.execute("SELECT tier FROM session_budget WHERE session_id=?", (session_id,)).fetchone()
+                    if row:
+                        floor = max(floor, row[0])
+            except sqlite3.Error:
+                pass
             latency_ms = (time.perf_counter() - start_time) * 1000.0
             return {
                 "session_id": session_id,
@@ -342,8 +351,8 @@ class DecisionEngine:
                 "model_name": "None",
                 "policy_profile": self.policy_profile,
                 "threshold_applied": 0.50,
-                "tier": current_tier if current_tier in ("T1", "T2", "T3") else "T1",
-                "target_tier": current_tier if current_tier in ("T1", "T2", "T3") else "T1",
+                "tier": RANK_TO_TIER[floor],
+                "target_tier": RANK_TO_TIER[floor],
                 "latency_ms": round(latency_ms, 3),
                 "fail_cheap": True,
                 "provenance": provenance,
@@ -460,12 +469,27 @@ class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
 
     def do_POST(self) -> None:
-        content_length = int(self.headers.get("Content-Length", 0))
+        try:
+            content_length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            self.send_error(400)
+            return
+        if content_length < 0 or content_length > MAX_REQUEST_BYTES:
+            self.send_error(413 if content_length > MAX_REQUEST_BYTES else 400)
+            return
         body = self.rfile.read(content_length) if content_length > 0 else b"{}"
         try:
             payload = json.loads(body.decode("utf-8"))
         except Exception:
             payload = {}
+
+        if not isinstance(payload, dict):
+            self.send_error(400)
+            return
+        for key in ("session_id", "source_ip", "visitor_ip", "stage", "current_tier", "provenance"):
+            if key in payload and payload[key] is not None and not isinstance(payload[key], str):
+                self.send_error(400)
+                return
 
         engine: DecisionEngine = getattr(self.server, "decision_engine", None)
         if not engine:
