@@ -1,0 +1,606 @@
+{
+  "splits": {
+    "train": {
+      "rows": 55039,
+      "unique_sessions": 55039,
+      "unique_visitors": 2335,
+      "positives": 18685,
+      "negatives": 36354,
+      "base_rate": 0.339487,
+      "label_definition_consistent": true,
+      "positive_components": {
+        "distinct_cmd_ge_5": 6245,
+        "has_transfer": 15974,
+        "has_tcpip": 2538
+      },
+      "features": {
+        "s1_ver_len": {
+          "min": 10.0,
+          "p50": 10.0,
+          "p95": 22.0,
+          "max": 39.0,
+          "mean": 12.433674,
+          "std": 6.560201,
+          "nonzero_fraction": 1.0,
+          "pos_rate_gt_0": 0.339487,
+          "pos_rate_eq_0": null
+        },
+        "s1_has_hassh": {
+          "min": 1.0,
+          "p50": 1.0,
+          "p95": 1.0,
+          "max": 1.0,
+          "mean": 1.0,
+          "std": 0.0,
+          "nonzero_fraction": 1.0,
+          "pos_rate_gt_0": 0.339487,
+          "pos_rate_eq_0": null
+        },
+        "s1_is_openssh": {
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 1.0,
+          "max": 1.0,
+          "mean": 0.054216,
+          "std": 0.226444,
+          "nonzero_fraction": 0.054216,
+          "pos_rate_gt_0": 0.91555,
+          "pos_rate_eq_0": 0.306464
+        },
+        "s1_is_libssh": {
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 1.0,
+          "max": 1.0,
+          "mean": 0.088083,
+          "std": 0.283416,
+          "nonzero_fraction": 0.088083,
+          "pos_rate_gt_0": 0.714315,
+          "pos_rate_eq_0": 0.303281
+        },
+        "s1_is_paramiko": {
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 1.0,
+          "mean": 0.001326,
+          "std": 0.036395,
+          "nonzero_fraction": 0.001326,
+          "pos_rate_gt_0": 0.726027,
+          "pos_rate_eq_0": 0.338973
+        },
+        "s1_is_go": {
+          "min": 0.0,
+          "p50": 1.0,
+          "p95": 1.0,
+          "max": 1.0,
+          "mean": 0.847381,
+          "std": 0.35962,
+          "nonzero_fraction": 0.847381,
+          "pos_rate_gt_0": 0.25766,
+          "pos_rate_eq_0": 0.79381
+        },
+        "s1_kex_count": {
+          "min": 3.0,
+          "p50": 9.0,
+          "p95": 13.0,
+          "max": 19.0,
+          "mean": 8.707426,
+          "std": 2.246908,
+          "nonzero_fraction": 1.0,
+          "pos_rate_gt_0": 0.339487,
+          "pos_rate_eq_0": null
+        },
+        "s1_cipher_count": {
+          "min": 1.0,
+          "p50": 6.0,
+          "p95": 12.0,
+          "max": 20.0,
+          "mean": 7.525155,
+          "std": 2.787341,
+          "nonzero_fraction": 1.0,
+          "pos_rate_gt_0": 0.339487,
+          "pos_rate_eq_0": null
+        },
+        "s1_mac_count": {
+          "min": 1.0,
+          "p50": 6.0,
+          "p95": 8.0,
+          "max": 20.0,
+          "mean": 5.770326,
+          "std": 1.968463,
+          "nonzero_fraction": 1.0,
+          "pos_rate_gt_0": 0.339487,
+          "pos_rate_eq_0": null
+        },
+        "s1_comp_count": {
+          "min": 1.0,
+          "p50": 1.0,
+          "p95": 2.0,
+          "max": 3.0,
+          "mean": 1.092807,
+          "std": 0.350666,
+          "nonzero_fraction": 1.0,
+          "pos_rate_gt_0": 0.339487,
+          "pos_rate_eq_0": null
+        },
+        "s2_failed_logins": {
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 25.0,
+          "mean": 0.021875,
+          "std": 0.332193,
+          "nonzero_fraction": 0.007104,
+          "pos_rate_gt_0": 0.516624,
+          "pos_rate_eq_0": 0.338219
+        },
+        "pre_pty": {
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 1.0,
+          "mean": 0.008285,
+          "std": 0.090644,
+          "nonzero_fraction": 0.008285,
+          "pos_rate_gt_0": 0.010965,
+          "pos_rate_eq_0": 0.342231
+        }
+      },
+      "cutoff_breakdown": {
+        "NO_POST_S3_CUTOFF": {
+          "count": 3741,
+          "positives": 0,
+          "pos_rate": 0.0
+        },
+        "cowrie.command.input": {
+          "count": 48543,
+          "positives": 15930,
+          "pos_rate": 0.328163
+        },
+        "cowrie.direct-tcpip.request": {
+          "count": 2538,
+          "positives": 2538,
+          "pos_rate": 1.0
+        },
+        "cowrie.session.file_upload": {
+          "count": 217,
+          "positives": 217,
+          "pos_rate": 1.0
+        }
+      },
+      "client_family_breakdown": {
+        "s1_is_go": {
+          "count": 46639,
+          "fraction": 0.847381,
+          "positives": 12017,
+          "pos_rate": 0.25766
+        },
+        "s1_is_libssh": {
+          "count": 4848,
+          "fraction": 0.088083,
+          "positives": 3463,
+          "pos_rate": 0.714315
+        },
+        "s1_is_openssh": {
+          "count": 2984,
+          "fraction": 0.054216,
+          "positives": 2732,
+          "pos_rate": 0.91555
+        },
+        "s1_is_paramiko": {
+          "count": 73,
+          "fraction": 0.001326,
+          "positives": 53,
+          "pos_rate": 0.726027
+        }
+      }
+    },
+    "validation": {
+      "rows": 52184,
+      "unique_sessions": 52184,
+      "unique_visitors": 2633,
+      "positives": 14938,
+      "negatives": 37246,
+      "base_rate": 0.286256,
+      "label_definition_consistent": true,
+      "positive_components": {
+        "distinct_cmd_ge_5": 4139,
+        "has_transfer": 11642,
+        "has_tcpip": 3102
+      },
+      "features": {
+        "s1_ver_len": {
+          "min": 10.0,
+          "p50": 10.0,
+          "p95": 22.0,
+          "max": 46.0,
+          "mean": 14.898206,
+          "std": 5.686053,
+          "nonzero_fraction": 1.0,
+          "pos_rate_gt_0": 0.286256,
+          "pos_rate_eq_0": null
+        },
+        "s1_has_hassh": {
+          "min": 1.0,
+          "p50": 1.0,
+          "p95": 1.0,
+          "max": 1.0,
+          "mean": 1.0,
+          "std": 0.0,
+          "nonzero_fraction": 1.0,
+          "pos_rate_gt_0": 0.286256,
+          "pos_rate_eq_0": null
+        },
+        "s1_is_openssh": {
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 1.0,
+          "mean": 0.006477,
+          "std": 0.080219,
+          "nonzero_fraction": 0.006477,
+          "pos_rate_gt_0": 0.177515,
+          "pos_rate_eq_0": 0.286965
+        },
+        "s1_is_libssh": {
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 1.0,
+          "max": 1.0,
+          "mean": 0.400602,
+          "std": 0.49002,
+          "nonzero_fraction": 0.400602,
+          "pos_rate_gt_0": 0.647931,
+          "pos_rate_eq_0": 0.044535
+        },
+        "s1_is_paramiko": {
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 1.0,
+          "mean": 0.000881,
+          "std": 0.029677,
+          "nonzero_fraction": 0.000881,
+          "pos_rate_gt_0": 0.0,
+          "pos_rate_eq_0": 0.286509
+        },
+        "s1_is_go": {
+          "min": 0.0,
+          "p50": 1.0,
+          "p95": 1.0,
+          "max": 1.0,
+          "mean": 0.567358,
+          "std": 0.495442,
+          "nonzero_fraction": 0.567358,
+          "pos_rate_gt_0": 0.036275,
+          "pos_rate_eq_0": 0.614076
+        },
+        "s1_kex_count": {
+          "min": 2.0,
+          "p50": 9.0,
+          "p95": 12.0,
+          "max": 19.0,
+          "mean": 9.540568,
+          "std": 2.081682,
+          "nonzero_fraction": 1.0,
+          "pos_rate_gt_0": 0.286256,
+          "pos_rate_eq_0": null
+        },
+        "s1_cipher_count": {
+          "min": 1.0,
+          "p50": 6.0,
+          "p95": 12.0,
+          "max": 20.0,
+          "mean": 7.091273,
+          "std": 2.555112,
+          "nonzero_fraction": 1.0,
+          "pos_rate_gt_0": 0.286256,
+          "pos_rate_eq_0": null
+        },
+        "s1_mac_count": {
+          "min": 1.0,
+          "p50": 4.0,
+          "p95": 8.0,
+          "max": 20.0,
+          "mean": 5.126533,
+          "std": 1.847376,
+          "nonzero_fraction": 1.0,
+          "pos_rate_gt_0": 0.286256,
+          "pos_rate_eq_0": null
+        },
+        "s1_comp_count": {
+          "min": 1.0,
+          "p50": 1.0,
+          "p95": 2.0,
+          "max": 3.0,
+          "mean": 1.348325,
+          "std": 0.485484,
+          "nonzero_fraction": 1.0,
+          "pos_rate_gt_0": 0.286256,
+          "pos_rate_eq_0": null
+        },
+        "s2_failed_logins": {
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 7.0,
+          "mean": 0.010041,
+          "std": 0.168564,
+          "nonzero_fraction": 0.004714,
+          "pos_rate_gt_0": 0.963415,
+          "pos_rate_eq_0": 0.283049
+        },
+        "pre_pty": {
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 1.0,
+          "mean": 0.005768,
+          "std": 0.075728,
+          "nonzero_fraction": 0.005768,
+          "pos_rate_gt_0": 0.006645,
+          "pos_rate_eq_0": 0.287878
+        }
+      },
+      "cutoff_breakdown": {
+        "NO_POST_S3_CUTOFF": {
+          "count": 12618,
+          "positives": 0,
+          "pos_rate": 0.0
+        },
+        "cowrie.command.input": {
+          "count": 36319,
+          "positives": 11691,
+          "pos_rate": 0.321898
+        },
+        "cowrie.direct-tcpip.request": {
+          "count": 3102,
+          "positives": 3102,
+          "pos_rate": 1.0
+        },
+        "cowrie.session.file_upload": {
+          "count": 145,
+          "positives": 145,
+          "pos_rate": 1.0
+        }
+      },
+      "client_family_breakdown": {
+        "s1_is_go": {
+          "count": 29607,
+          "fraction": 0.567358,
+          "positives": 1074,
+          "pos_rate": 0.036275
+        },
+        "s1_is_libssh": {
+          "count": 20905,
+          "fraction": 0.400602,
+          "positives": 13545,
+          "pos_rate": 0.647931
+        },
+        "s1_is_openssh": {
+          "count": 338,
+          "fraction": 0.006477,
+          "positives": 60,
+          "pos_rate": 0.177515
+        },
+        "s1_is_paramiko": {
+          "count": 46,
+          "fraction": 0.000881,
+          "positives": 0,
+          "pos_rate": 0.0
+        }
+      }
+    },
+    "test": {
+      "rows": 64219,
+      "unique_sessions": 64219,
+      "unique_visitors": 794,
+      "positives": 1977,
+      "negatives": 62242,
+      "base_rate": 0.030785,
+      "label_definition_consistent": true,
+      "positive_components": {
+        "distinct_cmd_ge_5": 708,
+        "has_transfer": 1710,
+        "has_tcpip": 189
+      },
+      "features": {
+        "s1_ver_len": {
+          "min": 10.0,
+          "p50": 10.0,
+          "p95": 21.0,
+          "max": 40.0,
+          "mean": 11.131597,
+          "std": 3.806981,
+          "nonzero_fraction": 1.0,
+          "pos_rate_gt_0": 0.030785,
+          "pos_rate_eq_0": null
+        },
+        "s1_has_hassh": {
+          "min": 1.0,
+          "p50": 1.0,
+          "p95": 1.0,
+          "max": 1.0,
+          "mean": 1.0,
+          "std": 0.0,
+          "nonzero_fraction": 1.0,
+          "pos_rate_gt_0": 0.030785,
+          "pos_rate_eq_0": null
+        },
+        "s1_is_openssh": {
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 1.0,
+          "mean": 0.000529,
+          "std": 0.023003,
+          "nonzero_fraction": 0.000529,
+          "pos_rate_gt_0": 0.235294,
+          "pos_rate_eq_0": 0.030677
+        },
+        "s1_is_libssh": {
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 1.0,
+          "mean": 0.040627,
+          "std": 0.197424,
+          "nonzero_fraction": 0.040627,
+          "pos_rate_gt_0": 0.621311,
+          "pos_rate_eq_0": 0.005778
+        },
+        "s1_is_paramiko": {
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 1.0,
+          "mean": 0.000374,
+          "std": 0.019328,
+          "nonzero_fraction": 0.000374,
+          "pos_rate_gt_0": 0.0,
+          "pos_rate_eq_0": 0.030797
+        },
+        "s1_is_go": {
+          "min": 0.0,
+          "p50": 1.0,
+          "p95": 1.0,
+          "max": 1.0,
+          "mean": 0.91543,
+          "std": 0.278241,
+          "nonzero_fraction": 0.91543,
+          "pos_rate_gt_0": 0.00233,
+          "pos_rate_eq_0": 0.338796
+        },
+        "s1_kex_count": {
+          "min": 2.0,
+          "p50": 5.0,
+          "p95": 10.0,
+          "max": 20.0,
+          "mean": 6.127657,
+          "std": 2.095203,
+          "nonzero_fraction": 1.0,
+          "pos_rate_gt_0": 0.030785,
+          "pos_rate_eq_0": null
+        },
+        "s1_cipher_count": {
+          "min": 1.0,
+          "p50": 12.0,
+          "p95": 12.0,
+          "max": 17.0,
+          "mean": 10.554665,
+          "std": 2.58838,
+          "nonzero_fraction": 1.0,
+          "pos_rate_gt_0": 0.030785,
+          "pos_rate_eq_0": null
+        },
+        "s1_mac_count": {
+          "min": 2.0,
+          "p50": 4.0,
+          "p95": 6.0,
+          "max": 20.0,
+          "mean": 4.353151,
+          "std": 1.165576,
+          "nonzero_fraction": 1.0,
+          "pos_rate_gt_0": 0.030785,
+          "pos_rate_eq_0": null
+        },
+        "s1_comp_count": {
+          "min": 1.0,
+          "p50": 1.0,
+          "p95": 1.0,
+          "max": 3.0,
+          "mean": 1.044582,
+          "std": 0.221803,
+          "nonzero_fraction": 1.0,
+          "pos_rate_gt_0": 0.030785,
+          "pos_rate_eq_0": null
+        },
+        "s2_failed_logins": {
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 11.0,
+          "mean": 0.00436,
+          "std": 0.129127,
+          "nonzero_fraction": 0.001744,
+          "pos_rate_gt_0": 0.830357,
+          "pos_rate_eq_0": 0.029388
+        },
+        "pre_pty": {
+          "min": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 1.0,
+          "mean": 0.000452,
+          "std": 0.021246,
+          "nonzero_fraction": 0.000452,
+          "pos_rate_gt_0": 0.206897,
+          "pos_rate_eq_0": 0.030706
+        }
+      },
+      "cutoff_breakdown": {
+        "NO_POST_S3_CUTOFF": {
+          "count": 1154,
+          "positives": 0,
+          "pos_rate": 0.0
+        },
+        "cowrie.command.input": {
+          "count": 62778,
+          "positives": 1690,
+          "pos_rate": 0.02692
+        },
+        "cowrie.direct-tcpip.request": {
+          "count": 189,
+          "positives": 189,
+          "pos_rate": 1.0
+        },
+        "cowrie.session.file_upload": {
+          "count": 98,
+          "positives": 98,
+          "pos_rate": 1.0
+        }
+      },
+      "client_family_breakdown": {
+        "s1_is_go": {
+          "count": 58788,
+          "fraction": 0.91543,
+          "positives": 137,
+          "pos_rate": 0.00233
+        },
+        "s1_is_libssh": {
+          "count": 2609,
+          "fraction": 0.040627,
+          "positives": 1621,
+          "pos_rate": 0.621311
+        },
+        "s1_is_openssh": {
+          "count": 34,
+          "fraction": 0.000529,
+          "positives": 8,
+          "pos_rate": 0.235294
+        },
+        "s1_is_paramiko": {
+          "count": 24,
+          "fraction": 0.000374,
+          "positives": 0,
+          "pos_rate": 0.0
+        }
+      }
+    }
+  },
+  "cross_split_overlap": {
+    "train__validation": {
+      "sessions": 0,
+      "visitors": 0
+    },
+    "train__test": {
+      "sessions": 0,
+      "visitors": 0
+    },
+    "validation__test": {
+      "sessions": 0,
+      "visitors": 0
+    }
+  }
+}

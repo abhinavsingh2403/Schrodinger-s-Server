@@ -1,0 +1,5289 @@
+{
+  "model_family": "RandomForestClassifier",
+  "schema_version": "s3_precmd_v2",
+  "features": [
+    "s1_ver_len",
+    "s1_has_hassh",
+    "s1_is_openssh",
+    "s1_is_libssh",
+    "s1_is_paramiko",
+    "s1_is_go",
+    "s1_kex_count",
+    "s1_cipher_count",
+    "s1_mac_count",
+    "s1_comp_count",
+    "s2_failed_logins",
+    "pre_pty"
+  ],
+  "hyperparameters": {
+    "n_estimators": 40,
+    "max_depth": 5,
+    "min_samples_leaf": 25,
+    "max_features": 4,
+    "class_weight": null,
+    "seed": 20261111
+  },
+  "preprocessing": {
+    "scaler": "none"
+  },
+  "feature_importances": [
+    0.275437,
+    0.0,
+    0.067176,
+    0.017713,
+    0.000186,
+    0.188119,
+    0.195487,
+    0.089425,
+    0.12592,
+    0.008551,
+    0.001469,
+    0.030518
+  ],
+  "trees": [
+    {
+      "leaf": false,
+      "feature": 8,
+      "threshold": 7.5,
+      "left": {
+        "leaf": false,
+        "feature": 6,
+        "threshold": 8.5,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 9.5,
+          "left": {
+            "leaf": false,
+            "feature": 5,
+            "threshold": 0.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.91666667
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 5.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.19451585
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.0857461
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 18.0,
+            "left": {
+              "leaf": true,
+              "prob": 0.0
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.11111111
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 0,
+          "threshold": 17.5,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 9.0,
+            "left": {
+              "leaf": true,
+              "prob": 0.34131462
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 3,
+            "threshold": 0.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.96037642
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 9.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.63783784
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.92857143
+              }
+            }
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 6,
+        "threshold": 13.5,
+        "left": {
+          "leaf": false,
+          "feature": 4,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 10,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 9,
+              "threshold": 2.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.99289268
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.98663102
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.88387097
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.70422535
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 14.5,
+          "left": {
+            "leaf": false,
+            "feature": 11,
+            "threshold": 0.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.03703704
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.00529101
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 10,
+            "threshold": 0.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.84935897
+            },
+            "right": {
+              "leaf": true,
+              "prob": 1.0
+            }
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 2,
+      "threshold": 0.5,
+      "left": {
+        "leaf": false,
+        "feature": 0,
+        "threshold": 12.0,
+        "left": {
+          "leaf": true,
+          "prob": 0.2608705
+        },
+        "right": {
+          "leaf": false,
+          "feature": 10,
+          "threshold": 3.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 9.5,
+            "left": {
+              "leaf": false,
+              "feature": 3,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.84649123
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.98721023
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 11,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.65740491
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.0
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 11,
+            "threshold": 0.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.85714286
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 9,
+        "threshold": 1.5,
+        "left": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 13.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 8.0,
+            "left": {
+              "leaf": true,
+              "prob": 1.0
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.96442495
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 14.5,
+          "left": {
+            "leaf": false,
+            "feature": 10,
+            "threshold": 0.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.94463668
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.81818182
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 1.0
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 0,
+      "threshold": 17.0,
+      "left": {
+        "leaf": false,
+        "feature": 11,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 8.5,
+          "left": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 5.0,
+            "left": {
+              "leaf": true,
+              "prob": 0.02743187
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.05027933
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 4.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.0
+            },
+            "right": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 9.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.33588583
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.60769231
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": true,
+          "prob": 0.02978723
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 8,
+        "threshold": 5.5,
+        "left": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 7.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.0
+          },
+          "right": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 12.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.65108401
+            },
+            "right": {
+              "leaf": true,
+              "prob": 1.0
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 4,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 19.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.95230769
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.85669782
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.8630137
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 0,
+      "threshold": 17.0,
+      "left": {
+        "leaf": false,
+        "feature": 8,
+        "threshold": 5.0,
+        "left": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 6.5,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 7.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.95049505
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.05014577
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 5,
+          "threshold": 0.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.08287293
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.33638307
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 11,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 2,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 9.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 6.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.64508632
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.62453532
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 8.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.97785235
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.87262357
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 19.5,
+            "left": {
+              "leaf": true,
+              "prob": 1.0
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 6.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.64516129
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.96012007
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 10,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 13.0,
+            "left": {
+              "leaf": true,
+              "prob": 0.0
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.02777778
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 2,
+      "threshold": 0.5,
+      "left": {
+        "leaf": false,
+        "feature": 5,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 9.5,
+          "left": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 17.0,
+            "left": {
+              "leaf": true,
+              "prob": 0.93103448
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 6.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.6312793
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.53429603
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 12.5,
+            "left": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 9.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.98779612
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.86781609
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 9,
+              "threshold": 2.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.02222222
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.875
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 5.0,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 6.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.0205577
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.05180442
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 9.5,
+            "left": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 8.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.33095051
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.82804233
+            }
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 0,
+        "threshold": 17.0,
+        "left": {
+          "leaf": true,
+          "prob": 0.0
+        },
+        "right": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 6.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.66666667
+          },
+          "right": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 14.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 10.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.96150442
+              },
+              "right": {
+                "leaf": true,
+                "prob": 1.0
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 1.0
+            }
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 9,
+      "threshold": 1.5,
+      "left": {
+        "leaf": false,
+        "feature": 5,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 12.5,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 11.5,
+            "left": {
+              "leaf": false,
+              "feature": 3,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.90157846
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.58333333
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 21.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.98916968
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.94047619
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.01321586
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 8.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.0276358
+          },
+          "right": {
+            "leaf": false,
+            "feature": 11,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 9.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.33767732
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.0
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.02336449
+            }
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 8,
+        "threshold": 4.5,
+        "left": {
+          "leaf": true,
+          "prob": 0.62783712
+        },
+        "right": {
+          "leaf": false,
+          "feature": 2,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 6.5,
+            "left": {
+              "leaf": true,
+              "prob": 1.0
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.83276451
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 12.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 6.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.92
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.94756554
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 1.0
+            }
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 2,
+      "threshold": 0.5,
+      "left": {
+        "leaf": false,
+        "feature": 5,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 10.5,
+          "left": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 27.0,
+            "left": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 22.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.98282592
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.88095238
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.66071429
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 11,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 9.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.63863707
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.84894837
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 8.5,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 5.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.20084388
+            },
+            "right": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 6.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.08785249
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 9.5,
+            "left": {
+              "leaf": false,
+              "feature": 11,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.33381687
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.02183406
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 11.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.80966767
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.0
+              }
+            }
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 9,
+        "threshold": 1.5,
+        "left": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 13.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 8.0,
+            "left": {
+              "leaf": true,
+              "prob": 1.0
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.965412
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 13.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.90993789
+          },
+          "right": {
+            "leaf": true,
+            "prob": 1.0
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 0,
+      "threshold": 17.0,
+      "left": {
+        "leaf": false,
+        "feature": 7,
+        "threshold": 9.5,
+        "left": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 7.5,
+          "left": {
+            "leaf": false,
+            "feature": 5,
+            "threshold": 0.5,
+            "left": {
+              "leaf": true,
+              "prob": 1.0
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.95260664
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 8.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.03732591
+            },
+            "right": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 9.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.3277077
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.81793478
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": true,
+          "prob": 0.0
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 7,
+        "threshold": 6.5,
+        "left": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 11.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.64931973
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.79310345
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 3,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 17.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.94659864
+              },
+              "right": {
+                "leaf": true,
+                "prob": 1.0
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 11.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.98015592
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.58445946
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 0,
+      "threshold": 17.0,
+      "left": {
+        "leaf": false,
+        "feature": 6,
+        "threshold": 8.5,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 9.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 7.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.96363636
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.04042553
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 9.0,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 6.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.33704471
+              },
+              "right": {
+                "leaf": true,
+                "prob": 1.0
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.02222222
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 8,
+        "threshold": 5.5,
+        "left": {
+          "leaf": false,
+          "feature": 3,
+          "threshold": 0.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.0
+          },
+          "right": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 11.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.64171309
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.93939394
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 2,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 10.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.568
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.9472
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 10.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.9577342
+              },
+              "right": {
+                "leaf": true,
+                "prob": 1.0
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.01005025
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 0,
+      "threshold": 17.0,
+      "left": {
+        "leaf": false,
+        "feature": 8,
+        "threshold": 5.0,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 8.0,
+          "left": {
+            "leaf": true,
+            "prob": 0.1532634
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 14.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 6.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.32833224
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.98989899
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.01746725
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 8,
+        "threshold": 5.5,
+        "left": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 7.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.03125
+          },
+          "right": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 13.0,
+            "left": {
+              "leaf": true,
+              "prob": 0.64268828
+            },
+            "right": {
+              "leaf": true,
+              "prob": 1.0
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 12.5,
+          "left": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 20.5,
+            "left": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 19.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.98701299
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.67037037
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 8.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.83606557
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.97151983
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 3,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 2,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.84076433
+              },
+              "right": {
+                "leaf": true,
+                "prob": 1.0
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 10,
+              "threshold": 3.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.02173913
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 0,
+      "threshold": 17.0,
+      "left": {
+        "leaf": false,
+        "feature": 11,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 0,
+          "threshold": 14.5,
+          "left": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 5.0,
+            "left": {
+              "leaf": true,
+              "prob": 0.02550123
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 6.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.33247312
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.97849462
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": true,
+          "prob": 0.02739726
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 11,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 2,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 9.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 6.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.65162153
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.56910569
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 13.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.97816594
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.7994429
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 19.5,
+            "left": {
+              "leaf": true,
+              "prob": 1.0
+            },
+            "right": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 38.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.92957746
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.96392976
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 10.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.05405405
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 0,
+      "threshold": 17.0,
+      "left": {
+        "leaf": false,
+        "feature": 11,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 2,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 9.5,
+            "left": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 7.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.92771084
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.32010292
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": true,
+          "prob": 0.03827751
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 11,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 4.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.64056822
+          },
+          "right": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 9.5,
+            "left": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 8.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.92307692
+              },
+              "right": {
+                "leaf": true,
+                "prob": 1.0
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 2,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.76923077
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.96681255
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 3,
+          "threshold": 0.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.02857143
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 0,
+      "threshold": 17.0,
+      "left": {
+        "leaf": false,
+        "feature": 6,
+        "threshold": 8.5,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 9.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 7.5,
+            "left": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 6.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.96788991
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.92857143
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.04390779
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 11.0,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 9.5,
+            "left": {
+              "leaf": false,
+              "feature": 11,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.33042166
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.03418803
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.81627297
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 2,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 9.5,
+            "left": {
+              "leaf": false,
+              "feature": 3,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.95402299
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.99185004
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 21.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.64491363
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.80842912
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 6.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.67741935
+          },
+          "right": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 19.5,
+            "left": {
+              "leaf": true,
+              "prob": 1.0
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 7.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.91372549
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.96281989
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 8,
+      "threshold": 7.5,
+      "left": {
+        "leaf": false,
+        "feature": 2,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 0,
+          "threshold": 12.0,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 8.5,
+            "left": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 6.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.02236883
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.04219878
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 11,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.33427184
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.01724138
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 16.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.88888889
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 9.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.65340909
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.61016949
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 9.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.96423393
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 0,
+        "threshold": 25.0,
+        "left": {
+          "leaf": false,
+          "feature": 9,
+          "threshold": 1.5,
+          "left": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 21.5,
+            "left": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 19.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.94736842
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.99090909
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 11.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.90336134
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.17391304
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 2,
+            "threshold": 0.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.86461538
+            },
+            "right": {
+              "leaf": true,
+              "prob": 1.0
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 13.5,
+          "left": {
+            "leaf": false,
+            "feature": 9,
+            "threshold": 2.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.97
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.92114695
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 8,
+      "threshold": 6.5,
+      "left": {
+        "leaf": false,
+        "feature": 6,
+        "threshold": 8.5,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 9.5,
+          "left": {
+            "leaf": false,
+            "feature": 10,
+            "threshold": 0.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.12267303
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.81818182
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 0,
+          "threshold": 17.5,
+          "left": {
+            "leaf": false,
+            "feature": 11,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 4.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.33737049
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.01793722
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 13.0,
+            "left": {
+              "leaf": false,
+              "feature": 9,
+              "threshold": 1.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.59124088
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.62188227
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.96243203
+            }
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 6,
+        "threshold": 13.5,
+        "left": {
+          "leaf": false,
+          "feature": 0,
+          "threshold": 21.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 8.0,
+            "left": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 19.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.92857143
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.73076923
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 1.0
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 22.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.84615385
+            },
+            "right": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 6.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.95275591
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.97833935
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 9,
+          "threshold": 1.5,
+          "left": {
+            "leaf": false,
+            "feature": 10,
+            "threshold": 3.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.0
+            },
+            "right": {
+              "leaf": false,
+              "feature": 10,
+              "threshold": 4.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.03225806
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.0
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 2,
+            "threshold": 0.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.85365854
+            },
+            "right": {
+              "leaf": true,
+              "prob": 1.0
+            }
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 0,
+      "threshold": 17.0,
+      "left": {
+        "leaf": false,
+        "feature": 7,
+        "threshold": 9.5,
+        "left": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 7.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 6.0,
+            "left": {
+              "leaf": true,
+              "prob": 0.95979899
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.88235294
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 8.5,
+            "left": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 5.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.05886243
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.0
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 11,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.34028452
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.01395349
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": true,
+          "prob": 0.0
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 7,
+        "threshold": 6.5,
+        "left": {
+          "leaf": false,
+          "feature": 0,
+          "threshold": 22.0,
+          "left": {
+            "leaf": true,
+            "prob": 0.66368638
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.6
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 2,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 11,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 11.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.98293963
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.74738676
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 14.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 7.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.93197279
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.96590909
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 1.0
+            }
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 2,
+      "threshold": 0.5,
+      "left": {
+        "leaf": false,
+        "feature": 5,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 9.5,
+            "left": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 10.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.96666667
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.65246705
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 8.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.97953423
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.85542169
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 8.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.023735
+          },
+          "right": {
+            "leaf": false,
+            "feature": 11,
+            "threshold": 0.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.33338114
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.02666667
+            }
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 9,
+        "threshold": 1.5,
+        "left": {
+          "leaf": true,
+          "prob": 0.90315513
+        },
+        "right": {
+          "leaf": false,
+          "feature": 0,
+          "threshold": 34.0,
+          "left": {
+            "leaf": true,
+            "prob": 1.0
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.89171975
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 0,
+      "threshold": 17.0,
+      "left": {
+        "leaf": false,
+        "feature": 7,
+        "threshold": 9.5,
+        "left": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 7.5,
+          "left": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 5.0,
+            "left": {
+              "leaf": true,
+              "prob": 0.96218487
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.86666667
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 5.0,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 5.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.11229947
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 11,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.33447822
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.02512563
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": true,
+          "prob": 0.0
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 9,
+        "threshold": 1.5,
+        "left": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 8.5,
+          "left": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 20.5,
+            "left": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 8.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.91428571
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.61568627
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 10.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.95452414
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.97178003
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 12.5,
+            "left": {
+              "leaf": false,
+              "feature": 10,
+              "threshold": 1.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.875
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.84615385
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.01345291
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 4.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.63915416
+          },
+          "right": {
+            "leaf": false,
+            "feature": 2,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 9,
+              "threshold": 2.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.97142857
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.87730061
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 9,
+              "threshold": 2.5,
+              "left": {
+                "leaf": true,
+                "prob": 1.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.97517241
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 0,
+      "threshold": 17.0,
+      "left": {
+        "leaf": false,
+        "feature": 6,
+        "threshold": 8.5,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 9.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 7.5,
+            "left": {
+              "leaf": false,
+              "feature": 10,
+              "threshold": 1.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.96086957
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.9
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.04222341
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 4.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.0
+          },
+          "right": {
+            "leaf": false,
+            "feature": 2,
+            "threshold": 0.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.34042796
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 3,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 2,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 4,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.90610329
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.76086957
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 12.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.91104294
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.97171717
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.05263158
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 0,
+          "threshold": 24.0,
+          "left": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 7.5,
+            "left": {
+              "leaf": false,
+              "feature": 9,
+              "threshold": 1.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.58671587
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.64835924
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 8.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.59459459
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.97982063
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 5,
+      "threshold": 0.5,
+      "left": {
+        "leaf": false,
+        "feature": 7,
+        "threshold": 6.5,
+        "left": {
+          "leaf": false,
+          "feature": 3,
+          "threshold": 0.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.56818182
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.64653089
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 10,
+            "threshold": 3.5,
+            "left": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 17.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.06557377
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.94791872
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.72727273
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 6,
+        "threshold": 8.5,
+        "left": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 5.0,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 8.0,
+            "left": {
+              "leaf": true,
+              "prob": 0.17133067
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 9.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.33290341
+            },
+            "right": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 4.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.8423913
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.02283105
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 5,
+      "threshold": 0.5,
+      "left": {
+        "leaf": false,
+        "feature": 2,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 10,
+          "threshold": 4.5,
+          "left": {
+            "leaf": false,
+            "feature": 11,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 7.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.64545733
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.93204922
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.01492537
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 13.5,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 11.5,
+            "left": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 37.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.00606061
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.92976589
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 1.0
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 7.5,
+            "left": {
+              "leaf": true,
+              "prob": 1.0
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.95789995
+            }
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 8,
+        "threshold": 5.0,
+        "left": {
+          "leaf": true,
+          "prob": 0.02657343
+        },
+        "right": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 9.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.32758126
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.83423913
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 0,
+      "threshold": 17.0,
+      "left": {
+        "leaf": false,
+        "feature": 8,
+        "threshold": 5.0,
+        "left": {
+          "leaf": true,
+          "prob": 0.02593785
+        },
+        "right": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 9.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 7.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.33463024
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.92857143
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 11.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.8425656
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.0
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.00913242
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 11,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 3,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 2,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 6.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.92896175
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.83002833
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 14.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.96032081
+              },
+              "right": {
+                "leaf": true,
+                "prob": 1.0
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 7.5,
+            "left": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 20.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.588
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.65557461
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 8.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.70967742
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.98775216
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 3,
+          "threshold": 0.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.05714286
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 3,
+      "threshold": 0.5,
+      "left": {
+        "leaf": false,
+        "feature": 8,
+        "threshold": 5.5,
+        "left": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 3.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.0
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.02653843
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 6.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 9.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.32450179
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.79245283
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 17.0,
+            "left": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 14.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.97619048
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.0
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 4,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.9610991
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.59701493
+              }
+            }
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 7,
+        "threshold": 12.5,
+        "left": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 7.5,
+          "left": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 5.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 8.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.65714286
+              },
+              "right": {
+                "leaf": true,
+                "prob": 1.0
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.56790123
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 10,
+            "threshold": 3.5,
+            "left": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 21.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.9837794
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.95744681
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.68421053
+            }
+          }
+        },
+        "right": {
+          "leaf": true,
+          "prob": 0.01793722
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 0,
+      "threshold": 17.0,
+      "left": {
+        "leaf": false,
+        "feature": 6,
+        "threshold": 8.5,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 9.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 7.5,
+            "left": {
+              "leaf": false,
+              "feature": 5,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.9375
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.95378151
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 5.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.04674797
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.0
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 11.0,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 9.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.3326481
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.8032345
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 11,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 6.5,
+          "left": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 5.0,
+            "left": {
+              "leaf": true,
+              "prob": 0.63982626
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.84615385
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 20.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 10.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.61029412
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.99610895
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 8.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.9694501
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.89164491
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 10.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.05714286
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 6,
+      "threshold": 9.5,
+      "left": {
+        "leaf": false,
+        "feature": 8,
+        "threshold": 5.5,
+        "left": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 4.5,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 8.0,
+            "left": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 6.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.92712551
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.04606142
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 7.5,
+          "left": {
+            "leaf": false,
+            "feature": 11,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 8.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.33231654
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.02155172
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 10,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 21.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.99316629
+              },
+              "right": {
+                "leaf": true,
+                "prob": 1.0
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.75
+            }
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 8,
+        "threshold": 3.5,
+        "left": {
+          "leaf": true,
+          "prob": 0.03703704
+        },
+        "right": {
+          "leaf": false,
+          "feature": 3,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 8.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 6.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.77581121
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.96133568
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 13.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.95646438
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 10,
+            "threshold": 4.5,
+            "left": {
+              "leaf": false,
+              "feature": 11,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.65415791
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.0
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.01369863
+            }
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 2,
+      "threshold": 0.5,
+      "left": {
+        "leaf": false,
+        "feature": 3,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 8.5,
+          "left": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 7.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 9.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.14561664
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.00021053
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 4,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.93693694
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.96774194
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 15.0,
+            "left": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 9.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.33071323
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.53767123
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.82633053
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 0,
+          "threshold": 24.0,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 9.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 6.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.64962509
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.56709957
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 9,
+              "threshold": 1.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.96516393
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.88888889
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 7,
+        "threshold": 9.5,
+        "left": {
+          "leaf": false,
+          "feature": 0,
+          "threshold": 37.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.725
+          },
+          "right": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 38.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.92226148
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.96614211
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 7.0,
+          "left": {
+            "leaf": true,
+            "prob": 0.0
+          },
+          "right": {
+            "leaf": true,
+            "prob": 1.0
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 5,
+      "threshold": 0.5,
+      "left": {
+        "leaf": false,
+        "feature": 11,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 6.5,
+          "left": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 5.0,
+            "left": {
+              "leaf": true,
+              "prob": 0.63739669
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.88461538
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 9.5,
+            "left": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 7.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.925
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.98580122
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 3,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.91520197
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.70221328
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 13.0,
+          "left": {
+            "leaf": true,
+            "prob": 0.0
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.02072539
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 6,
+        "threshold": 8.5,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 8.0,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 6.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.96153846
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.04155424
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 11.0,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 9.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.33003377
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.78861789
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 6,
+      "threshold": 9.5,
+      "left": {
+        "leaf": false,
+        "feature": 8,
+        "threshold": 5.5,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 6.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 6.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.89867841
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.04457751
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 7.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 8.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.0
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.32932483
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 10,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 3,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 1.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.99294118
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.6875
+            }
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 2,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 5,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 9.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.634375
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.85604607
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.54895105
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 13.5,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 15.5,
+            "left": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 29.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.93870968
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 1.0
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.96907731
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 5,
+      "threshold": 0.5,
+      "left": {
+        "leaf": false,
+        "feature": 6,
+        "threshold": 10.5,
+        "left": {
+          "leaf": false,
+          "feature": 0,
+          "threshold": 29.5,
+          "left": {
+            "leaf": false,
+            "feature": 10,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 4,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.98802817
+              },
+              "right": {
+                "leaf": true,
+                "prob": 1.0
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.63157895
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.10810811
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 2,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 10,
+            "threshold": 3.5,
+            "left": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 22.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.67196492
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.0
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 24.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.7804878
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.0
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 17.0,
+            "left": {
+              "leaf": true,
+              "prob": 0.0
+            },
+            "right": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 19.5,
+              "left": {
+                "leaf": true,
+                "prob": 1.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.95792185
+              }
+            }
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 7,
+        "threshold": 8.5,
+        "left": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 5.0,
+          "left": {
+            "leaf": true,
+            "prob": 0.16864743
+          },
+          "right": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 9.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.3291607
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 6.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.80373832
+              },
+              "right": {
+                "leaf": true,
+                "prob": 1.0
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": true,
+          "prob": 0.0
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 5,
+      "threshold": 0.5,
+      "left": {
+        "leaf": false,
+        "feature": 11,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 4.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.64697802
+          },
+          "right": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 11.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 10.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.92198853
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.0
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 19.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.97546898
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.87540984
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": true,
+          "prob": 0.0
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 7,
+        "threshold": 8.5,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 6.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.32663725
+          },
+          "right": {
+            "leaf": true,
+            "prob": 1.0
+          }
+        },
+        "right": {
+          "leaf": true,
+          "prob": 0.0
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 2,
+      "threshold": 0.5,
+      "left": {
+        "leaf": false,
+        "feature": 5,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 9.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 10.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.93939394
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 8.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.64544495
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.56939502
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 11,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 9.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.98062284
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.87121212
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 5.0,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 6.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.02178672
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 5.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.10459184
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.32990884
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 6,
+        "threshold": 13.5,
+        "left": {
+          "leaf": false,
+          "feature": 9,
+          "threshold": 2.0,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 11.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.0
+            },
+            "right": {
+              "leaf": true,
+              "prob": 1.0
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 14.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.91610738
+            },
+            "right": {
+              "leaf": true,
+              "prob": 1.0
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 10,
+          "threshold": 0.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.96042084
+          },
+          "right": {
+            "leaf": true,
+            "prob": 1.0
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 0,
+      "threshold": 17.0,
+      "left": {
+        "leaf": false,
+        "feature": 7,
+        "threshold": 9.5,
+        "left": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 5.0,
+            "left": {
+              "leaf": true,
+              "prob": 0.16850829
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.3346406
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.00900901
+          }
+        },
+        "right": {
+          "leaf": true,
+          "prob": 0.0
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 2,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 7.5,
+            "left": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 12.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.63843439
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.84375
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 8.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.97728886
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.8627451
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 14.5,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 6.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.6
+            },
+            "right": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 13.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.93137255
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.96097097
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 1.0
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 5,
+      "threshold": 0.5,
+      "left": {
+        "leaf": false,
+        "feature": 3,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 5.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.05405405
+          },
+          "right": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 17.0,
+            "left": {
+              "leaf": true,
+              "prob": 0.12068966
+            },
+            "right": {
+              "leaf": false,
+              "feature": 4,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.95321101
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.71014493
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 9.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 8.0,
+            "left": {
+              "leaf": true,
+              "prob": 0.575
+            },
+            "right": {
+              "leaf": true,
+              "prob": 1.0
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 13.5,
+            "left": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 8.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.631242
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.88666667
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 9,
+              "threshold": 1.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.00492611
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.76666667
+              }
+            }
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 11,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 8.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 6.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.02324637
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 5.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.08945687
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 4.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.0
+            },
+            "right": {
+              "leaf": false,
+              "feature": 6,
+              "threshold": 9.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.33825973
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.83844011
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": true,
+          "prob": 0.02868852
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 5,
+      "threshold": 0.5,
+      "left": {
+        "leaf": false,
+        "feature": 7,
+        "threshold": 6.5,
+        "left": {
+          "leaf": false,
+          "feature": 2,
+          "threshold": 0.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.63359562
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.55555556
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 10,
+          "threshold": 1.5,
+          "left": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 17.0,
+            "left": {
+              "leaf": true,
+              "prob": 0.04848485
+            },
+            "right": {
+              "leaf": false,
+              "feature": 11,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.93883792
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.0
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 12.5,
+            "left": {
+              "leaf": false,
+              "feature": 3,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.93333333
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.87378641
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 6,
+        "threshold": 8.5,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 5.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.1934085
+          },
+          "right": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 8.0,
+            "left": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 5.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.13686131
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.0
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 9.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.33659057
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.02439024
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 2,
+      "threshold": 0.5,
+      "left": {
+        "leaf": false,
+        "feature": 5,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 7.5,
+            "left": {
+              "leaf": false,
+              "feature": 9,
+              "threshold": 1.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.65051903
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.63817759
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 12.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.9778481
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.82142857
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": true,
+          "prob": 0.25854151
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 7,
+        "threshold": 9.5,
+        "left": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 13.0,
+          "left": {
+            "leaf": true,
+            "prob": 0.92380952
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.96982968
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 11.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.0
+          },
+          "right": {
+            "leaf": true,
+            "prob": 1.0
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 6,
+      "threshold": 9.5,
+      "left": {
+        "leaf": false,
+        "feature": 8,
+        "threshold": 5.5,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 8.0,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 6.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.93852459
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0494322
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 0,
+          "threshold": 12.0,
+          "left": {
+            "leaf": true,
+            "prob": 0.32622248
+          },
+          "right": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 20.5,
+            "left": {
+              "leaf": false,
+              "feature": 10,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 1.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.82758621
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 3,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.96710526
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.99318569
+              }
+            }
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 0,
+        "threshold": 28.5,
+        "left": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 13.5,
+            "left": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 3.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.03240741
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.65306122
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 19.5,
+              "left": {
+                "leaf": true,
+                "prob": 1.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.87658228
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 0,
+          "threshold": 38.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.94463668
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.96577017
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 0,
+      "threshold": 17.0,
+      "left": {
+        "leaf": false,
+        "feature": 0,
+        "threshold": 14.5,
+        "left": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 8.5,
+            "left": {
+              "leaf": false,
+              "feature": 5,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.96153846
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.02609902
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 4.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.33781639
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.01498127
+          }
+        },
+        "right": {
+          "leaf": true,
+          "prob": 0.0
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 11,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 4.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.64098989
+          },
+          "right": {
+            "leaf": false,
+            "feature": 2,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 20.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.675
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.94193217
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 7.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.92625369
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.9779701
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 0,
+          "threshold": 28.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.0
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.10344828
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 6,
+      "threshold": 9.5,
+      "left": {
+        "leaf": false,
+        "feature": 8,
+        "threshold": 5.5,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 6.5,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 6.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.91666667
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 5.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.10858144
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 5,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 3,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 8,
+              "threshold": 7.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.90909091
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.97209302
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.99122807
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.32418481
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 2,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 11,
+          "threshold": 0.5,
+          "left": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 13.5,
+            "left": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 11.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.67470206
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.40700809
+              }
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.89090909
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 8.0,
+          "left": {
+            "leaf": true,
+            "prob": 0.90018315
+          },
+          "right": {
+            "leaf": false,
+            "feature": 0,
+            "threshold": 28.5,
+            "left": {
+              "leaf": true,
+              "prob": 1.0
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.95149254
+            }
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 5,
+      "threshold": 0.5,
+      "left": {
+        "leaf": false,
+        "feature": 11,
+        "threshold": 0.5,
+        "left": {
+          "leaf": false,
+          "feature": 9,
+          "threshold": 1.5,
+          "left": {
+            "leaf": false,
+            "feature": 2,
+            "threshold": 0.5,
+            "left": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 20.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.65428571
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.963125
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 0,
+              "threshold": 17.0,
+              "left": {
+                "leaf": true,
+                "prob": 0.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.9561144
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 6.5,
+            "left": {
+              "leaf": false,
+              "feature": 9,
+              "threshold": 2.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.63116438
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.75
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 17.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.90615836
+              },
+              "right": {
+                "leaf": true,
+                "prob": 1.0
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 10.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.03448276
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 8,
+        "threshold": 5.0,
+        "left": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 8.0,
+          "left": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 6.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.96428571
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 5.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.11725293
+              }
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.0
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 9.5,
+          "left": {
+            "leaf": false,
+            "feature": 11,
+            "threshold": 0.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.32842283
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.00909091
+            }
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.82587065
+          }
+        }
+      }
+    },
+    {
+      "leaf": false,
+      "feature": 5,
+      "threshold": 0.5,
+      "left": {
+        "leaf": false,
+        "feature": 0,
+        "threshold": 37.5,
+        "left": {
+          "leaf": false,
+          "feature": 8,
+          "threshold": 7.5,
+          "left": {
+            "leaf": false,
+            "feature": 8,
+            "threshold": 4.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.6306033
+            },
+            "right": {
+              "leaf": false,
+              "feature": 7,
+              "threshold": 10.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.62420382
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.02747253
+              }
+            }
+          },
+          "right": {
+            "leaf": false,
+            "feature": 6,
+            "threshold": 13.5,
+            "left": {
+              "leaf": false,
+              "feature": 4,
+              "threshold": 0.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.98370867
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.68656716
+              }
+            },
+            "right": {
+              "leaf": false,
+              "feature": 9,
+              "threshold": 1.5,
+              "left": {
+                "leaf": true,
+                "prob": 0.0
+              },
+              "right": {
+                "leaf": true,
+                "prob": 0.89538462
+              }
+            }
+          }
+        },
+        "right": {
+          "leaf": false,
+          "feature": 7,
+          "threshold": 7.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.93939394
+          },
+          "right": {
+            "leaf": true,
+            "prob": 0.9656526
+          }
+        }
+      },
+      "right": {
+        "leaf": false,
+        "feature": 6,
+        "threshold": 8.5,
+        "left": {
+          "leaf": true,
+          "prob": 0.02782138
+        },
+        "right": {
+          "leaf": false,
+          "feature": 6,
+          "threshold": 9.5,
+          "left": {
+            "leaf": true,
+            "prob": 0.33101328
+          },
+          "right": {
+            "leaf": false,
+            "feature": 7,
+            "threshold": 9.5,
+            "left": {
+              "leaf": true,
+              "prob": 0.83668342
+            },
+            "right": {
+              "leaf": true,
+              "prob": 0.0
+            }
+          }
+        }
+      }
+    }
+  ],
+  "training_metadata": {
+    "candidate_name": "RF_40t_d5_unbalanced",
+    "selected_overall": false,
+    "trained_at_utc": "2026-12-09T16:34:49.388801+00:00",
+    "train_rows": 55039,
+    "train_positives": 18685,
+    "validation_rows": 52184,
+    "validation_pr_auc": 0.660136,
+    "validation_recall_10pct": 0.25525,
+    "validation_precision_10pct": 0.730585,
+    "validation_brier": 0.147754,
+    "library_versions": {
+      "python": "3.13.2",
+      "numpy": "2.5.4",
+      "duckdb": "2.0.0"
+    }
+  }
+}
