@@ -3,7 +3,135 @@
 All counters correspond to verified Cowrie events. Aggregate replay checks counts,
 not whether historical whole-session counters were available at a live prefix.
 """
+from __future__ import annotations
+
 import math
+from typing import Any, Mapping
+
+S3_PRECMD_SCHEMA_VERSION = "s3_precmd_v2"
+
+S3_PRECMD_CUTOFF_EVENTS: frozenset[str] = frozenset({
+    "cowrie.command.input",
+    "cowrie.command.failed",
+    "cowrie.command.success",
+    "cowrie.session.file_download",
+    "cowrie.session.file_upload",
+    "cowrie.direct-tcpip.request",
+})
+
+S3_PRECMD_FEATURES: tuple[str, ...] = (
+    "s1_ver_len",
+    "s1_has_hassh",
+    "s1_is_openssh",
+    "s1_is_libssh",
+    "s1_is_paramiko",
+    "s1_is_go",
+    "s1_kex_count",
+    "s1_cipher_count",
+    "s1_mac_count",
+    "s1_comp_count",
+    "s2_failed_logins",
+    "pre_pty",
+)
+
+S3_PRECMD_FEATURE_SPECS: dict[str, dict[str, Any]] = {
+    "s1_ver_len": {
+        "source_event": "cowrie.client.version",
+        "extraction_rule": "len(str(version).strip()) clipped >= 0 from pre-cutoff handshake event",
+        "dtype": "int",
+        "missing_behavior": "0 when cowrie.client.version is absent or empty",
+        "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+        "prospective_safe": True,
+    },
+    "s1_has_hassh": {
+        "source_event": "cowrie.client.kex / cowrie.client.fingerprint",
+        "extraction_rule": "1 if non-empty hassh fingerprint string observed pre-cutoff else 0",
+        "dtype": "int",
+        "missing_behavior": "0 when hassh is absent or empty",
+        "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+        "prospective_safe": True,
+    },
+    "s1_is_openssh": {
+        "source_event": "cowrie.client.version",
+        "extraction_rule": "1 if 'openssh' in version.lower() pre-cutoff else 0",
+        "dtype": "int",
+        "missing_behavior": "0 when cowrie.client.version is absent",
+        "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+        "prospective_safe": True,
+    },
+    "s1_is_libssh": {
+        "source_event": "cowrie.client.version",
+        "extraction_rule": "1 if 'libssh' in version.lower() pre-cutoff else 0",
+        "dtype": "int",
+        "missing_behavior": "0 when cowrie.client.version is absent",
+        "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+        "prospective_safe": True,
+    },
+    "s1_is_paramiko": {
+        "source_event": "cowrie.client.version",
+        "extraction_rule": "1 if 'paramiko' in version.lower() pre-cutoff else 0",
+        "dtype": "int",
+        "missing_behavior": "0 when cowrie.client.version is absent",
+        "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+        "prospective_safe": True,
+    },
+    "s1_is_go": {
+        "source_event": "cowrie.client.version",
+        "extraction_rule": "1 if Go SSH client banner (ssh-2.0-go / golang) observed pre-cutoff else 0",
+        "dtype": "int",
+        "missing_behavior": "0 when cowrie.client.version is absent",
+        "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+        "prospective_safe": True,
+    },
+    "s1_kex_count": {
+        "source_event": "cowrie.client.kex",
+        "extraction_rule": "len(kexAlgs) parsed from list or JSON/CSV list string pre-cutoff",
+        "dtype": "int",
+        "missing_behavior": "0 when cowrie.client.kex or kexAlgs is absent",
+        "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+        "prospective_safe": True,
+    },
+    "s1_cipher_count": {
+        "source_event": "cowrie.client.kex",
+        "extraction_rule": "len(encCS) parsed from list or JSON/CSV list string pre-cutoff",
+        "dtype": "int",
+        "missing_behavior": "0 when cowrie.client.kex or encCS is absent",
+        "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+        "prospective_safe": True,
+    },
+    "s1_mac_count": {
+        "source_event": "cowrie.client.kex",
+        "extraction_rule": "len(macCS) parsed from list or JSON/CSV list string pre-cutoff",
+        "dtype": "int",
+        "missing_behavior": "0 when cowrie.client.kex or macCS is absent",
+        "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+        "prospective_safe": True,
+    },
+    "s1_comp_count": {
+        "source_event": "cowrie.client.kex",
+        "extraction_rule": "len(compCS) parsed from list or JSON/CSV list string pre-cutoff",
+        "dtype": "int",
+        "missing_behavior": "0 when cowrie.client.kex or compCS is absent",
+        "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+        "prospective_safe": True,
+    },
+    "s2_failed_logins": {
+        "source_event": "cowrie.login.failed",
+        "extraction_rule": "count of deduplicated cowrie.login.failed events strictly before cutoff",
+        "dtype": "int",
+        "missing_behavior": "0 when no failed login events occur before cutoff",
+        "availability_boundary": "AUTH_PHASE_S2_PRE_CUTOFF",
+        "prospective_safe": True,
+    },
+    "pre_pty": {
+        "source_event": "cowrie.client.size",
+        "extraction_rule": "1 if cowrie.client.size occurs strictly before first command/transfer/direct-tcpip else 0",
+        "dtype": "int",
+        "missing_behavior": "0 when absent or only observed at/after cutoff (never uses whole-session PTY)",
+        "availability_boundary": "PRE_COMMAND_S3_CHANNEL",
+        "prospective_safe": True,
+    },
+}
 
 STAGE_ALLOWED_FEATURES = {
     'S1': ['cnt_session_connect', 'cnt_client_version', 'cnt_client_kex'],
@@ -25,6 +153,67 @@ EVENT_COUNTERS = {
     'cowrie.client.var': 'cnt_client_var',
     'cowrie.session.params': 'cnt_session_params',
 }
+
+
+def classify_ssh_client_family(version: Any) -> dict[str, int]:
+    """Derive deterministic S1 banner length and client-family indicator flags."""
+    raw = str(version or "")
+    ver = raw.strip().lower()
+    is_go = int(
+        ver == "ssh-2.0-go"
+        or ver.startswith(("ssh-2.0-go_", "ssh-2.0-go-", "ssh-2.0-go "))
+        or "golang" in ver
+    )
+    return {
+        "s1_ver_len": len(raw),
+        "s1_is_openssh": 1 if "openssh" in ver else 0,
+        "s1_is_libssh": 1 if "libssh" in ver else 0,
+        "s1_is_paramiko": 1 if "paramiko" in ver else 0,
+        "s1_is_go": is_go,
+    }
+
+
+def validate_s3_precmd_schema(schema_version: str) -> None:
+    """Validate explicit Sprint 12 schema version string."""
+    if schema_version != S3_PRECMD_SCHEMA_VERSION:
+        raise ValueError(
+            f"Unsupported S3 pre-command schema version {schema_version!r}; "
+            f"expected {S3_PRECMD_SCHEMA_VERSION!r}"
+        )
+
+
+def _safe_nonneg_int_feature(val: Any) -> int:
+    if isinstance(val, bool):
+        return 1 if val else 0
+    if val is None:
+        return 0
+    try:
+        fval = float(val)
+    except (TypeError, ValueError):
+        return 0
+    if not math.isfinite(fval):
+        return 0
+    return max(0, int(fval))
+
+
+def s3_precmd_vector(
+    features: Mapping[str, Any],
+    *,
+    schema_version: str = S3_PRECMD_SCHEMA_VERSION,
+) -> list[int]:
+    """Return ordered canonical integer vector for `s3_precmd_v2` features."""
+    validate_s3_precmd_schema(schema_version)
+    return [_safe_nonneg_int_feature(features.get(name, 0)) for name in S3_PRECMD_FEATURES]
+
+
+def s3_precmd_dict(
+    features: Mapping[str, Any],
+    *,
+    schema_version: str = S3_PRECMD_SCHEMA_VERSION,
+) -> dict[str, int]:
+    """Return canonical ordered feature dictionary for `s3_precmd_v2`."""
+    vec = s3_precmd_vector(features, schema_version=schema_version)
+    return dict(zip(S3_PRECMD_FEATURES, vec))
 
 
 def stage_vector(stage, counters):

@@ -13,8 +13,12 @@ from statistics import median
 from dashboard.evidence import labels
 
 try:
-    from gatekeeper.features import STAGE_ALLOWED_FEATURES as _GK_STAGE_FEATURES
+    from gatekeeper.features import (
+        S3_PRECMD_FEATURES as _GK_S3_PRECMD_FEATURES,
+        STAGE_ALLOWED_FEATURES as _GK_STAGE_FEATURES,
+    )
     _CANONICAL_S3_COUNTERS = tuple(_GK_STAGE_FEATURES["S3"])
+    _CANONICAL_S3_PRECMD = tuple(_GK_S3_PRECMD_FEATURES)
 except ImportError:
     _CANONICAL_S3_COUNTERS = (
         "cnt_session_connect",
@@ -27,16 +31,29 @@ except ImportError:
         "cnt_client_var",
         "cnt_session_params",
     )
+    _CANONICAL_S3_PRECMD = (
+        "s1_ver_len",
+        "s1_has_hassh",
+        "s1_is_openssh",
+        "s1_is_libssh",
+        "s1_is_paramiko",
+        "s1_is_go",
+        "s1_kex_count",
+        "s1_cipher_count",
+        "s1_mac_count",
+        "s1_comp_count",
+        "s2_failed_logins",
+        "pre_pty",
+    )
 
 _PRIMARY_BOUNDARIES = frozenset({"cowrie.session.params"})
 _FALLBACK_BOUNDARIES = frozenset({"cowrie.client.size", "cowrie.client.var"})
 _EXPECTED_SNAPSHOT_VERSION = "s3_snapshot_v1"
 _ALLOWED_PROSPECTIVE_PROVENANCES = frozenset({"LAB", "LIVE"})
 _CANONICAL_S3_ALLOWLIST = frozenset({
-    "s1_ver_len", "s1_has_hassh", "s1_is_openssh", "s1_is_libssh", "s1_is_paramiko",
-    "s1_kex_count", "s1_cipher_count", "s1_mac_count", "s1_comp_count",
-    "s2_auth_attempts", "s2_failed_logins", "s2_has_success",
+    "s2_auth_attempts", "s2_has_success",
     "s3_has_pty", "s3_term_width", "s3_term_height", "s3_is_exec", "has_pty",
+    *_CANONICAL_S3_PRECMD,
     *_CANONICAL_S3_COUNTERS,
 })
 _POST_DECISION_KEYS = frozenset({

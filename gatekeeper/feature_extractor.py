@@ -12,14 +12,51 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import hashlib
+import json
 import math
 import re
 import threading
-from typing import Any
-from gatekeeper.features import EVENT_COUNTERS, stage_counters
+from typing import Any, Mapping, Sequence
+from gatekeeper.features import (
+    EVENT_COUNTERS,
+    S3_PRECMD_CUTOFF_EVENTS,
+    S3_PRECMD_SCHEMA_VERSION,
+    classify_ssh_client_family,
+    s3_precmd_dict,
+    stage_counters,
+    validate_s3_precmd_schema,
+)
 
 
-def normalize_event_timestamp(event: dict[str, Any]) -> str:
+def parse_event_timestamp(event_or_value: Any) -> datetime | None:
+    """Parse an event timestamp string or event dict into a UTC datetime, or None if invalid."""
+    if isinstance(event_or_value, Mapping):
+        ts_str = normalize_event_timestamp(event_or_value)
+    elif isinstance(event_or_value, (int, float)) and not isinstance(event_or_value, bool):
+        f_val = float(event_or_value)
+        if not math.isfinite(f_val):
+            return None
+        try:
+            return datetime.fromtimestamp(f_val, tz=timezone.utc)
+        except (ValueError, TypeError, OverflowError, OSError):
+            return None
+    elif isinstance(event_or_value, str):
+        ts_str = event_or_value.strip()
+    else:
+        return None
+    if not ts_str:
+        return None
+    normalized = ts_str[:-1] + "+00:00" if ts_str.endswith("Z") else ts_str
+    try:
+        dt = datetime.fromisoformat(normalized)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def normalize_event_timestamp(event: Mapping[str, Any]) -> str:
     """Resolve an event timestamp string from Cowrie `timestamp`/`ts` or Twisted `time` float."""
     ev_ts = event.get("timestamp") or event.get("ts")
     if ev_ts is not None and str(ev_ts).strip():
@@ -72,6 +109,16 @@ class SessionFeatureExtractor:
             self._frozen_s3_snapshot: dict[str, Any] | None = None
             self._pending_s3_fallback_snapshot: dict[str, Any] | None = None
             self._missing_s3_reason: str | None = None
+            # Strict Sprint 12 pre-command cutoff & schema tracking
+            self.pre_cmd_cutoff_reached: bool = False
+            self.pre_pty: bool = False
+            self.pre_cmd_failed_logins: int = 0
+            self.cutoff_event: str | None = None
+            self.cutoff_ts: datetime | None = None
+            self.ambiguous_cutoff_boundary: bool = False
+            self._pre_boundary_timestamps: set[datetime] = set()
+            self._seen_event_uids: set[str] = set()
+            self._seen_pre_cutoff_signatures: set[tuple[str, str, str]] = set()
             # Strictly post-S3 outcome tracking (populated only after frozen S3 boundary)
             self.post_s3_command_hashes: set[str] = set()
             self.post_s3_cmd_count: int = 0
@@ -99,9 +146,17 @@ class SessionFeatureExtractor:
     @staticmethod
     def _to_list(val: Any) -> list[str]:
         if isinstance(val, list):
-            return [str(x) for x in val]
+            return [str(x) for x in val if x is not None and str(x) != ""]
         if isinstance(val, str) and val.strip():
-            return [x.strip() for x in val.split(",") if x.strip()]
+            stripped = val.strip()
+            if stripped.startswith("[") and stripped.endswith("]"):
+                try:
+                    parsed = json.loads(stripped)
+                    if isinstance(parsed, list):
+                        return [str(x) for x in parsed if x is not None and str(x) != ""]
+                except (ValueError, TypeError):
+                    pass
+            return [x.strip() for x in stripped.split(",") if x.strip()]
         return []
 
     @staticmethod
@@ -149,16 +204,20 @@ class SessionFeatureExtractor:
             and isinstance(raw_seq, int)
             and raw_seq >= 1
         )
-        raw_uid = event.get("event_uid") or event.get("event_uuid") or event.get("uuid")
+        raw_uid = event.get("event_uid") or event.get("event_uuid")
         uid_str = str(raw_uid).strip() if raw_uid is not None and str(raw_uid).strip() else ""
+        parsed_dt = parse_event_timestamp(event)
 
-        if self._frozen_s3_snapshot is not None:
-            if valid_ext_seq and (event_id, raw_seq) in self._seen_external_seq_pairs:
+        if valid_ext_seq and (event_id, raw_seq) in self._seen_external_seq_pairs:
+            if self._frozen_s3_snapshot is not None:
                 self.post_s3_duplicate_events_ignored += 1
-                return
-            if uid_str and uid_str in self._seen_post_s3_event_uids:
+            return
+        if uid_str and uid_str in self._seen_event_uids:
+            if self._frozen_s3_snapshot is not None:
                 self.post_s3_duplicate_events_ignored += 1
-                return
+            return
+
+        if self._frozen_s3_snapshot is not None or self.pre_cmd_cutoff_reached:
             if event_id in (
                 "cowrie.command.input",
                 "cowrie.session.file_download",
@@ -183,7 +242,35 @@ class SessionFeatureExtractor:
                     self.post_s3_duplicate_events_ignored += 1
                     return
                 self._seen_post_s3_signatures.add(sig)
-            if uid_str:
+        if self._frozen_s3_snapshot is None and (
+            event_id in (
+                "cowrie.client.version",
+                "cowrie.client.kex",
+                "cowrie.client.fingerprint",
+                "cowrie.login.failed",
+                "cowrie.login.success",
+                "cowrie.client.size",
+            )
+            and ev_ts_str
+            and not valid_ext_seq
+            and not uid_str
+        ):
+            pre_parts = (
+                event.get("version") or "",
+                event.get("hassh") or "",
+                event.get("username") or "",
+                event.get("password") or "",
+                event.get("width") if event.get("width") is not None else "",
+                event.get("height") if event.get("height") is not None else "",
+            )
+            pre_sig = (event_id, "|".join(str(p).strip() for p in pre_parts), ev_ts_str)
+            if pre_sig in self._seen_pre_cutoff_signatures:
+                return
+            self._seen_pre_cutoff_signatures.add(pre_sig)
+
+        if uid_str:
+            self._seen_event_uids.add(uid_str)
+            if self._frozen_s3_snapshot is not None:
                 self._seen_post_s3_event_uids.add(uid_str)
 
         if valid_ext_seq:
@@ -201,30 +288,84 @@ class SessionFeatureExtractor:
         if event_id in EVENT_COUNTERS:
             self.counters[EVENT_COUNTERS[event_id]] += 1
 
+        is_cutoff_event = event_id in S3_PRECMD_CUTOFF_EVENTS
+        if event_id in ("cowrie.session.exec", "cowrie.channel.exec") or event_id.startswith("cowrie.exec"):
+            exec_cmd_chk = event.get("input") or event.get("command") or event.get("cmd") or event.get("exec")
+            explicit_false_chk = ("is_exec" in event and not self._parse_bool_flag(event.get("is_exec")))
+            if not explicit_false_chk and (
+                (isinstance(exec_cmd_chk, str) and bool(exec_cmd_chk.strip()))
+                or self._parse_bool_flag(event.get("is_exec"))
+                or exec_cmd_chk is None
+            ):
+                is_cutoff_event = True
+
+        is_first_cutoff = is_cutoff_event and not self.pre_cmd_cutoff_reached
+        if is_first_cutoff:
+            self.pre_cmd_cutoff_reached = True
+            self.cutoff_event = event_id
+            self.cutoff_ts = parsed_dt
+            if parsed_dt is not None and not valid_ext_seq and parsed_dt in self._pre_boundary_timestamps:
+                self.ambiguous_cutoff_boundary = True
+
+        pre_cutoff_allowed = (
+            not self.pre_cmd_cutoff_reached
+            and not is_cutoff_event
+            and (
+                self.cutoff_ts is None
+                or parsed_dt is None
+                or parsed_dt < self.cutoff_ts
+            )
+        )
+        _pre_boundary_ev_ids = (
+            "cowrie.client.version",
+            "cowrie.client.kex",
+            "cowrie.client.fingerprint",
+            "cowrie.login.failed",
+            "cowrie.login.success",
+            "cowrie.client.size",
+        )
+        if not self.pre_cmd_cutoff_reached and parsed_dt is not None and event_id in _pre_boundary_ev_ids:
+            self._pre_boundary_timestamps.add(parsed_dt)
+        elif (
+            not is_first_cutoff
+            and self.pre_cmd_cutoff_reached
+            and event_id in _pre_boundary_ev_ids
+            and parsed_dt is not None
+            and self.cutoff_ts is not None
+            and parsed_dt == self.cutoff_ts
+            and not valid_ext_seq
+        ):
+            self.ambiguous_cutoff_boundary = True
+
         # Top-level field ingestion (data_all flat schema compatibility)
-        if event.get("version"):
-            self.client_version = str(event.get("version", ""))
-        if event.get("hassh"):
-            self.hassh = str(event.get("hassh", ""))
+        if pre_cutoff_allowed:
+            if event.get("version"):
+                self.client_version = str(event.get("version", ""))
+            if event.get("hassh"):
+                self.hassh = str(event.get("hassh", ""))
 
-        if event.get("width") or event.get("height"):
-            self.has_pty = True
-            try:
-                self.term_width = int(event.get("width", 0) or 0)
-                self.term_height = int(event.get("height", 0) or 0)
-            except (ValueError, TypeError):
-                pass
+            if (event.get("width") is not None and event.get("width") != "") or (
+                event.get("height") is not None and event.get("height") != ""
+            ):
+                if not event_id:
+                    self.has_pty = True
+                    self.pre_pty = True
+                    try:
+                        self.term_width = int(event.get("width", 0) or 0)
+                        self.term_height = int(event.get("height", 0) or 0)
+                    except (ValueError, TypeError):
+                        pass
 
-        if event.get("kexAlgs"):
-            self.kex_algs = self._to_list(event.get("kexAlgs"))
-        if event.get("keyAlgs"):
-            self.key_algs = self._to_list(event.get("keyAlgs"))
-        if event.get("encCS"):
-            self.ciphers = self._to_list(event.get("encCS"))
-        if event.get("macCS"):
-            self.macs = self._to_list(event.get("macCS"))
-        if event.get("compCS"):
-            self.compressions = self._to_list(event.get("compCS"))
+            if event.get("kexAlgs"):
+                self.kex_algs = self._to_list(event.get("kexAlgs"))
+            if event.get("keyAlgs"):
+                self.key_algs = self._to_list(event.get("keyAlgs"))
+            if event.get("encCS"):
+                self.ciphers = self._to_list(event.get("encCS"))
+            if event.get("macCS"):
+                self.macs = self._to_list(event.get("macCS"))
+            if event.get("compCS"):
+                self.compressions = self._to_list(event.get("compCS"))
 
         # Flat aggregate execution / transfer counters (only when not streaming an eventid)
         if not event_id:
@@ -245,30 +386,33 @@ class SessionFeatureExtractor:
 
         elif event_id == "cowrie.client.version":
             self.cnt_client_version += 1
-            if event.get("version"):
+            if pre_cutoff_allowed and event.get("version"):
                 self.client_version = str(event.get("version", ""))
 
         elif event_id == "cowrie.client.kex":
             self.cnt_client_kex += 1
-            if event.get("kexAlgs"):
-                self.kex_algs = self._to_list(event.get("kexAlgs"))
-            if event.get("keyAlgs"):
-                self.key_algs = self._to_list(event.get("keyAlgs"))
-            if event.get("encCS"):
-                self.ciphers = self._to_list(event.get("encCS"))
-            if event.get("macCS"):
-                self.macs = self._to_list(event.get("macCS"))
-            if event.get("compCS"):
-                self.compressions = self._to_list(event.get("compCS"))
+            if pre_cutoff_allowed:
+                if event.get("kexAlgs"):
+                    self.kex_algs = self._to_list(event.get("kexAlgs"))
+                if event.get("keyAlgs"):
+                    self.key_algs = self._to_list(event.get("keyAlgs"))
+                if event.get("encCS"):
+                    self.ciphers = self._to_list(event.get("encCS"))
+                if event.get("macCS"):
+                    self.macs = self._to_list(event.get("macCS"))
+                if event.get("compCS"):
+                    self.compressions = self._to_list(event.get("compCS"))
 
         elif event_id == "cowrie.client.fingerprint":
             self.cnt_client_fingerprint += 1
-            if event.get("hassh"):
+            if pre_cutoff_allowed and event.get("hassh"):
                 self.hassh = str(event.get("hassh", ""))
 
         elif event_id == "cowrie.login.failed":
             self.auth_attempts += 1
             self.failed_logins += 1
+            if pre_cutoff_allowed:
+                self.pre_cmd_failed_logins += 1
 
         elif event_id == "cowrie.login.success":
             self.auth_attempts += 1
@@ -279,6 +423,8 @@ class SessionFeatureExtractor:
         elif event_id == "cowrie.client.size":
             self.cnt_client_size += 1
             self.has_pty = True
+            if pre_cutoff_allowed:
+                self.pre_pty = True
             try:
                 self.term_width = int(event.get("width", 0) or 0)
                 self.term_height = int(event.get("height", 0) or 0)
@@ -515,15 +661,16 @@ class SessionFeatureExtractor:
             return self._extract_stage_features_unlocked(stage)
 
     def _extract_stage_features_unlocked(self, stage: str) -> dict[str, float | int]:
-        ver = self.client_version.lower()
+        family = classify_ssh_client_family(self.client_version)
 
         # S1 Handshake features
         feats: dict[str, float | int] = {
-            "s1_ver_len": len(self.client_version),
+            "s1_ver_len": family["s1_ver_len"],
             "s1_has_hassh": 1 if self.hassh else 0,
-            "s1_is_openssh": 1 if "openssh" in ver else 0,
-            "s1_is_libssh": 1 if "libssh" in ver else 0,
-            "s1_is_paramiko": 1 if "paramiko" in ver else 0,
+            "s1_is_openssh": family["s1_is_openssh"],
+            "s1_is_libssh": family["s1_is_libssh"],
+            "s1_is_paramiko": family["s1_is_paramiko"],
+            "s1_is_go": family["s1_is_go"],
             "s1_kex_count": len(self.kex_algs),
             "s1_cipher_count": len(self.ciphers),
             "s1_mac_count": len(self.macs),
@@ -537,7 +684,7 @@ class SessionFeatureExtractor:
         # S2 Authentication features
         feats.update({
             "s2_auth_attempts": self.auth_attempts,
-            "s2_failed_logins": self.failed_logins,
+            "s2_failed_logins": self.pre_cmd_failed_logins if self.pre_cmd_cutoff_reached else self.failed_logins,
             "s2_has_success": 1 if self.auth_success else 0,
             **stage_counters('S2', self.counters),
         })
@@ -552,6 +699,7 @@ class SessionFeatureExtractor:
             "s3_is_exec": 1 if self.is_exec else 0,
             **stage_counters('S3', self.counters),
             "has_pty": 1 if self.has_pty else 0,
+            "pre_pty": 1 if self.pre_pty else 0,
         })
         if stage == "S3":
             return feats
@@ -581,6 +729,17 @@ class SessionFeatureExtractor:
         })
         return feats
 
+    def extract_s3_precmd_features(
+        self,
+        *,
+        schema_version: str = S3_PRECMD_SCHEMA_VERSION,
+    ) -> dict[str, int]:
+        """Extract canonical Sprint 12 versioned S3 pre-command integer features."""
+        validate_s3_precmd_schema(schema_version)
+        with self._lock:
+            s3_feats = self._extract_stage_features_unlocked("S3")
+            return s3_precmd_dict(s3_feats, schema_version=schema_version)
+
 
 def extract_session_features_from_events(
     events: list[dict[str, Any]],
@@ -591,3 +750,168 @@ def extract_session_features_from_events(
     for ev in events:
         extractor.ingest_event(ev)
     return extractor.extract_stage_features(stage)
+
+
+def extract_precmd_s3_session(
+    events: Sequence[Mapping[str, Any]],
+    *,
+    schema_version: str = S3_PRECMD_SCHEMA_VERSION,
+    require_complete: bool = True,
+    require_strict_order: bool = True,
+) -> dict[str, Any]:
+    """Extract leakage-resistant S3 pre-command features and separate outcome for one session."""
+    validate_s3_precmd_schema(schema_version)
+    if not events:
+        return {
+            "eligible": False,
+            "exclusion_reason": "empty_events",
+            "schema_version": schema_version,
+            "features": None,
+            "outcome": None,
+        }
+
+    normalized_rows: list[tuple[int, dict[str, Any], datetime | None]] = []
+    has_connect = False
+    has_closed = False
+    connect_ts: datetime | None = None
+    closed_ts: datetime | None = None
+    saw_malformed = False
+    saw_missing_ts = False
+    all_have_seq = True
+
+    for idx, raw_ev in enumerate(events):
+        if not isinstance(raw_ev, Mapping):
+            saw_malformed = True
+            continue
+        ev = dict(raw_ev)
+        raw_eid = ev.get("eventid")
+        if raw_eid is None or not str(raw_eid).strip():
+            saw_malformed = True
+            continue
+        eid = str(raw_eid).strip()
+        raw_seq = ev.get("seq")
+        if raw_seq is None or isinstance(raw_seq, bool) or not isinstance(raw_seq, int) or raw_seq < 1:
+            all_have_seq = False
+        dt = parse_event_timestamp(ev)
+        if dt is None:
+            saw_missing_ts = True
+        if eid == "cowrie.session.connect":
+            has_connect = True
+            if dt is not None and (connect_ts is None or dt < connect_ts):
+                connect_ts = dt
+        elif eid == "cowrie.session.closed":
+            has_closed = True
+            if dt is not None and (closed_ts is None or dt > closed_ts):
+                closed_ts = dt
+        normalized_rows.append((idx, ev, dt))
+
+    if not normalized_rows or saw_malformed and not has_connect:
+        return {
+            "eligible": False,
+            "exclusion_reason": "malformed_events",
+            "schema_version": schema_version,
+            "features": None,
+            "outcome": None,
+        }
+
+    if require_complete and (not has_connect or not has_closed):
+        return {
+            "eligible": False,
+            "exclusion_reason": "incomplete_session_missing_connect_or_closed",
+            "schema_version": schema_version,
+            "features": None,
+            "outcome": None,
+        }
+
+    if require_strict_order:
+        if all_have_seq:
+            ordered_events = [row[1] for row in normalized_rows]
+            prev_seq = 0
+            seen_seq_eid: set[tuple[str, int]] = set()
+            for ev in ordered_events:
+                eid = str(ev["eventid"]).strip()
+                sq = int(ev["seq"])
+                if (eid, sq) in seen_seq_eid:
+                    continue
+                seen_seq_eid.add((eid, sq))
+                if sq < prev_seq:
+                    return {
+                        "eligible": False,
+                        "exclusion_reason": "regressive_event_sequence",
+                        "schema_version": schema_version,
+                        "features": None,
+                        "outcome": None,
+                    }
+                prev_seq = sq
+        else:
+            if saw_missing_ts:
+                return {
+                    "eligible": False,
+                    "exclusion_reason": "missing_or_invalid_timestamp",
+                    "schema_version": schema_version,
+                    "features": None,
+                    "outcome": None,
+                }
+            if connect_ts is not None and closed_ts is not None and closed_ts < connect_ts:
+                return {
+                    "eligible": False,
+                    "exclusion_reason": "closed_before_connect",
+                    "schema_version": schema_version,
+                    "features": None,
+                    "outcome": None,
+                }
+            normalized_rows.sort(key=lambda item: (item[2] or datetime.min.replace(tzinfo=timezone.utc), item[0]))
+            ordered_events = [row[1] for row in normalized_rows]
+    else:
+        ordered_events = [row[1] for row in normalized_rows]
+
+    extractor = SessionFeatureExtractor()
+    for ev in ordered_events:
+        extractor.ingest_event(ev)
+
+    if require_strict_order and extractor.ambiguous_cutoff_boundary:
+        return {
+            "eligible": False,
+            "exclusion_reason": "ambiguous_cutoff_timestamp",
+            "schema_version": schema_version,
+            "features": None,
+            "outcome": None,
+        }
+
+    s3_reached = bool(extractor.auth_success or extractor.pre_pty or len(extractor.commands) > 0)
+    if not s3_reached:
+        return {
+            "eligible": False,
+            "exclusion_reason": "not_s3_reached",
+            "schema_version": schema_version,
+            "features": None,
+            "outcome": None,
+        }
+
+    features = extractor.extract_s3_precmd_features(schema_version=schema_version)
+
+    # Compute post-S3 ground-truth outcome separately (never part of features).
+    distinct_cmds = len({c for c in extractor.commands if c})
+    has_transfer = int((extractor.cnt_file_download + extractor.cnt_file_upload) > 0)
+    has_tcpip = int(extractor.cnt_direct_tcpip_request > 0)
+    value_label = 1 if (distinct_cmds >= 5 or has_transfer > 0 or has_tcpip > 0) else 0
+
+    return {
+        "eligible": True,
+        "exclusion_reason": None,
+        "schema_version": schema_version,
+        "features": features,
+        "outcome": {
+            "value_label": value_label,
+            "distinct_cmd_count": distinct_cmds,
+            "cmd_count": len(extractor.commands),
+            "has_transfer": has_transfer,
+            "has_tcpip": has_tcpip,
+        },
+        "boundary": {
+            "cutoff_reached": extractor.pre_cmd_cutoff_reached,
+            "cutoff_event": extractor.cutoff_event,
+            "has_connect": has_connect,
+            "has_closed": has_closed,
+        },
+    }

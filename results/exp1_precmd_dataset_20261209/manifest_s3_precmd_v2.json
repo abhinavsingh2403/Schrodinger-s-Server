@@ -1,0 +1,325 @@
+{
+  "generated_at_utc": "2026-12-09T16:21:21.479981+00:00",
+  "schema_version": "s3_precmd_v2",
+  "features": [
+    "s1_ver_len",
+    "s1_has_hassh",
+    "s1_is_openssh",
+    "s1_is_libssh",
+    "s1_is_paramiko",
+    "s1_is_go",
+    "s1_kex_count",
+    "s1_cipher_count",
+    "s1_mac_count",
+    "s1_comp_count",
+    "s2_failed_logins",
+    "pre_pty"
+  ],
+  "feature_specs": {
+    "s1_ver_len": {
+      "source_event": "cowrie.client.version",
+      "extraction_rule": "len(str(version).strip()) clipped >= 0 from pre-cutoff handshake event",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.version is absent or empty",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_has_hassh": {
+      "source_event": "cowrie.client.kex / cowrie.client.fingerprint",
+      "extraction_rule": "1 if non-empty hassh fingerprint string observed pre-cutoff else 0",
+      "dtype": "int",
+      "missing_behavior": "0 when hassh is absent or empty",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_is_openssh": {
+      "source_event": "cowrie.client.version",
+      "extraction_rule": "1 if 'openssh' in version.lower() pre-cutoff else 0",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.version is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_is_libssh": {
+      "source_event": "cowrie.client.version",
+      "extraction_rule": "1 if 'libssh' in version.lower() pre-cutoff else 0",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.version is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_is_paramiko": {
+      "source_event": "cowrie.client.version",
+      "extraction_rule": "1 if 'paramiko' in version.lower() pre-cutoff else 0",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.version is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_is_go": {
+      "source_event": "cowrie.client.version",
+      "extraction_rule": "1 if Go SSH client banner (ssh-2.0-go / golang) observed pre-cutoff else 0",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.version is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_kex_count": {
+      "source_event": "cowrie.client.kex",
+      "extraction_rule": "len(kexAlgs) parsed from list or JSON/CSV list string pre-cutoff",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.kex or kexAlgs is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_cipher_count": {
+      "source_event": "cowrie.client.kex",
+      "extraction_rule": "len(encCS) parsed from list or JSON/CSV list string pre-cutoff",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.kex or encCS is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_mac_count": {
+      "source_event": "cowrie.client.kex",
+      "extraction_rule": "len(macCS) parsed from list or JSON/CSV list string pre-cutoff",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.kex or macCS is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_comp_count": {
+      "source_event": "cowrie.client.kex",
+      "extraction_rule": "len(compCS) parsed from list or JSON/CSV list string pre-cutoff",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.kex or compCS is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s2_failed_logins": {
+      "source_event": "cowrie.login.failed",
+      "extraction_rule": "count of deduplicated cowrie.login.failed events strictly before cutoff",
+      "dtype": "int",
+      "missing_behavior": "0 when no failed login events occur before cutoff",
+      "availability_boundary": "AUTH_PHASE_S2_PRE_CUTOFF",
+      "prospective_safe": true
+    },
+    "pre_pty": {
+      "source_event": "cowrie.client.size",
+      "extraction_rule": "1 if cowrie.client.size occurs strictly before first command/transfer/direct-tcpip else 0",
+      "dtype": "int",
+      "missing_behavior": "0 when absent or only observed at/after cutoff (never uses whole-session PTY)",
+      "availability_boundary": "PRE_COMMAND_S3_CHANNEL",
+      "prospective_safe": true
+    }
+  },
+  "parquet_artifacts": {
+    "train": {
+      "path": "results\\exp1_precmd_dataset_20261209\\train_s3_precmd_v2.parquet",
+      "filename": "train_s3_precmd_v2.parquet",
+      "rows": 55039,
+      "sha256": "01918274a94a51c3fda37f5e67a01347986ab18dd912f188b54f6e36a507653d",
+      "size_bytes": 1142195
+    },
+    "validation": {
+      "path": "results\\exp1_precmd_dataset_20261209\\validation_s3_precmd_v2.parquet",
+      "filename": "validation_s3_precmd_v2.parquet",
+      "rows": 52184,
+      "sha256": "4118aff094a9fb68ae3ba8f7665c71383ae0a6c364e5ed621b10876c63149ecc",
+      "size_bytes": 1159063
+    },
+    "test": {
+      "path": "results\\exp1_precmd_dataset_20261209\\test_s3_precmd_v2.parquet",
+      "filename": "test_s3_precmd_v2.parquet",
+      "rows": 64219,
+      "sha256": "a81d892f3fe3eab6f4efc342d026d6d3ed17e64a543ffc867396334b2f92ce38",
+      "size_bytes": 1184900
+    }
+  },
+  "day_statistics": {
+    "train": [
+      {
+        "day": "2025-07-07",
+        "source_file": "2025-07-07.json.gz",
+        "total_sessions_scanned": 584319,
+        "invalid_event_lines": 0,
+        "eligible_sessions": 55039,
+        "positives": 18685,
+        "negatives": 36354,
+        "base_rate": 0.339487,
+        "exclusions": {
+          "incomplete_session_missing_connect_or_closed": 5272,
+          "not_s3_reached": 524008
+        },
+        "cutoff_event_distribution": {
+          "NO_POST_S3_CUTOFF": 3741,
+          "cowrie.command.input": 48543,
+          "cowrie.direct-tcpip.request": 2538,
+          "cowrie.session.file_upload": 217
+        }
+      }
+    ],
+    "validation": [
+      {
+        "day": "2025-08-03",
+        "source_file": "2025-08-03.json.gz",
+        "total_sessions_scanned": 841952,
+        "invalid_event_lines": 0,
+        "eligible_sessions": 52184,
+        "positives": 14938,
+        "negatives": 37246,
+        "base_rate": 0.286256,
+        "exclusions": {
+          "incomplete_session_missing_connect_or_closed": 8189,
+          "ip_overlap_purged": 232311,
+          "not_s3_reached": 549268
+        },
+        "cutoff_event_distribution": {
+          "NO_POST_S3_CUTOFF": 12618,
+          "cowrie.command.input": 36319,
+          "cowrie.direct-tcpip.request": 3102,
+          "cowrie.session.file_upload": 145
+        }
+      }
+    ],
+    "test": [
+      {
+        "day": "2025-08-09",
+        "source_file": "2025-08-09.json.gz",
+        "total_sessions_scanned": 825117,
+        "invalid_event_lines": 0,
+        "eligible_sessions": 64219,
+        "positives": 1977,
+        "negatives": 62242,
+        "base_rate": 0.030785,
+        "exclusions": {
+          "incomplete_session_missing_connect_or_closed": 862,
+          "ip_overlap_purged": 462121,
+          "not_s3_reached": 297915
+        },
+        "cutoff_event_distribution": {
+          "NO_POST_S3_CUTOFF": 1154,
+          "cowrie.command.input": 62778,
+          "cowrie.direct-tcpip.request": 189,
+          "cowrie.session.file_upload": 98
+        }
+      }
+    ]
+  },
+  "validation": {
+    "passed": true,
+    "schema_version": "s3_precmd_v2",
+    "privacy_violations": 0,
+    "schema_errors": [],
+    "schema_error_count": 0,
+    "cross_split_session_overlap": 0,
+    "cross_split_visitor_overlap": 0,
+    "splits": {
+      "train": {
+        "rows": 55039,
+        "positives": 18685,
+        "negatives": 36354,
+        "base_rate": 0.339487,
+        "complete_rows": 55039,
+        "feature_completeness_fraction": {
+          "s1_ver_len": 1.0,
+          "s1_has_hassh": 1.0,
+          "s1_is_openssh": 1.0,
+          "s1_is_libssh": 1.0,
+          "s1_is_paramiko": 1.0,
+          "s1_is_go": 1.0,
+          "s1_kex_count": 1.0,
+          "s1_cipher_count": 1.0,
+          "s1_mac_count": 1.0,
+          "s1_comp_count": 1.0,
+          "s2_failed_logins": 1.0,
+          "pre_pty": 1.0
+        },
+        "feature_nonzero_fraction": {
+          "s1_ver_len": 1.0,
+          "s1_has_hassh": 1.0,
+          "s1_is_openssh": 0.054216,
+          "s1_is_libssh": 0.088083,
+          "s1_is_paramiko": 0.001326,
+          "s1_is_go": 0.847381,
+          "s1_kex_count": 1.0,
+          "s1_cipher_count": 1.0,
+          "s1_mac_count": 1.0,
+          "s1_comp_count": 1.0,
+          "s2_failed_logins": 0.007104,
+          "pre_pty": 0.008285
+        }
+      },
+      "validation": {
+        "rows": 52184,
+        "positives": 14938,
+        "negatives": 37246,
+        "base_rate": 0.286256,
+        "complete_rows": 52184,
+        "feature_completeness_fraction": {
+          "s1_ver_len": 1.0,
+          "s1_has_hassh": 1.0,
+          "s1_is_openssh": 1.0,
+          "s1_is_libssh": 1.0,
+          "s1_is_paramiko": 1.0,
+          "s1_is_go": 1.0,
+          "s1_kex_count": 1.0,
+          "s1_cipher_count": 1.0,
+          "s1_mac_count": 1.0,
+          "s1_comp_count": 1.0,
+          "s2_failed_logins": 1.0,
+          "pre_pty": 1.0
+        },
+        "feature_nonzero_fraction": {
+          "s1_ver_len": 1.0,
+          "s1_has_hassh": 1.0,
+          "s1_is_openssh": 0.006477,
+          "s1_is_libssh": 0.400602,
+          "s1_is_paramiko": 0.000881,
+          "s1_is_go": 0.567358,
+          "s1_kex_count": 1.0,
+          "s1_cipher_count": 1.0,
+          "s1_mac_count": 1.0,
+          "s1_comp_count": 1.0,
+          "s2_failed_logins": 0.004714,
+          "pre_pty": 0.005768
+        }
+      },
+      "test": {
+        "rows": 64219,
+        "positives": 1977,
+        "negatives": 62242,
+        "base_rate": 0.030785,
+        "complete_rows": 64219,
+        "feature_completeness_fraction": {
+          "s1_ver_len": 1.0,
+          "s1_has_hassh": 1.0,
+          "s1_is_openssh": 1.0,
+          "s1_is_libssh": 1.0,
+          "s1_is_paramiko": 1.0,
+          "s1_is_go": 1.0,
+          "s1_kex_count": 1.0,
+          "s1_cipher_count": 1.0,
+          "s1_mac_count": 1.0,
+          "s1_comp_count": 1.0,
+          "s2_failed_logins": 1.0,
+          "pre_pty": 1.0
+        },
+        "feature_nonzero_fraction": {
+          "s1_ver_len": 1.0,
+          "s1_has_hassh": 1.0,
+          "s1_is_openssh": 0.000529,
+          "s1_is_libssh": 0.040627,
+          "s1_is_paramiko": 0.000374,
+          "s1_is_go": 0.91543,
+          "s1_kex_count": 1.0,
+          "s1_cipher_count": 1.0,
+          "s1_mac_count": 1.0,
+          "s1_comp_count": 1.0,
+          "s2_failed_logins": 0.001744,
+          "pre_pty": 0.000452
+        }
+      }
+    }
+  }
+}

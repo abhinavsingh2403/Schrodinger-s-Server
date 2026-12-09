@@ -60,6 +60,7 @@ CANONICAL_S3_FEATURE_KEYS = frozenset({
     "s1_is_openssh",
     "s1_is_libssh",
     "s1_is_paramiko",
+    "s1_is_go",
     "s1_kex_count",
     "s1_cipher_count",
     "s1_mac_count",
@@ -74,6 +75,7 @@ CANONICAL_S3_FEATURE_KEYS = frozenset({
     "s3_term_height",
     "s3_is_exec",
     "has_pty",
+    "pre_pty",
     # Canonical model_s3 counters (STAGE_ALLOWED_FEATURES["S3"])
     *STAGE_ALLOWED_FEATURES["S3"],
 })
