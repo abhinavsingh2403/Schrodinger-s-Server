@@ -12,9 +12,6 @@
   "docs/FRONTEND_CONTRACT.md:20:267": "documentation or test literal",
   "docs/FRONTEND_NOTES.md:20:372": "documentation or test literal",
   "docs/FRONTEND_NOTES.md:55:38": "documentation or test literal",
-  "gatekeeper/decision_api.py:519:18": "unclear under destination categories: runtime wildcard bind, not a destination",
-  "gatekeeper/decision_api.py:554:44": "unclear under destination categories: runtime wildcard bind, not a destination",
-  "gatekeeper/decision_api.py:554:88": "documentation or test literal",
   "infra/cowrie.cfg:32:11": "documentation or test literal",
   "infra/sensor_entrypoint.py:20:58": "unclear under destination categories: runtime wildcard bind, not a destination",
   "infra/smoke_test.ps1:7:40": "documentation or test literal",
@@ -33,7 +30,6 @@
   "infra/smoke_test.sh:79:32": "documentation or test literal",
   "results/exp0/q1_initial_tests.json:10:2052": "documentation or test literal",
   "results/exp0/q1_tests.json:10:2052": "documentation or test literal",
-  "router/sticky_router.py:41:29": "unclear under destination categories: runtime wildcard bind, not a destination",
   "sensor/run_sensor.py:92:70": "unclear under destination categories: runtime wildcard bind, not a destination",
   "sensor/spike_s1_poc.py:57:34": "documentation or test literal",
   "sensor/spike_s1_poc.py:60:93": "documentation or test literal"

@@ -19,9 +19,6 @@
       "docs/FRONTEND_CONTRACT.md:20:267",
       "docs/FRONTEND_NOTES.md:20:372",
       "docs/FRONTEND_NOTES.md:55:38",
-      "gatekeeper/decision_api.py:519:18",
-      "gatekeeper/decision_api.py:554:44",
-      "gatekeeper/decision_api.py:554:88",
       "infra/cowrie.cfg:32:11",
       "infra/sensor_entrypoint.py:20:58",
       "infra/smoke_test.ps1:7:40",
@@ -40,7 +37,6 @@
       "infra/smoke_test.sh:79:32",
       "results/exp0/q1_initial_tests.json:10:2052",
       "results/exp0/q1_tests.json:10:2052",
-      "router/sticky_router.py:41:29",
       "sensor/run_sensor.py:92:70",
       "sensor/spike_s1_poc.py:57:34",
       "sensor/spike_s1_poc.py:60:93"
@@ -63,7 +59,7 @@
     "findings": [
       "infra/Dockerfile.dashboard:8:53",
       "infra/cowrie.cfg:34:39",
-      "infra/edge_forward.py:30:103",
+      "infra/edge_forward.py:41:103",
       "infra/gatekeeper_entrypoint.py:7:69"
     ]
   },
