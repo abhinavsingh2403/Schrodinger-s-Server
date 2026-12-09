@@ -17,6 +17,7 @@ import http.server
 import json
 import os
 from pathlib import Path
+import socket
 import sqlite3
 import sys
 import time
@@ -476,6 +477,14 @@ class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
             return
         if content_length < 0 or content_length > MAX_REQUEST_BYTES:
             self.send_error(413 if content_length > MAX_REQUEST_BYTES else 400)
+            if content_length > MAX_REQUEST_BYTES:
+                # Finish the response before close can reset a socket with unread data.
+                self.connection.shutdown(socket.SHUT_WR)
+                self.connection.setblocking(False)
+                try:
+                    self.rfile.read(MAX_REQUEST_BYTES + 1)
+                except OSError:
+                    pass
             return
         body = self.rfile.read(content_length) if content_length > 0 else b"{}"
         try:
