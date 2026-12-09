@@ -1,0 +1,18 @@
+{
+  "commit": "19d74a9f7250546b2f9aa2f9ee0de37833936204",
+  "requirements": [
+    "duckdb==2.0.0",
+    "pytest==9.2.0",
+    "colorama==0.4.6",
+    "iniconfig==2.3.1",
+    "packaging==26.3",
+    "pluggy==1.7.0",
+    "Pygments==2.21.0"
+  ],
+  "all_pinned": true,
+  "install": "PASS",
+  "pip_check": "No broken requirements found.",
+  "pytest": "410 passed, 5 skipped in 72.17s (0:01:12)",
+  "pytest_exit": 0,
+  "failures": []
+}
