@@ -30,7 +30,7 @@ from typing import Any
 from gatekeeper.feature_extractor import SessionFeatureExtractor
 from gatekeeper.features import stage_vector, STAGE_ALLOWED_FEATURES
 from gatekeeper.policy import EscalationPolicy, SessionBudget, TIER_RANK
-from gatekeeper.visitor_memory import VisitorMemory, derive_visitor_id, get_masked_id
+from gatekeeper.visitor_memory import VisitorMemory, derive_visitor_id, get_masked_id, resolve_visitor_identity
 
 VALID_PROVENANCES = frozenset({"SYNTHETIC", "LAB", "LIVE", "UNKNOWN"})
 S3_SNAPSHOT_SCHEMA_VERSION = "s3_snapshot_v1"
@@ -294,11 +294,20 @@ class DecisionEngine:
                         decision_reason TEXT NOT NULL,
                         policy_profile TEXT NOT NULL,
                         provenance TEXT NOT NULL,
+                        identity_status TEXT NOT NULL DEFAULT 'ATTRIBUTED',
                         features_json TEXT NOT NULL,
                         created_at_utc TEXT NOT NULL
                     )
                     """
                 )
+                snap_cols = [
+                    row[1]
+                    for row in conn.execute("PRAGMA table_info(s3_decision_snapshots)").fetchall()
+                ]
+                if "identity_status" not in snap_cols:
+                    conn.execute(
+                        "ALTER TABLE s3_decision_snapshots ADD COLUMN identity_status TEXT NOT NULL DEFAULT 'ATTRIBUTED'"
+                    )
                 conn.execute(
                     """
                     CREATE INDEX IF NOT EXISTS idx_s3_snapshots_prov_ts
@@ -335,6 +344,7 @@ class DecisionEngine:
                         outcome_provenance TEXT NOT NULL DEFAULT 'UNKNOWN',
                         outcome_event_seq INTEGER,
                         duplicate_events_ignored INTEGER NOT NULL DEFAULT 0,
+                        identity_status TEXT NOT NULL DEFAULT 'ATTRIBUTED',
                         closed_at_utc TEXT,
                         recorded_at_utc TEXT NOT NULL
                     )
@@ -355,6 +365,7 @@ class DecisionEngine:
                     ("outcome_provenance", "TEXT NOT NULL DEFAULT 'UNKNOWN'"),
                     ("outcome_event_seq", "INTEGER"),
                     ("duplicate_events_ignored", "INTEGER NOT NULL DEFAULT 0"),
+                    ("identity_status", "TEXT NOT NULL DEFAULT 'ATTRIBUTED'"),
                     ("closed_at_utc", "TEXT"),
                 ]
                 for col_name, col_def in migrations:
@@ -511,7 +522,12 @@ class DecisionEngine:
         if provenance not in VALID_PROVENANCES:
             raise ValueError(f"Invalid provenance {provenance!r}; must be one of {sorted(VALID_PROVENANCES)}")
 
-        ip = source_ip or visitor_ip or "127.0.0.1"
+        raw_ip = source_ip if source_ip is not None else visitor_ip
+        if raw_ip is None:
+            ip, is_attributed_ip = "127.0.0.1", True
+        else:
+            ip, is_attributed_ip = resolve_visitor_identity(raw_ip, session_id)
+        identity_status = "ATTRIBUTED" if is_attributed_ip else "MISSING_SOURCE_IP"
         feats = features or {}
         start_time = time.perf_counter()
         now = datetime.now(timezone.utc).isoformat()
@@ -526,6 +542,7 @@ class DecisionEngine:
             return {
                 "session_id": session_id,
                 "visitor_id": masked_id,
+                "identity_status": identity_status,
                 "stage": stage,
                 "score": 0.0,
                 "score_source": "fail_cheap_invalid_event_seq",
@@ -545,8 +562,19 @@ class DecisionEngine:
             # the persisted S3 snapshot operate on the identical pre-command vector.
             eval_feats = _freeze_s3_snapshot_features(feats) if stage == "S3" else feats
 
-            # 1. Visitor memory lookup
-            visitor = self.memory.get_visitor(ip)
+            # 1. Visitor memory lookup (skip persistent cross-session memory if source IP is missing)
+            if is_attributed_ip:
+                visitor = self.memory.get_visitor(ip)
+            else:
+                visitor = {
+                    "visitor_id": visitor_id,
+                    "first_seen": None,
+                    "last_seen": None,
+                    "n_sessions": 0,
+                    "highest_tier_served": "T1",
+                    "last_value_label": None,
+                    "last_agent_score": None,
+                }
 
             # 2. Score computation
             score, score_source, model_name = self.score_features(stage, eval_feats)
@@ -621,8 +649,8 @@ class DecisionEngine:
                             event_seq, boundary_event, ordering_guarantee,
                             decision_timestamp, selected_tier, score, score_source,
                             threshold_applied, decision_reason, policy_profile,
-                            provenance, features_json, created_at_utc
-                        ) VALUES (?, ?, 'S3', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            provenance, identity_status, features_json, created_at_utc
+                        ) VALUES (?, ?, 'S3', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (
                             session_key,
@@ -639,15 +667,16 @@ class DecisionEngine:
                             decision_reason,
                             self.policy_profile,
                             provenance,
+                            identity_status,
                             features_json,
                             now,
                         ),
                     )
                     row = conn.execute(
                         """
-                        SELECT snapshot_id, session_key, snapshot_version, event_seq,
+                        SELECT snapshot_id, session_key, visitor_id, snapshot_version, event_seq,
                                boundary_event, ordering_guarantee, decision_timestamp,
-                               selected_tier, decision_reason, features_json
+                               selected_tier, decision_reason, identity_status, features_json
                         FROM s3_decision_snapshots
                         WHERE session_key = ?
                         """,
@@ -657,6 +686,7 @@ class DecisionEngine:
                         s3_snapshot_meta = {
                             "snapshot_id": row["snapshot_id"],
                             "session_key": row["session_key"],
+                            "visitor_id": row["visitor_id"],
                             "snapshot_version": row["snapshot_version"],
                             "event_seq": row["event_seq"],
                             "boundary_event": row["boundary_event"],
@@ -664,6 +694,7 @@ class DecisionEngine:
                             "decision_timestamp": row["decision_timestamp"],
                             "selected_tier": row["selected_tier"],
                             "decision_reason": row["decision_reason"],
+                            "identity_status": row["identity_status"],
                             "features": json.loads(row["features_json"]),
                             "captured_now": snap_cur.rowcount == 1,
                             "immutable": True,
@@ -672,6 +703,7 @@ class DecisionEngine:
             result: dict[str, Any] = {
                 "session_id": session_id,
                 "visitor_id": masked_id,
+                "identity_status": identity_status,
                 "stage": stage,
                 "score": round(score, 4),
                 "score_source": score_source,
@@ -763,7 +795,7 @@ class DecisionEngine:
     def record_s3_outcome(
         self,
         session_id: str,
-        source_ip: str = "127.0.0.1",
+        source_ip: str | None = None,
         value_label: int | None = None,
         tier_served: str = "T1",
         cmd_count: int | None = None,
@@ -790,7 +822,9 @@ class DecisionEngine:
         validated_seq = _validate_event_seq(outcome_event_seq)
 
         session_key = derive_visitor_id(f"session:{session_id}", self.salt)
-        masked_id = get_masked_id(source_ip, self.salt)
+        resolved_ip, is_attributed_ip = resolve_visitor_identity(source_ip, session_id)
+        identity_status = "ATTRIBUTED" if is_attributed_ip else "MISSING_SOURCE_IP"
+        masked_id = get_masked_id(resolved_ip, self.salt)
         now = timestamp or datetime.now(timezone.utc).isoformat()
         with self._connection() as conn:
             has_snap = conn.execute(
@@ -920,9 +954,9 @@ class DecisionEngine:
                     s3_snapshot_status, missing_reason, outcome_status,
                     distinct_cmd_count, post_s3_event_count,
                     observation_complete, interrupted, outcome_provenance,
-                    outcome_event_seq, duplicate_events_ignored, closed_at_utc,
-                    recorded_at_utc
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    outcome_event_seq, duplicate_events_ignored, identity_status,
+                    closed_at_utc, recorded_at_utc
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(session_key) DO UPDATE SET
                     value_label = excluded.value_label,
                     tier_served = excluded.tier_served,
@@ -949,6 +983,10 @@ class DecisionEngine:
                     END,
                     outcome_event_seq = COALESCE(excluded.outcome_event_seq, s3_session_outcomes.outcome_event_seq),
                     duplicate_events_ignored = MAX(s3_session_outcomes.duplicate_events_ignored, excluded.duplicate_events_ignored),
+                    identity_status = CASE
+                        WHEN s3_session_outcomes.identity_status = 'ATTRIBUTED' THEN 'ATTRIBUTED'
+                        ELSE excluded.identity_status
+                    END,
                     closed_at_utc = COALESCE(excluded.closed_at_utc, s3_session_outcomes.closed_at_utc),
                     recorded_at_utc = excluded.recorded_at_utc
                 """,
@@ -971,6 +1009,7 @@ class DecisionEngine:
                     provenance,
                     validated_seq,
                     resolved_dups,
+                    identity_status,
                     resolved_closed_ts,
                     now,
                 ),
@@ -984,14 +1023,16 @@ class DecisionEngine:
     def record_s3_missing_snapshot(
         self,
         session_id: str,
-        source_ip: str = "127.0.0.1",
+        source_ip: str | None = None,
         reason: str = "missing_s3_boundary",
         tier_served: str = "T1",
         timestamp: str | None = None,
     ) -> dict[str, Any]:
         """Explicitly record that a session lacked a valid pre-command Stage S3 boundary."""
         session_key = derive_visitor_id(f"session:{session_id}", self.salt)
-        masked_id = get_masked_id(source_ip, self.salt)
+        resolved_ip, is_attributed_ip = resolve_visitor_identity(source_ip, session_id)
+        identity_status = "ATTRIBUTED" if is_attributed_ip else "MISSING_SOURCE_IP"
+        masked_id = get_masked_id(resolved_ip, self.salt)
         now = timestamp or datetime.now(timezone.utc).isoformat()
         with self._connection() as conn:
             has_snap = conn.execute(
@@ -1005,8 +1046,8 @@ class DecisionEngine:
                 INSERT INTO s3_session_outcomes (
                     session_key, visitor_id, value_label, tier_served,
                     cmd_count, has_transfer, has_tcpip, outcome_source,
-                    s3_snapshot_status, missing_reason, recorded_at_utc
-                ) VALUES (?, ?, NULL, ?, NULL, NULL, NULL, 'missing_s3_boundary', 'MISSING_S3_BOUNDARY', ?, ?)
+                    s3_snapshot_status, missing_reason, identity_status, recorded_at_utc
+                ) VALUES (?, ?, NULL, ?, NULL, NULL, NULL, 'missing_s3_boundary', 'MISSING_S3_BOUNDARY', ?, ?, ?)
                 ON CONFLICT(session_key) DO UPDATE SET
                     s3_snapshot_status = CASE
                         WHEN s3_session_outcomes.s3_snapshot_status = 'CAPTURED' THEN 'CAPTURED'
@@ -1015,7 +1056,7 @@ class DecisionEngine:
                     missing_reason = COALESCE(s3_session_outcomes.missing_reason, excluded.missing_reason),
                     recorded_at_utc = excluded.recorded_at_utc
                 """,
-                (session_key, masked_id, tier_served, reason, now),
+                (session_key, masked_id, tier_served, reason, identity_status, now),
             )
             row = conn.execute(
                 "SELECT * FROM s3_session_outcomes WHERE session_key = ?",
@@ -1049,7 +1090,7 @@ class DecisionEngine:
 
     def record_session(
         self,
-        source_ip: str,
+        source_ip: str | None = None,
         tier_served: str = "T1",
         value_label: int | None = None,
         agent_score: float | None = None,
@@ -1071,19 +1112,28 @@ class DecisionEngine:
     ) -> dict[str, Any]:
         """
         Records completed session in visitor memory to persist tier history.
-        Completes the operational lifecycle hook when sessions terminate.
+        Missing source IPs are never written into cross-session visitor memory.
         """
         try:
-            mem_res = self.memory.record_session(
-                source_ip=source_ip,
-                tier_served=tier_served,
-                value_label=value_label,
-                agent_score=agent_score,
-            )
+            resolved_ip, is_attributed_ip = resolve_visitor_identity(source_ip, session_id or "unattributed")
+            if is_attributed_ip:
+                mem_res = self.memory.record_session(
+                    source_ip=resolved_ip,
+                    tier_served=tier_served,
+                    value_label=value_label,
+                    agent_score=agent_score,
+                )
+            else:
+                mem_res = {
+                    "visitor_id": derive_visitor_id(resolved_ip, self.salt),
+                    "highest_tier_served": "T1",
+                    "identity_status": "MISSING_SOURCE_IP",
+                    "memory_recorded": False,
+                }
             if session_id:
                 self.record_s3_outcome(
                     session_id=session_id,
-                    source_ip=source_ip,
+                    source_ip=resolved_ip,
                     value_label=value_label,
                     tier_served=tier_served,
                     cmd_count=cmd_count,
@@ -1128,9 +1178,10 @@ class GatekeeperClient:
         if provenance not in VALID_PROVENANCES:
             raise ValueError(f"Invalid provenance {provenance!r}; must be one of {sorted(VALID_PROVENANCES)}")
         url = f"{self.base_url}/decide"
+        raw_ip = source_ip if source_ip is not None else visitor_ip
         payload: dict[str, Any] = {
             "session_id": session_id,
-            "source_ip": source_ip or visitor_ip or "127.0.0.1",
+            "source_ip": raw_ip if raw_ip is not None else f"missing_src_ip:{session_id}",
             "stage": stage,
             "features": features or {},
             "current_tier": current_tier,
@@ -1184,7 +1235,7 @@ class GatekeeperClient:
 
     def record_session(
         self,
-        source_ip: str,
+        source_ip: str | None = None,
         tier_served: str = "T1",
         value_label: int | None = None,
         agent_score: float | None = None,
@@ -1236,7 +1287,7 @@ class GatekeeperClient:
     def record_s3_outcome(
         self,
         session_id: str,
-        source_ip: str = "127.0.0.1",
+        source_ip: str | None = None,
         value_label: int | None = None,
         tier_served: str = "T1",
         cmd_count: int | None = None,
@@ -1283,7 +1334,7 @@ class GatekeeperClient:
     def record_s3_missing_snapshot(
         self,
         session_id: str,
-        source_ip: str = "127.0.0.1",
+        source_ip: str | None = None,
         reason: str = "missing_s3_boundary",
         tier_served: str = "T1",
     ) -> dict[str, Any]:
@@ -1338,9 +1389,13 @@ class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
                 self.wfile.write(json.dumps({"error": f"Invalid provenance: {prov}"}).encode("utf-8"))
                 return
 
+            sid = payload.get("session_id", "sess_unknown")
+            req_ip = payload.get("source_ip") if "source_ip" in payload else payload.get("visitor_ip")
+            if req_ip is None:
+                req_ip = f"missing_src_ip:{sid}"
             resp = engine.decide(
-                session_id=payload.get("session_id", "sess_unknown"),
-                source_ip=payload.get("source_ip") or payload.get("visitor_ip"),
+                session_id=sid,
+                source_ip=req_ip,
                 stage=payload.get("stage", "S0"),
                 features=payload.get("features", {}),
                 current_tier=payload.get("current_tier", "T1"),
@@ -1356,7 +1411,7 @@ class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
 
         elif self.path == "/record_session":
             resp = engine.record_session(
-                source_ip=payload.get("source_ip", "127.0.0.1"),
+                source_ip=payload.get("source_ip"),
                 tier_served=payload.get("tier_served", "T1"),
                 value_label=payload.get("value_label"),
                 agent_score=payload.get("agent_score"),
@@ -1390,7 +1445,7 @@ class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
                 return
             resp = engine.record_s3_outcome(
                 session_id=payload.get("session_id", "sess_unknown"),
-                source_ip=payload.get("source_ip", "127.0.0.1"),
+                source_ip=payload.get("source_ip"),
                 value_label=payload.get("value_label"),
                 tier_served=payload.get("tier_served", "T1"),
                 cmd_count=payload.get("cmd_count"),
@@ -1415,7 +1470,7 @@ class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
         elif self.path == "/record_s3_missing":
             resp = engine.record_s3_missing_snapshot(
                 session_id=payload.get("session_id", "sess_unknown"),
-                source_ip=payload.get("source_ip", "127.0.0.1"),
+                source_ip=payload.get("source_ip"),
                 reason=payload.get("reason", "missing_s3_boundary"),
                 tier_served=payload.get("tier_served", "T1"),
             )

@@ -25,6 +25,25 @@ TIER_RANK = {"T1": 1, "T2": 2, "T3": 3}
 RANK_TO_TIER = {1: "T1", 2: "T2", 3: "T3"}
 
 
+MISSING_SRC_IP_PREFIX = "missing_src_ip:"
+
+
+def resolve_visitor_identity(raw_ip: Any, session_id: str) -> tuple[str, bool]:
+    """Resolve raw source IP to an isolated identity key and attribution flag.
+
+    Missing/empty source IPs never fall back to a shared literal such as
+    ``127.0.0.1``. Instead they receive a session-scoped non-shared identifier
+    (``missing_src_ip:<session_id>``) so unrelated sessions never share HMAC IDs
+    or contaminate visitor memory history.
+    """
+    clean = raw_ip.strip() if isinstance(raw_ip, str) else (str(raw_ip).strip() if raw_ip is not None else "")
+    if not clean or clean.startswith(MISSING_SRC_IP_PREFIX):
+        suffix = clean[len(MISSING_SRC_IP_PREFIX):].strip() if clean.startswith(MISSING_SRC_IP_PREFIX) else ""
+        resolved_sid = suffix or str(session_id or "unknown")
+        return f"{MISSING_SRC_IP_PREFIX}{resolved_sid}", False
+    return clean, True
+
+
 def derive_visitor_id(source_ip: str, salt: bytes) -> str:
     """Derive deterministic, salted HMAC visitor ID from raw IP address."""
     if not source_ip or not salt:

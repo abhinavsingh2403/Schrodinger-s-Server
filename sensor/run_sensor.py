@@ -13,6 +13,7 @@ import threading
 from urllib.parse import urlparse
 from gatekeeper.decision_api import GatekeeperClient
 from gatekeeper.feature_extractor import SessionFeatureExtractor, normalize_event_timestamp
+from gatekeeper.visitor_memory import resolve_visitor_identity
 
 
 class LifecycleBridge:
@@ -99,7 +100,8 @@ class LifecycleBridge:
         post_s3_outcome_payload = None
         with self._lock:
             if name == 'cowrie.session.connect' and sid not in self.sessions:
-                self.sessions[sid] = (AdaptiveSessionAdapter(str(event.get('src_ip') or '127.0.0.1'), str(sid),
+                resolved_ip, _ = resolve_visitor_identity(event.get('src_ip'), str(sid))
+                self.sessions[sid] = (AdaptiveSessionAdapter(resolved_ip, str(sid),
                     self.client, self.personas, provenance=self.provenance), SessionFeatureExtractor())
             if sid not in self.sessions:
                 return
@@ -316,8 +318,9 @@ def install(bridge):
                     parsed = parse_proxy_v1(data)
                     if parsed:
                         real_ip, real_port, remainder = parsed
-                        from twisted.internet.address import IPv4Address
-                        self.transport.getPeer = lambda: IPv4Address("TCP", real_ip, real_port)
+                        from twisted.internet.address import IPv4Address, IPv6Address
+                        addr_cls = IPv6Address if ":" in real_ip else IPv4Address
+                        self.transport.getPeer = lambda rip=real_ip, rport=real_port, cls=addr_cls: cls("TCP", rip, rport)
                         if remainder and original_data_received:
                             return original_data_received(self, remainder)
                         return

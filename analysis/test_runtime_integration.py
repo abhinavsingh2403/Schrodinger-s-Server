@@ -21,6 +21,7 @@ import pytest
 from analysis.prospective_s3_pipeline import export_prospective_dataset, validate_prospective_collection
 from gatekeeper.decision_api import DecisionEngine, GatekeeperClient, GatekeeperHTTPHandler
 from gatekeeper.feature_extractor import normalize_event_timestamp
+from gatekeeper.visitor_memory import get_masked_id, resolve_visitor_identity
 from infra.proxy import format_proxy_v1, parse_proxy_v1
 from sensor.run_sensor import LifecycleBridge
 
@@ -228,3 +229,84 @@ def test_sensor_shutdown_flushes_open_sessions_and_http_retries_outcomes(tmp_pat
     fail_resp = down_client.decide(session_id="down-sess", source_ip="198.51.100.71", stage="S3", provenance="LAB")
     assert fail_resp["fail_cheap"] is True
     assert fail_resp["tier"] == "T1"
+
+
+def test_missing_source_ip_isolated_from_localhost_and_other_sessions(tmp_path: Path) -> None:
+    """Missing or blank src_ip gets session-scoped identity, never aliases 127.0.0.1 or shares visitor memory."""
+    db_path = tmp_path / "identity_isolation.db"
+    salt = b"sprint81-id-salt"
+    engine = DecisionEngine(db_path=db_path, salt=salt, lab_mode=False)
+    # Seed budget slots so discretionary escalation could trigger if memory leaked.
+    for i in range(15):
+        engine.decide(session_id=f"seed_{i}", source_ip=f"192.0.2.{i + 1}", stage="S1")
+
+    localhost_mask = get_masked_id("127.0.0.1", salt)
+
+    # Direct helper checks for None, empty, whitespace, missing prefix, and valid/PROXY IPs
+    k_none, attr_none = resolve_visitor_identity(None, "s-none")
+    k_empty, attr_empty = resolve_visitor_identity("", "s-empty")
+    k_space, attr_space = resolve_visitor_identity("   ", "s-space")
+    assert (attr_none, attr_empty, attr_space) == (False, False, False)
+    assert len({k_none, k_empty, k_space, "127.0.0.1"}) == 4
+
+    k_local, attr_local = resolve_visitor_identity("127.0.0.1", "s-local")
+    assert (k_local, attr_local) == ("127.0.0.1", True)
+
+    bridge = LifecycleBridge(client=engine, provenance="LAB")
+
+    # Session 1: missing src_ip completely, PTY -> escalates to T2 via S3 corroboration, closes cleanly.
+    for ev in (
+        {"eventid": "cowrie.session.connect", "session": "missing-ip-1", "seq": 1},
+        {"eventid": "cowrie.login.success", "session": "missing-ip-1", "username": "root", "seq": 2},
+        {"eventid": "cowrie.client.size", "session": "missing-ip-1", "width": 80, "height": 24, "seq": 3},
+        {"eventid": "cowrie.session.params", "session": "missing-ip-1", "channel": "session", "seq": 4},
+        {"eventid": "cowrie.session.closed", "session": "missing-ip-1", "seq": 5},
+    ):
+        bridge.event(ev)
+
+    # Session 2: empty/whitespace src_ip -> must NOT inherit T2 or share visitor_id with Session 1.
+    for ev in (
+        {"eventid": "cowrie.session.connect", "session": "missing-ip-2", "src_ip": "   ", "seq": 1},
+        {"eventid": "cowrie.login.success", "session": "missing-ip-2", "username": "root", "seq": 2},
+        {"eventid": "cowrie.session.params", "session": "missing-ip-2", "channel": "session", "seq": 3},
+        {"eventid": "cowrie.session.closed", "session": "missing-ip-2", "seq": 4},
+    ):
+        bridge.event(ev)
+
+    snap1 = engine.get_s3_snapshot("missing-ip-1", include_outcome=True)
+    snap2 = engine.get_s3_snapshot("missing-ip-2", include_outcome=True)
+    assert snap1 is not None and snap2 is not None
+    assert snap1["identity_status"] == "MISSING_SOURCE_IP"
+    assert snap2["identity_status"] == "MISSING_SOURCE_IP"
+    assert snap1["visitor_id"] != localhost_mask
+    assert snap2["visitor_id"] != localhost_mask
+    assert snap1["visitor_id"] != snap2["visitor_id"]
+    assert snap2["selected_tier"] == "T1"  # Never inherited T2 from Session 1!
+
+    # Persistent visitors table must remain completely uncontaminated for 127.0.0.1 and missing-ip sentinels.
+    local_profile = engine.memory.get_visitor("127.0.0.1")
+    assert local_profile["n_sessions"] == 0
+    assert local_profile["highest_tier_served"] == "T1"
+
+    # Valid explicit localhost & PROXY-forwarded IPv4/IPv6 sessions remain ATTRIBUTED and eligible.
+    proxy6 = parse_proxy_v1(format_proxy_v1("2001:db8::10", "::1", 50000, 2222) + b"SSH-2.0-Test\r\n")
+    assert proxy6 is not None
+    v6_ip = proxy6[0]
+    for ev in (
+        {"eventid": "cowrie.session.connect", "session": "valid-proxy-v6", "src_ip": v6_ip, "seq": 1},
+        {"eventid": "cowrie.login.success", "session": "valid-proxy-v6", "username": "root", "seq": 2},
+        {"eventid": "cowrie.session.params", "session": "valid-proxy-v6", "channel": "session", "seq": 3},
+        {"eventid": "cowrie.session.closed", "session": "valid-proxy-v6", "seq": 4},
+    ):
+        bridge.event(ev)
+
+    snap_v6 = engine.get_s3_snapshot("valid-proxy-v6", include_outcome=True)
+    assert snap_v6 is not None
+    assert snap_v6["identity_status"] == "ATTRIBUTED"
+    assert snap_v6["visitor_id"] == get_masked_id(v6_ip, salt)
+
+    manifest = export_prospective_dataset(db_path, tmp_path / "export_s81")
+    assert manifest["eligible_rows"] == 1
+    assert manifest["excluded_reasons"]["unattributed_identity:MISSING_SOURCE_IP"] == 2
+    assert manifest["validation"]["unattributed_identity_count"] == 2
+    assert manifest["validation"]["passed"] is True

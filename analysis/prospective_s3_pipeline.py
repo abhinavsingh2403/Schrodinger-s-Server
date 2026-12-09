@@ -88,6 +88,7 @@ REQUIRED_SNAPSHOT_COLUMNS = frozenset({
     "decision_reason",
     "policy_profile",
     "provenance",
+    "identity_status",
     "features_json",
     "created_at_utc",
 })
@@ -111,6 +112,7 @@ REQUIRED_OUTCOME_COLUMNS = frozenset({
     "outcome_provenance",
     "outcome_event_seq",
     "duplicate_events_ignored",
+    "identity_status",
     "closed_at_utc",
     "recorded_at_utc",
 })
@@ -215,6 +217,8 @@ def _evaluate_record_eligibility(
 
     if snap["provenance"] not in allowed_provenances:
         reasons.append(f"ineligible_provenance:{snap['provenance']}")
+    if snap.get("identity_status", "ATTRIBUTED") != "ATTRIBUTED":
+        reasons.append(f"unattributed_identity:{snap.get('identity_status')}")
     if snap["snapshot_version"] != S3_SNAPSHOT_SCHEMA_VERSION:
         reasons.append(f"incompatible_snapshot_version:{snap['snapshot_version']}")
     if snap["ordering_guarantee"] != "INTERNAL_MONOTONIC_SEQ":
@@ -456,6 +460,7 @@ def validate_prospective_collection(
     boundary_counts = Counter(_classify_boundary(s["boundary_event"]) for s in snapshots)
     ordering_counts = Counter(s["ordering_guarantee"] for s in snapshots)
     provenance_counts = Counter(s["provenance"] for s in snapshots)
+    identity_status_counts = Counter(s.get("identity_status", "ATTRIBUTED") for s in snapshots)
     version_counts = Counter(s["snapshot_version"] for s in snapshots)
 
     feature_complete_count = 0
@@ -653,6 +658,8 @@ def validate_prospective_collection(
         "fallback_snapshot_count": boundary_counts.get("FALLBACK", 0),
         "other_boundary_snapshot_count": boundary_counts.get("OTHER", 0),
         "provenance_counts": dict(sorted(provenance_counts.items())),
+        "identity_status_counts": dict(sorted(identity_status_counts.items())),
+        "unattributed_identity_count": identity_status_counts.get("MISSING_SOURCE_IP", 0),
         "missing_boundary_count": outcomes_missing_boundary,
         "missing_boundary_reasons": dict(sorted(missing_boundary_reasons.items())),
         "ordering_verified_count": ordering_counts.get("INTERNAL_MONOTONIC_SEQ", 0),
