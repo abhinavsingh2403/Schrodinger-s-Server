@@ -17,13 +17,16 @@ def test_http_input_boundaries(tmp_path):
         thread = Thread(target=server.serve_forever)
         thread.start()
 
-        def call(body=None, mime="application/json"):
+        def call(body=None, mime="application/json", declared_length=None):
             client = HTTPConnection(*server.server_address, timeout=3)
             try:
                 if body is None:
                     client.request("GET", "/health")
                 else:
-                    client.request("POST", "/decide", body, {"Content-Type": mime})
+                    headers = {"Content-Type": mime}
+                    if declared_length is not None:
+                        headers["Content-Length"] = str(declared_length)
+                    client.request("POST", "/decide", body, headers)
                 response = client.getresponse()
                 raw = response.read()
                 assert b"Traceback" not in raw
@@ -47,7 +50,11 @@ def test_http_input_boundaries(tmp_path):
                     decision = json.loads(raw)
                     if decision["session_id"] == "floor":
                         assert decision["tier"] >= "T2"
-            status, _ = call(b"x" * (api.MAX_REQUEST_BYTES + 1))
+            # The largest allowed body is read in full. For an oversized declaration,
+            # wait for the early rejection before attempting to upload any bytes.
+            at_limit = b"{}" + b" " * (api.MAX_REQUEST_BYTES - 2)
+            assert call(at_limit)[0] == 200
+            status, _ = call(b"", declared_length=api.MAX_REQUEST_BYTES + 1)
             assert status == 413
             assert json.loads(call()[1])["status"] == "ok"
             assert call(b"{}")[0] == 200
