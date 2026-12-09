@@ -15,6 +15,7 @@ import json
 import math
 import os
 import random
+import subprocess
 import sys
 import tempfile
 from collections import defaultdict
@@ -23,6 +24,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 import duckdb
+import numpy as np
 
 os.environ.setdefault("MPLCONFIGDIR", tempfile.gettempdir())
 import matplotlib
@@ -279,6 +281,8 @@ def load_records_from_path(
                 raise ValueError(f"Dataset {path} is missing binary target column ('v_full' or 'label').")
 
             sample_clause = f"USING SAMPLE {int(sample_limit)} (reservoir, 42)" if sample_limit else ""
+            if sample_limit:
+                conn.execute("SET threads=1")
             cur = conn.execute(f"SELECT * FROM read_parquet('{path.as_posix()}') {sample_clause}")
             cols = [c[0] for c in cur.description]
             records = [dict(zip(cols, row)) for row in cur.fetchall()]
@@ -533,44 +537,88 @@ def _negative_activity_scores(
     return scores
 
 
+def _get_code_provenance() -> Dict[str, str]:
+    """Return script SHA-256 and current git commit for evaluation reproducibility."""
+    script_path = Path(__file__).resolve()
+    sha256 = hashlib.sha256(script_path.read_bytes()).hexdigest()
+    git_commit = "UNKNOWN"
+    try:
+        proc = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        git_commit = proc.stdout.strip()
+    except Exception:
+        pass
+    return {
+        "script": "analysis/exp0_evaluation_metrics.py",
+        "sha256": sha256,
+        "git_commit": git_commit,
+    }
+
+
 def _check_event_prefix_availability(
     event_prefix_path: Optional[Path] = None,
     *,
     require_event_prefix: bool = False,
 ) -> Dict[str, Any]:
-    """Check strictly pre-command event-prefix dataset availability without silent aggregate fallback."""
+    """Check strictly pre-command S3 event-prefix boundary availability without aggregate fallback."""
     checked: List[str] = []
+    has_s3_parquet = False
+    has_raw_gz = False
+
     if event_prefix_path is not None:
         candidate = Path(event_prefix_path)
         checked.append(str(candidate))
-        has_files = candidate.is_file() or (
-            candidate.is_dir() and any(candidate.glob("*_S3.parquet"))
-        )
+        if candidate.is_file() and candidate.name.endswith("_S3.parquet"):
+            has_s3_parquet = True
+        elif candidate.is_dir():
+            has_s3_parquet = any(candidate.glob("*_S3.parquet"))
+            has_raw_gz = any(candidate.glob("*.json.gz"))
     else:
-        has_files = False
         for path in EVENT_PREFIX_DEFAULT_PATHS:
             checked.append(str(path))
-            if path.is_dir() and (any(path.glob("*.json.gz")) or any(path.glob("*_S3.parquet"))):
-                has_files = True
-                break
+            if path.is_dir():
+                if any(path.glob("*_S3.parquet")):
+                    has_s3_parquet = True
+                if any(path.glob("*.json.gz")):
+                    has_raw_gz = True
 
-    if not has_files:
+    if has_s3_parquet:
+        return {
+            "status": "AVAILABLE",
+            "checked_paths": checked,
+            "reason": "Verified pre-command S3 boundary *_S3.parquet files found on disk.",
+        }
+
+    if has_raw_gz:
         msg = (
-            "Strict event-prefix S3 dataset is unavailable; skipping event-prefix evaluation "
-            f"(refusing silent whole-session aggregate fallback). Checked: {checked}"
+            "Raw daily event logs exist, but no verified strict pre-command *_S3.parquet boundary dataset exists: "
+            "S3-reached sessions frequently lack cowrie.session.params (11.3%-28.9%) and up to 62.6% of "
+            "cowrie.session.params occur at/after command 1 without runtime last_seq markers. Checked: "
+            f"{checked}"
         )
         if require_event_prefix:
             raise FileNotFoundError(msg)
         return {
-            "status": "SKIPPED_MISSING_DATASET",
+            "status": "RAW_LOGS_PRESENT_S3_BOUNDARY_UNVERIFIABLE",
             "checked_paths": checked,
             "reason": msg,
         }
 
+    msg = (
+        "Strict event-prefix S3 dataset is unavailable; skipping event-prefix evaluation "
+        f"(refusing silent whole-session aggregate fallback). Checked: {checked}"
+    )
+    if require_event_prefix:
+        raise FileNotFoundError(msg)
     return {
-        "status": "AVAILABLE",
+        "status": "SKIPPED_MISSING_DATASET",
         "checked_paths": checked,
-        "reason": "Event-prefix artifacts present on disk.",
+        "reason": msg,
     }
 
 
@@ -793,11 +841,41 @@ def evaluate_s3_from_records(
     ablate_params_10 = methods_out["LogisticRegression_ablate_session_params"]["budgets"].get("10%", {})
     ablate_vol_10 = methods_out["LogisticRegression_ablate_volume_counters"]["budgets"].get("10%", {})
 
+    splits_meta: Dict[str, Any] = {}
+    if splits_path is not None and Path(splits_path).is_file():
+        splits_meta = json.loads(Path(splits_path).read_text(encoding="utf-8"))
+
+    validation_summary: Optional[Dict[str, Any]] = None
+    if val_records:
+        val_X, val_y, _ = validate_and_prepare_s3_records(
+            val_records, required_features=S3_FEATURES, label_key=resolved_label_key
+        )
+        val_ml = model.predict_proba(val_X)
+        val_r6 = score_r6_failed_logins([int(float(r["cnt_login_failed"])) for r in val_records], sign=1)
+        val_r2 = score_r2_pty_requested([(float(r["cnt_client_size"]) > 0.0) for r in val_records])
+        val_r1 = score_r1_login_success([int(float(r["cnt_login_success"]) > 0.0) for r in val_records])
+        validation_summary = {
+            "val_s3_reached_rows": len(val_records),
+            "val_s3_positives": sum(val_y),
+            "ml_recall_10pct": metrics_at_budget(val_ml, val_y, 0.10)["recall"],
+            "r6_recall_10pct": metrics_at_budget(val_r6, val_y, 0.10)["recall"],
+            "r2_recall_10pct": metrics_at_budget(val_r2, val_y, 0.10)["recall"],
+            "r1_recall_10pct": metrics_at_budget(val_r1, val_y, 0.10)["recall"],
+        }
+
     return {
         "metadata": {
             "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+            "evaluation_code": _get_code_provenance(),
             "stage": "S3",
             "dataset": dataset_label,
+            "split_identities": {
+                "splits_config": str(splits_path) if splits_path else None,
+                "splits_seed": splits_meta.get("seed"),
+                "splits": splits_meta.get("splits"),
+                "train_rows_used_for_rules": len(clean_train) if clean_train is not None else 0,
+                "val_rows_checked": len(val_records) if val_records is not None else 0,
+            },
             "label_key": resolved_label_key,
             "raw_rows_loaded": raw_test_count,
             "dropped_prefix_count": dropped_prefix,
@@ -809,12 +887,27 @@ def evaluate_s3_from_records(
             "model_artifact": str(model_path),
             "model_sha256": model_sha256,
             "model_features": list(S3_FEATURES),
+            "baselines_evaluated": list(methods_out.keys()),
+            "evaluation_tiers": {
+                "historical_whole_session_s3": {
+                    "contains_post_command_aggregate_leakage": True,
+                    "note": "Evaluates saved model_s3.json on whole-session S3 aggregate counters; not valid for real-time pre-command deployment claims.",
+                },
+                "leakage_controlled_ablation": [
+                    "LogisticRegression_ablate_session_params",
+                    "LogisticRegression_ablate_volume_counters",
+                    "NegativeActivity_label_free",
+                    "NegativeActivity_no_volume",
+                ],
+                "strict_pre_command_s3_event_prefix": event_prefix_status["status"],
+            },
             "seed": seed,
             "synthetic_data_used": False,
         },
         "methods": methods_out,
         "controls": {
             "split_verification": split_verification,
+            "validation_s3_reference": validation_summary,
             "feature_availability": S3_FEATURE_AVAILABILITY,
             "volume_ablation": {
                 "full_model_recall_10pct": ml_10.get("recall"),
@@ -841,6 +934,7 @@ def evaluate_s3_pipeline(
     budgets: Sequence[float] = DEFAULT_BUDGETS,
     seed: int = DEFAULT_SEED,
     sample_limit: Optional[int] = None,
+    train_sample_limit: Optional[int] = None,
     event_prefix_path: Optional[Path] = None,
     require_event_prefix: bool = False,
 ) -> Dict[str, Any]:
@@ -851,8 +945,9 @@ def evaluate_s3_pipeline(
 
     train_records: Optional[List[Dict[str, Any]]] = None
     if train_path is not None:
+        effective_train_limit = train_sample_limit if train_sample_limit is not None else sample_limit
         train_records, _ = load_records_from_path(
-            train_path, expected_split="train", sample_limit=sample_limit, apply_s3_filter=False
+            train_path, expected_split="train", sample_limit=effective_train_limit, apply_s3_filter=False
         )
 
     val_records: Optional[List[Dict[str, Any]]] = None
@@ -963,17 +1058,471 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--budgets", type=float, nargs="+", default=list(DEFAULT_BUDGETS), help="Escalation budgets in (0, 1]")
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="Deterministic seed")
     parser.add_argument("--limit", type=int, default=None, help="Optional sample limit")
+    parser.add_argument("--diagnose", action="store_true", help="Run extended S3 ML performance, leakage, and calibration diagnostics into output-dir/s3_diagnostics.json")
     return parser.parse_args(argv)
+
+
+def compute_calibration_metrics(
+    scores: Sequence[float],
+    labels: Sequence[int],
+    *,
+    n_bins: int = 10,
+) -> Dict[str, Any]:
+    """Compute Brier score, probability concentration quantiles, and calibration bias."""
+    clean_scores, clean_labels = validate_scores_and_labels(scores, labels)
+    arr_p = np.asarray(clean_scores, dtype=np.float64)
+    arr_y = np.asarray(clean_labels, dtype=np.float64)
+    n = len(arr_p)
+    brier = float(np.mean((arr_p - arr_y) ** 2))
+    mean_pred = float(np.mean(arr_p))
+    empirical = float(np.mean(arr_y))
+    qs = np.quantile(arr_p, [0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 0.99, 1.0])
+
+    # Equal-width probability bins in [0, 1]
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    ece = 0.0
+    bins_out: List[Dict[str, Any]] = []
+    for b_idx in range(n_bins):
+        lo, hi = float(edges[b_idx]), float(edges[b_idx + 1])
+        mask = (arr_p >= lo) & (arr_p <= hi if b_idx == n_bins - 1 else arr_p < hi)
+        cnt = int(np.sum(mask))
+        if cnt == 0:
+            continue
+        bin_pred = float(np.mean(arr_p[mask]))
+        bin_emp = float(np.mean(arr_y[mask]))
+        ece += (cnt / n) * abs(bin_pred - bin_emp)
+        bins_out.append({
+            "bin": f"[{lo:.1f}, {hi:.1f}{']' if b_idx == n_bins - 1 else ')'}",
+            "count": cnt,
+            "mean_pred": round(bin_pred, 6),
+            "empirical_pos_rate": round(bin_emp, 6),
+        })
+
+    rounded_unique = len({round(float(x), 8) for x in clean_scores})
+    return {
+        "n_samples": n,
+        "brier_score": round(brier, 6),
+        "ece": round(float(ece), 6),
+        "mean_predicted_prob": round(mean_pred, 6),
+        "empirical_base_rate": round(empirical, 6),
+        "calibration_bias": round(mean_pred - empirical, 6),
+        "unique_rounded_scores": rounded_unique,
+        "quantiles": {
+            "min": round(float(qs[0]), 6),
+            "p10": round(float(qs[1]), 6),
+            "p25": round(float(qs[2]), 6),
+            "p50": round(float(qs[3]), 6),
+            "p75": round(float(qs[4]), 6),
+            "p90": round(float(qs[5]), 6),
+            "p99": round(float(qs[6]), 6),
+            "max": round(float(qs[7]), 6),
+            "spread_p99_minus_p10": round(float(qs[6] - qs[1]), 6),
+        },
+        "bins": bins_out,
+    }
+
+
+def fit_diagnostic_logreg_l2(
+    X_train: Sequence[Sequence[float]],
+    y_train: Sequence[int],
+    *,
+    C: float = 1.0,
+    class_weight: Optional[str] = None,
+    scaler: str = "standard",
+    max_iter: int = 40,
+) -> Dict[str, Any]:
+    """Fit an in-memory deterministic Newton-IRLS L2 Logistic Regression for diagnostics only."""
+    if not X_train or not y_train or len(X_train) != len(y_train):
+        raise ValueError("X_train and y_train must be non-empty and equal length.")
+    X = np.asarray(X_train, dtype=np.float64)
+    y = np.asarray([_coerce_binary_label(val, idx) for idx, val in enumerate(y_train)], dtype=np.float64)
+    n, d = X.shape
+    if n == 0 or d == 0:
+        raise ValueError("X_train must be 2D non-empty.")
+
+    if scaler == "standard":
+        center = X.mean(axis=0)
+        std = X.std(axis=0)
+        scale = np.where(std > 1e-9, std, 1.0)
+    elif scaler == "minmax":
+        center = X.min(axis=0)
+        scale = np.maximum(1e-6, X.max(axis=0) - center)
+    elif scaler == "none":
+        center = np.zeros(d, dtype=np.float64)
+        scale = np.ones(d, dtype=np.float64)
+    else:
+        raise ValueError(f"Unsupported scaler {scaler!r}; expected 'standard', 'minmax', or 'none'")
+
+    Xs = (X - center) / scale
+    Xb = np.hstack([np.ones((n, 1), dtype=np.float64), Xs])
+
+    pos_cnt = float(np.sum(y))
+    neg_cnt = float(n - pos_cnt)
+    if class_weight == "balanced":
+        if pos_cnt == 0 or neg_cnt == 0:
+            sample_w = np.ones(n, dtype=np.float64)
+        else:
+            sample_w = np.where(y == 1.0, n / (2.0 * pos_cnt), n / (2.0 * neg_cnt))
+    elif class_weight is None:
+        sample_w = np.ones(n, dtype=np.float64)
+    else:
+        raise ValueError(f"Unsupported class_weight {class_weight!r}; expected None or 'balanced'")
+
+    w_sum = float(np.sum(sample_w))
+    w = np.zeros(d + 1, dtype=np.float64)
+    p0 = float(np.clip(np.average(y, weights=sample_w), 1e-6, 1.0 - 1e-6))
+    w[0] = math.log(p0 / (1.0 - p0))
+
+    # Standard scikit-learn-style L2 regularization normalized by weighted sample sum; intercept unpenalized.
+    reg_vec = np.ones(d + 1, dtype=np.float64) / max(1e-9, float(C) * w_sum)
+    reg_vec[0] = 0.0
+    zero_var = np.std(Xs, axis=0) <= 1e-9
+
+    for _ in range(max_iter):
+        z = np.clip(Xb @ w, -20.0, 20.0)
+        p = 1.0 / (1.0 + np.exp(-z))
+        grad = (Xb.T @ (sample_w * (p - y))) / w_sum + reg_vec * w
+        wt = sample_w * np.maximum(p * (1.0 - p), 1e-8) / w_sum
+        H = (Xb.T * wt) @ Xb + np.diag(reg_vec + 1e-8)
+        step = np.linalg.solve(H, grad)
+        step_norm = float(np.max(np.abs(step)))
+        if step_norm > 2.0:
+            step = step * (2.0 / step_norm)
+        w -= step
+        for j in range(d):
+            if zero_var[j]:
+                w[j + 1] = 0.0
+        if step_norm < 1e-7:
+            break
+
+    def predict(X_eval: Sequence[Sequence[float]]) -> List[float]:
+        Xe = np.asarray(X_eval, dtype=np.float64)
+        Xes = (Xe - center) / scale
+        Xeb = np.hstack([np.ones((Xes.shape[0], 1), dtype=np.float64), Xes])
+        logits = np.clip(Xeb @ w, -20.0, 20.0)
+        return (1.0 / (1.0 + np.exp(-logits))).tolist()
+
+    return {
+        "bias": round(float(w[0]), 6),
+        "weights": [round(float(val), 6) for val in w[1:].tolist()],
+        "center": [round(float(val), 6) for val in center.tolist()],
+        "scale": [round(float(val), 6) for val in scale.tolist()],
+        "predict": predict,
+    }
+
+
+def inspect_s3_feature_diagnostics(
+    X: Sequence[Sequence[float]],
+    y: Sequence[int],
+    model: Optional[PurePythonLogisticRegression] = None,
+    feature_names: Sequence[str] = S3_FEATURES,
+) -> Dict[str, Any]:
+    """Summarize per-feature support, variance, correlation, and univariate S3 signal."""
+    arr_X = np.asarray(X, dtype=np.float64)
+    arr_y = np.asarray([_coerce_binary_label(val, idx) for idx, val in enumerate(y)], dtype=np.int64)
+    if arr_X.ndim != 2 or arr_X.shape[0] != len(arr_y) or arr_X.shape[1] != len(feature_names):
+        raise ValueError("Shape mismatch in inspect_s3_feature_diagnostics.")
+
+    y_list = arr_y.tolist()
+    features_summary: Dict[str, Dict[str, Any]] = {}
+    varying_indices: List[int] = []
+
+    for j, name in enumerate(feature_names):
+        col = arr_X[:, j]
+        col_std = float(np.std(col))
+        zero_var = col_std <= 1e-12
+        if not zero_var:
+            varying_indices.append(j)
+        gt0 = col > 0.0
+        eq0 = col == 0.0
+        corr = (
+            float(np.corrcoef(col, arr_y)[0, 1])
+            if (not zero_var and float(np.std(arr_y)) > 0.0)
+            else 0.0
+        )
+        col_list = col.tolist()
+        neg_col_list = (-col).tolist()
+        entry: Dict[str, Any] = {
+            "availability": S3_FEATURE_AVAILABILITY.get(name, {}).get("availability", "UNKNOWN"),
+            "min": round(float(np.min(col)), 6),
+            "max": round(float(np.max(col)), 6),
+            "mean": round(float(np.mean(col)), 6),
+            "std": round(col_std, 6),
+            "unique_count": int(len(np.unique(col))),
+            "zero_variance": zero_var,
+            "nonzero_fraction": round(float(np.mean(gt0)), 6),
+            "pos_rate_gt_0": round(float(np.mean(arr_y[gt0])), 6) if np.any(gt0) else None,
+            "pos_rate_eq_0": round(float(np.mean(arr_y[eq0])), 6) if np.any(eq0) else None,
+            "pearson_r_with_label": round(corr, 6),
+            "univariate_pos_pr_auc": pr_auc_score(col_list, y_list),
+            "univariate_pos_recall_10pct": metrics_at_budget(col_list, y_list, 0.10)["recall"],
+            "univariate_neg_pr_auc": pr_auc_score(neg_col_list, y_list),
+            "univariate_neg_recall_10pct": metrics_at_budget(neg_col_list, y_list, 0.10)["recall"],
+        }
+        if model is not None and j < len(model.weights):
+            w = float(model.weights[j])
+            rng = float(model.ranges[j])
+            entry["model_weight"] = round(w, 6)
+            entry["model_train_min"] = round(float(model.mins[j]), 6)
+            entry["model_train_range"] = round(rng, 6)
+            entry["model_unit_logit_step"] = round(w / rng, 6) if rng > 0 else 0.0
+            entry["model_std_logit_impact"] = round(abs(w) * (col_std / rng), 6) if rng > 0 else 0.0
+        features_summary[name] = entry
+
+    corr_matrix: Dict[str, Dict[str, float]] = {}
+    for idx_a in varying_indices:
+        na = feature_names[idx_a]
+        corr_matrix[na] = {}
+        for idx_b in varying_indices:
+            nb = feature_names[idx_b]
+            r = float(np.corrcoef(arr_X[:, idx_a], arr_X[:, idx_b])[0, 1])
+            corr_matrix[na][nb] = round(r if math.isfinite(r) else 0.0, 6)
+
+    return {
+        "n_rows": int(arr_X.shape[0]),
+        "n_positives": int(np.sum(arr_y)),
+        "base_rate": round(float(np.mean(arr_y)), 6),
+        "zero_variance_features": [feature_names[j] for j in range(len(feature_names)) if j not in varying_indices],
+        "varying_features": [feature_names[j] for j in varying_indices],
+        "features": features_summary,
+        "varying_feature_correlations": corr_matrix,
+    }
+
+
+def run_individual_feature_ablations(
+    model: PurePythonLogisticRegression,
+    X_test: Sequence[Sequence[float]],
+    y_test: Sequence[int],
+    *,
+    feature_names: Sequence[str] = S3_FEATURES,
+) -> Dict[str, Dict[str, Any]]:
+    """Measure leave-one-feature-out impact on saved model_s3 PR-AUC and Recall@10%."""
+    y_list = [_coerce_binary_label(v, i) for i, v in enumerate(y_test)]
+    base_scores = model.predict_proba([list(r) for r in X_test])
+    base_pr = pr_auc_score(base_scores, y_list)
+    base_m10 = metrics_at_budget(base_scores, y_list, 0.10)
+
+    out: Dict[str, Dict[str, Any]] = {}
+    for fname in feature_names:
+        ablated = _ablate_s3_vectors(X_test, model.mins, (fname,))
+        scores = model.predict_proba(ablated)
+        pr = pr_auc_score(scores, y_list)
+        m10 = metrics_at_budget(scores, y_list, 0.10)
+        out[fname] = {
+            "pr_auc": pr,
+            "delta_pr_auc": round(pr - base_pr, 6),
+            "recall_10pct": m10["recall"],
+            "delta_recall_10pct": round(m10["recall"] - base_m10["recall"], 6),
+            "precision_10pct": m10["precision"],
+        }
+    return out
+
+
+def run_s3_diagnostic_suite(
+    test_records: Sequence[Mapping[str, Any]],
+    *,
+    model_path: Path = DEFAULT_MODEL_PATH,
+    train_records: Optional[Sequence[Mapping[str, Any]]] = None,
+    val_records: Optional[Sequence[Mapping[str, Any]]] = None,
+    raw_train_records: Optional[Sequence[Mapping[str, Any]]] = None,
+    seed: int = DEFAULT_SEED,
+) -> Dict[str, Any]:
+    """Run reproducible ML performance, leakage, calibration, and ablation diagnostics."""
+    model, metadata, model_sha256 = load_s3_model_artifact(model_path)
+    X_test, y_test, _ = validate_and_prepare_s3_records(test_records, required_features=S3_FEATURES)
+
+    saved_scores = model.predict_proba(X_test)
+    neg_act_scores = _negative_activity_scores(X_test, model.mins, model.ranges, exclude_volume=False)
+
+    saved_eval = evaluate_scorer_over_budgets(saved_scores, y_test, budgets=DEFAULT_BUDGETS)
+    neg_act_eval = evaluate_scorer_over_budgets(neg_act_scores, y_test, budgets=DEFAULT_BUDGETS)
+    saved_cal = compute_calibration_metrics(saved_scores, y_test)
+    feat_diag_test = inspect_s3_feature_diagnostics(X_test, y_test, model=model)
+    ind_ablations = run_individual_feature_ablations(model, X_test, y_test)
+
+    # U-shape breakdown by cnt_session_params
+    params_idx = S3_FEATURES.index("cnt_session_params")
+    arr_X_te = np.asarray(X_test, dtype=np.float64)
+    arr_y_te = np.asarray(y_test, dtype=np.int64)
+    params_col = arr_X_te[:, params_idx]
+    u_shape_summary: Dict[str, Any] = {}
+    for bucket_label, mask in (
+        ("params_eq_0", params_col == 0),
+        ("params_eq_1", params_col == 1),
+        ("params_ge_2", params_col >= 2),
+    ):
+        cnt = int(np.sum(mask))
+        pos = int(np.sum(arr_y_te[mask])) if cnt > 0 else 0
+        u_shape_summary[bucket_label] = {
+            "count": cnt,
+            "fraction": round(cnt / max(1, len(arr_y_te)), 6),
+            "positives": pos,
+            "positive_rate": round(pos / cnt, 6) if cnt > 0 else None,
+        }
+
+    # In-memory diagnostic candidate models (fit on train only; evaluate on held-out test_s3).
+    diagnostic_models: Dict[str, Any] = {}
+    safe_features = [f for f in S3_FEATURES if f not in VOLUME_COUNTER_FEATURES]
+    safe_idx = [S3_FEATURES.index(f) for f in safe_features]
+
+    def _slice_cols(X_rows: Sequence[Sequence[float]], idxs: Sequence[int]) -> List[List[float]]:
+        return [[row[j] for j in idxs] for row in X_rows]
+
+    if train_records:
+        X_tr_s3, y_tr_s3, _ = validate_and_prepare_s3_records(train_records, required_features=S3_FEATURES)
+        feat_diag_train_s3 = inspect_s3_feature_diagnostics(X_tr_s3, y_tr_s3, model=model)
+
+        for label, c_val, cw, scl, use_safe in (
+            ("conv_lr_train_s3_C0.01_unbal_std_all9", 0.01, None, "standard", False),
+            ("conv_lr_train_s3_C1.0_unbal_std_all9", 1.0, None, "standard", False),
+            ("conv_lr_train_s3_C1.0_balanced_std_all9", 1.0, "balanced", "standard", False),
+            ("conv_lr_train_s3_C10.0_balanced_std_all9", 10.0, "balanced", "standard", False),
+            ("conv_lr_train_s3_C1.0_balanced_std_safe6", 1.0, "balanced", "standard", True),
+        ):
+            X_fit = _slice_cols(X_tr_s3, safe_idx) if use_safe else X_tr_s3
+            X_ev = _slice_cols(X_test, safe_idx) if use_safe else X_test
+            fit_res = fit_diagnostic_logreg_l2(X_fit, y_tr_s3, C=c_val, class_weight=cw, scaler=scl)
+            sc = fit_res["predict"](X_ev)
+            ev = evaluate_scorer_over_budgets(sc, y_test, budgets=(0.10,))
+            cal = compute_calibration_metrics(sc, y_test)
+            diagnostic_models[label] = {
+                "features": safe_features if use_safe else list(S3_FEATURES),
+                "pr_auc": ev["pr_auc"],
+                "recall_10pct": ev["budgets"]["10%"]["recall"],
+                "precision_10pct": ev["budgets"]["10%"]["precision"],
+                "brier_score": cal["brier_score"],
+                "mean_predicted_prob": cal["mean_predicted_prob"],
+                "bias": fit_res["bias"],
+                "weights": fit_res["weights"],
+            }
+
+        # Non-linear Depth-3 CART diagnostic on S3 train (capped deterministically at 50k sample if huge)
+        rng = random.Random(seed)
+        if len(X_tr_s3) > 50000:
+            idxs = rng.sample(range(len(X_tr_s3)), 50000)
+            X_tree_tr = [X_tr_s3[i] for i in idxs]
+            y_tree_tr = [y_tr_s3[i] for i in idxs]
+        else:
+            X_tree_tr = X_tr_s3
+            y_tree_tr = y_tr_s3
+
+        tree_all9 = train_r7_decision_tree(X_tree_tr, y_tree_tr, max_depth=3)
+        sc_tree_all9 = tree_all9.predict_proba(X_test)
+        ev_tree_all9 = evaluate_scorer_over_budgets(sc_tree_all9, y_test, budgets=(0.10,))
+        diagnostic_models["depth3_tree_train_s3_all9_leaky"] = {
+            "features": list(S3_FEATURES),
+            "pr_auc": ev_tree_all9["pr_auc"],
+            "recall_10pct": ev_tree_all9["budgets"]["10%"]["recall"],
+            "precision_10pct": ev_tree_all9["budgets"]["10%"]["precision"],
+        }
+
+        tree_safe6 = train_r7_decision_tree(_slice_cols(X_tree_tr, safe_idx), y_tree_tr, max_depth=3)
+        sc_tree_safe6 = tree_safe6.predict_proba(_slice_cols(X_test, safe_idx))
+        ev_tree_safe6 = evaluate_scorer_over_budgets(sc_tree_safe6, y_test, budgets=(0.10,))
+        diagnostic_models["depth3_tree_train_s3_safe6"] = {
+            "features": safe_features,
+            "pr_auc": ev_tree_safe6["pr_auc"],
+            "recall_10pct": ev_tree_safe6["budgets"]["10%"]["recall"],
+            "precision_10pct": ev_tree_safe6["budgets"]["10%"]["precision"],
+        }
+    else:
+        feat_diag_train_s3 = None
+
+    feat_diag_raw_train = None
+    if raw_train_records:
+        X_raw_tr, y_raw_tr, _ = validate_and_prepare_s3_records(raw_train_records, required_features=S3_FEATURES)
+        feat_diag_raw_train = inspect_s3_feature_diagnostics(X_raw_tr, y_raw_tr, model=model)
+
+    feat_diag_val = None
+    if val_records:
+        X_val_s3, y_val_s3, _ = validate_and_prepare_s3_records(val_records, required_features=S3_FEATURES)
+        feat_diag_val = inspect_s3_feature_diagnostics(X_val_s3, y_val_s3, model=model)
+
+    return {
+        "metadata": {
+            "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+            "model_artifact": str(model_path),
+            "model_sha256": model_sha256,
+            "model_hyperparams": {
+                "model_type": metadata.get("model_type"),
+                "C": model.C,
+                "max_iter": model.max_iter,
+                "lr": model.lr,
+                "bias": model.bias,
+                "n_train_samples_recorded": metadata.get("metrics", {}).get("n_train_samples"),
+            },
+            "test_s3_sessions": len(y_test),
+            "test_s3_positives": sum(y_test),
+            "test_s3_base_rate": round(sum(y_test) / len(y_test), 6),
+        },
+        "baseline_verification": {
+            "saved_model_pr_auc": saved_eval["pr_auc"],
+            "saved_model_10pct": saved_eval["budgets"]["10%"],
+            "negative_activity_pr_auc": neg_act_eval["pr_auc"],
+            "negative_activity_10pct": neg_act_eval["budgets"]["10%"],
+        },
+        "saved_model_calibration": saved_cal,
+        "cnt_session_params_u_shape": u_shape_summary,
+        "individual_feature_ablations": ind_ablations,
+        "split_feature_diagnostics": {
+            "test_s3": feat_diag_test,
+            "val_s3": feat_diag_val,
+            "train_s3": feat_diag_train_s3,
+            "train_raw_sample": feat_diag_raw_train,
+        },
+        "diagnostic_candidate_models": diagnostic_models,
+    }
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parse_args(argv)
     train_path = args.train_data
+    train_sample_limit: Optional[int] = None
     if train_path is None and args.test_data.resolve() == DEFAULT_TEST_DATA_PATH.resolve() and DEFAULT_TRAIN_DATA_PATH.is_file():
         train_path = DEFAULT_TRAIN_DATA_PATH
+        if args.limit is None:
+            train_sample_limit = 50000
     val_path = args.val_data
     if val_path is None and args.test_data.resolve() == DEFAULT_TEST_DATA_PATH.resolve() and DEFAULT_VAL_DATA_PATH.is_file():
         val_path = DEFAULT_VAL_DATA_PATH
+
+    if args.diagnose:
+        try:
+            test_records, _ = load_records_from_path(
+                args.test_data, expected_split="test", sample_limit=args.limit, apply_s3_filter=True
+            )
+            train_s3_records: Optional[List[Dict[str, Any]]] = None
+            raw_train_records: Optional[List[Dict[str, Any]]] = None
+            if train_path is not None:
+                train_s3_records, _ = load_records_from_path(
+                    train_path, expected_split="train", sample_limit=args.limit, apply_s3_filter=True
+                )
+                raw_train_records, _ = load_records_from_path(
+                    train_path, expected_split="train", sample_limit=train_sample_limit or 50000, apply_s3_filter=False
+                )
+            val_s3_records: Optional[List[Dict[str, Any]]] = None
+            if val_path is not None:
+                val_s3_records, _ = load_records_from_path(
+                    val_path, expected_split="val", sample_limit=args.limit, apply_s3_filter=True
+                )
+            diag_data = run_s3_diagnostic_suite(
+                test_records,
+                model_path=args.model,
+                train_records=train_s3_records,
+                val_records=val_s3_records,
+                raw_train_records=raw_train_records,
+                seed=args.seed,
+            )
+        except (FileNotFoundError, ValueError) as exc:
+            print(f"ERROR: Diagnostic run aborted: {exc}", file=sys.stderr)
+            return 1
+
+        out_dir = Path(args.output_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        diag_path = out_dir / "s3_diagnostics.json"
+        diag_path.write_text(json.dumps(diag_data, indent=2) + "\n", encoding="utf-8")
+        print(f"Saved S3 ML diagnostic results to: {diag_path}")
+        return 0
 
     try:
         metrics_data = evaluate_s3_pipeline(
@@ -985,6 +1534,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             budgets=args.budgets,
             seed=args.seed,
             sample_limit=args.limit,
+            train_sample_limit=train_sample_limit,
             event_prefix_path=args.event_prefix_data,
             require_event_prefix=args.require_event_prefix,
         )

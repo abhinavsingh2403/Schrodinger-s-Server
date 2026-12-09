@@ -13,14 +13,19 @@ import pytest
 from analysis.exp0_evaluation_metrics import (
     DEFAULT_MODEL_PATH,
     S3_FEATURES,
+    compute_calibration_metrics,
     compute_precision_recall_curve,
     evaluate_s3_from_records,
     evaluate_s3_pipeline,
     evaluate_scorer_over_budgets,
+    fit_diagnostic_logreg_l2,
+    inspect_s3_feature_diagnostics,
     load_records_from_path,
     load_s3_model_artifact,
     main as eval_main,
     plot_precision_recall_curves,
+    run_individual_feature_ablations,
+    run_s3_diagnostic_suite,
     validate_and_prepare_s3_records,
 )
 from gatekeeper.features import stage_vector
@@ -293,6 +298,20 @@ def test_no_synthetic_fallback_and_missing_event_prefix_fail_closed(tmp_path: Pa
             test, train_records=train, event_prefix_path=missing_prefix, require_event_prefix=True
         )
 
+    # Raw .json.gz without verified *_S3.parquet boundaries must still refuse strict S3 claims.
+    raw_only_dir = tmp_path / "raw_logs_only"
+    raw_only_dir.mkdir()
+    (raw_only_dir / "2025-08-09.json.gz").write_bytes(b"placeholder")
+    res_raw = evaluate_s3_from_records(
+        test, train_records=train, event_prefix_path=raw_only_dir, require_event_prefix=False
+    )
+    assert res_raw["controls"]["event_prefix_check"]["status"] == "RAW_LOGS_PRESENT_S3_BOUNDARY_UNVERIFIABLE"
+    assert "event_prefix_s3_evaluation" in res_raw["controls"]["skipped_evaluations"]
+    with pytest.raises(FileNotFoundError, match="no verified strict pre-command"):
+        evaluate_s3_from_records(
+            test, train_records=train, event_prefix_path=raw_only_dir, require_event_prefix=True
+        )
+
 
 def test_end_to_end_parquet_pipeline_determinism_baselines_and_controls(tmp_path: Path) -> None:
     """Run full CLI pipeline twice on Parquet fixture and verify determinism, controls, and model immutability."""
@@ -377,4 +396,102 @@ def test_end_to_end_parquet_pipeline_determinism_baselines_and_controls(tmp_path
     )
 
     assert (out1 / "curves.png").is_file()
+    assert hashlib.sha256(DEFAULT_MODEL_PATH.read_bytes()).hexdigest() == before_sha
+
+
+def test_calibration_and_diagnostic_logreg_and_u_shape_suite(tmp_path: Path) -> None:
+    """Verify calibration, Newton-IRLS LR, leave-one-out ablation, and U-shape S3 diagnostics."""
+    before_sha = hashlib.sha256(DEFAULT_MODEL_PATH.read_bytes()).hexdigest()
+
+    # Build deterministic fixture exhibiting U-shaped cnt_session_params:
+    # params=0 -> 50% positive; params=1 -> 0% positive; params>=2 -> 100% positive.
+    train_rows = []
+    for i in range(60):
+        if i < 10:
+            p_cnt, lbl = 0, (1 if i % 2 == 0 else 0)
+        elif i < 50:
+            p_cnt, lbl = 1, 0
+        else:
+            p_cnt, lbl = 3, 1
+        train_rows.append(
+            _make_record(
+                idx=i,
+                label=lbl,
+                src_ip=f"198.51.100.{i + 1}",
+                cnt_session_params=p_cnt,
+                cnt_login_failed=1 if (lbl == 1 and i % 4 == 0) else 0,
+            )
+        )
+
+    test_rows = []
+    for i in range(40):
+        if i < 8:
+            p_cnt, lbl = 0, (1 if i % 2 == 0 else 0)
+        elif i < 34:
+            p_cnt, lbl = 1, 0
+        else:
+            p_cnt, lbl = 4, 1
+        test_rows.append(
+            _make_record(
+                idx=200 + i,
+                label=lbl,
+                src_ip=f"203.0.113.{i + 1}",
+                cnt_session_params=p_cnt,
+                cnt_login_failed=1 if (lbl == 1 and i % 3 == 0) else 0,
+            )
+        )
+
+    X_tr, y_tr, _ = validate_and_prepare_s3_records(train_rows)
+    X_te, y_te, _ = validate_and_prepare_s3_records(test_rows)
+
+    fit_bal = fit_diagnostic_logreg_l2(X_tr, y_tr, C=1.0, class_weight="balanced", scaler="standard")
+    fit_unbal = fit_diagnostic_logreg_l2(X_tr, y_tr, C=1.0, class_weight=None, scaler="standard")
+    preds_bal = fit_bal["predict"](X_te)
+    preds_unbal = fit_unbal["predict"](X_te)
+    assert len(preds_bal) == len(y_te)
+    assert all(0.0 < p < 1.0 for p in preds_bal)
+
+    cal_bal = compute_calibration_metrics(preds_bal, y_te)
+    cal_unbal = compute_calibration_metrics(preds_unbal, y_te)
+    assert cal_unbal["brier_score"] < cal_bal["brier_score"]
+    assert abs(cal_unbal["calibration_bias"]) < abs(cal_bal["calibration_bias"])
+
+    model, _, _ = load_s3_model_artifact(DEFAULT_MODEL_PATH)
+    fdiag = inspect_s3_feature_diagnostics(X_te, y_te, model=model)
+    assert set(fdiag["zero_variance_features"]) >= {
+        "cnt_session_connect",
+        "cnt_client_version",
+        "cnt_client_kex",
+        "cnt_login_success",
+    }
+    assert fdiag["features"]["cnt_session_params"]["model_train_range"] == 146.0
+
+    ablations = run_individual_feature_ablations(model, X_te, y_te)
+    assert set(ablations.keys()) == set(S3_FEATURES)
+    assert ablations["cnt_session_connect"]["delta_pr_auc"] == 0.0
+
+    diag_res = run_s3_diagnostic_suite(test_rows, train_records=train_rows)
+    assert diag_res["cnt_session_params_u_shape"]["params_eq_0"]["positive_rate"] == 0.5
+    assert diag_res["cnt_session_params_u_shape"]["params_eq_1"]["positive_rate"] == 0.0
+    assert diag_res["cnt_session_params_u_shape"]["params_ge_2"]["positive_rate"] == 1.0
+    assert (
+        diag_res["diagnostic_candidate_models"]["depth3_tree_train_s3_all9_leaky"]["pr_auc"]
+        > diag_res["diagnostic_candidate_models"]["conv_lr_train_s3_C1.0_unbal_std_all9"]["pr_auc"]
+    )
+
+    # CLI --diagnose mode writes deterministic s3_diagnostics.json without touching model
+    tr_jsonl = tmp_path / "train.jsonl"
+    te_jsonl = tmp_path / "test.jsonl"
+    tr_jsonl.write_text("\n".join(json.dumps(r) for r in train_rows) + "\n", encoding="utf-8")
+    te_jsonl.write_text("\n".join(json.dumps(r) for r in test_rows) + "\n", encoding="utf-8")
+    out_dir = tmp_path / "diag_out"
+    rc = eval_main([
+        "--diagnose",
+        "--train-data", str(tr_jsonl),
+        "--test-data", str(te_jsonl),
+        "--output-dir", str(out_dir),
+    ])
+    assert rc == 0
+    diag_json = json.loads((out_dir / "s3_diagnostics.json").read_text(encoding="utf-8"))
+    assert diag_json["metadata"]["test_s3_sessions"] == 40
     assert hashlib.sha256(DEFAULT_MODEL_PATH.read_bytes()).hexdigest() == before_sha
