@@ -270,6 +270,44 @@ def test_recovery_pipeline_calibration_does_not_touch_test_labels(tmp_path: Path
     assert m1.to_dict()["components"] == m2.to_dict()["components"] if "components" in m1.to_dict() else m1.to_dict() == m2.to_dict()
 
 
+def test_sprint18_audit_brier_decomposition_and_budget_audit() -> None:
+    from analysis.exp0_evaluation_metrics import compute_calibration_metrics
+    from analysis.exp0_rules import pr_auc_score
+    from analysis.s3_precmd_v3_audit import audit_evaluation_correctness, audit_operational_budgets
+
+    y_tr = np.array([1, 1, 0, 0, 0, 0], dtype=np.int64)  # prev = 1/3
+    y_va = np.array([1, 0, 0, 0], dtype=np.int64)
+    y_te = np.array([1, 0, 0, 0, 0, 0, 0, 0, 0, 0], dtype=np.int64)  # prev = 0.1
+    p_train = float(np.mean(y_tr))
+    p_test = float(np.mean(y_te))
+    const_brier = compute_calibration_metrics([p_train] * len(y_te), y_te.tolist())["brier_score"]
+    v2_sc = [0.9, 0.2, 0.2, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
+    v3_cal = [0.95, 0.3, 0.05, 0.05, 0.02, 0.02, 0.01, 0.01, 0.01, 0.01]
+    fake_eval = {
+        "heldout_test_baselines": {"Baseline_constant_prevalence": {"calibration": {"brier_score": const_brier}}},
+        "heldout_test_models": {
+            "Frozen_Sprint13_V2_GBDT": {"pr_auc": pr_auc_score(v2_sc, y_te.tolist())},
+            "V3_Full_Blend_0.6G_0.4R": {"pr_auc": pr_auc_score(v3_cal, y_te.tolist())},
+        },
+    }
+    res = audit_evaluation_correctness(
+        y_tr=y_tr, y_va=y_va, y_te=y_te,
+        v2_te_scores=v2_sc, v3_te_raw=v3_cal, v3_te_cal=v3_cal, v3_va_raw=v3_cal[:4],
+        rec_eval=fake_eval,
+    )
+    assert res["constant_train_prev_brier"]["matches_exact"] is True
+    assert abs(res["constant_train_prev_brier"]["irreducible_test_variance_p_1minusp"] - p_test * (1.0 - p_test)) <= 1e-6
+    assert res["pr_auc_independent_verification"]["v2_matches_reported"] is True
+    assert res["pr_auc_independent_verification"]["v3_matches_reported"] is True
+
+    rows_te = [{"session_key": f"s-{i}"} for i in range(len(y_te))]
+    b_res = audit_operational_budgets(
+        y_te=y_te, rows_te3=rows_te, v2_scores=v2_sc, v3_cal_scores=v3_cal, v3_safe_cal_scores=v2_sc
+    )
+    assert b_res["Selected_V3_Calibrated"]["budgets"]["10%"]["selected_sessions"] == 1
+    assert b_res["Selected_V3_Calibrated"]["budgets"]["10%"]["tp"] == 1.0
+
+
 def test_frozen_historical_artifacts_unchanged() -> None:
     orig_path = PROJECT_ROOT / "models" / "model_s3.json"
     v2_path = PROJECT_ROOT / "models" / "candidates" / "s3_precmd_v2" / "selected_candidate.json"
