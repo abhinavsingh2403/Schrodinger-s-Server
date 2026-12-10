@@ -51,7 +51,8 @@
 }
 body {
   margin: 0;
-  padding: 14px;
+  padding: 84px 14px 14px 14px;
+  padding-top: var(--nav-pad-top, 84px);
   line-height: 1.55;
   min-width: 320px;
   max-width: 100%;
@@ -68,48 +69,252 @@ body {
   display: block;
 }
 @media (min-width: 768px) {
-  body { padding: 24px; }
+  body { padding: 84px 24px 24px 24px; padding-top: var(--nav-pad-top, 84px); }
 }
 a { color: var(--accent-seaglass); text-decoration: none; }
 a:hover { text-decoration: underline; }
 .topnav {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  width: fit-content;
+  max-width: calc(100vw - 24px);
+  margin: 0;
   display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
   align-items: center;
-  margin-bottom: 20px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(13, 24, 32, 0.56);
-  -webkit-backdrop-filter: blur(14px) saturate(135%);
-  backdrop-filter: blur(14px) saturate(135%);
-  border: 1px solid rgba(135, 198, 185, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.28);
+  justify-content: center;
+  gap: 10px;
+  overflow: visible;
 }
-.topnav a {
-  padding: 7px 13px;
-  border-radius: 8px;
-  border: 1px solid rgba(135, 198, 185, 0.18);
-  background: rgba(10, 20, 27, 0.72);
+.pill-brand-btn,
+.pill-action-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--sea-glass);
+  background: rgba(14, 24, 33, 0.74);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(135, 198, 185, 0.16);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+.pill-brand-btn svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pill-brand-btn:hover svg,
+.pill-brand-btn:focus-visible svg {
+  transform: rotate(180deg);
+}
+.pill-action-btn svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+.pill-brand-btn:hover,
+.pill-action-btn:hover {
+  border-color: rgba(135, 198, 185, 0.36);
+  color: var(--text-primary);
+  background: rgba(24, 40, 50, 0.86);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+  transform: none;
+}
+.pill-brand-btn:active,
+.pill-action-btn:active { transform: none; }
+.pill-action-btn.active {
+  border-color: rgba(135, 198, 185, 0.4);
+  color: var(--sea-glass);
+  background: rgba(22, 51, 54, 0.88);
+}
+.pill-capsule {
+  border-radius: 9999px;
+  padding: 5px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(14, 24, 33, 0.74);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(135, 198, 185, 0.16);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+.topnav a.pill-item {
+  border-radius: 9999px;
+  padding: 9px 18px;
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  font-family: "Space Grotesk", "Work Sans", ui-sans-serif, system-ui, sans-serif;
   font-size: 13px;
   font-weight: 600;
-  color: var(--text-secondary);
-  transition: background .15s ease, border-color .15s ease, color .15s ease, transform .15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow .15s ease;
-}
-.topnav a:hover {
-  background: rgba(27, 45, 53, 0.85);
-  border-color: var(--border-focus);
-  color: var(--text-primary);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
   text-decoration: none;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(4, 9, 14, 0.35);
+  color: #F0F3EF;
+  background: rgba(24, 40, 49, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+  transition: border-color 0.2s ease, background 0.2s ease;
 }
-.topnav a:active { transform: translateY(0); }
-.topnav a.active {
-  background: rgba(27, 45, 53, 0.9);
-  border-color: var(--border-focus);
-  color: var(--sea-glass);
-  box-shadow: inset 0 1px 0 rgba(135, 198, 185, 0.25);
+.topnav a.pill-item.active {
+  background: rgba(31, 57, 64, 0.88);
+  border-color: rgba(135, 198, 185, 0.4);
+  color: #FFFFFF;
+  box-shadow: none;
+}
+.pill-hover-circle {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 140%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #87C6B9;
+  transform: translate(-50%, 62%) scale(0);
+  transform-origin: 50% 100%;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 1;
+}
+.pill-label-stack {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+  overflow: hidden;
+  line-height: 1.25;
+}
+.pill-label {
+  display: block;
+  color: #F0F3EF;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pill-item.active .pill-label {
+  color: #FFFFFF;
+}
+.pill-label-hover {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform: translateY(115%);
+  color: #0B141B;
+  font-weight: 700;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pill-active-dot {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--sea-glass);
+  box-shadow: none;
+  z-index: 3;
+  pointer-events: none;
+  transition: background 0.25s ease;
+}
+.topnav a.pill-item:hover,
+.topnav a.pill-item:focus-visible {
+  text-decoration: none;
+  border-color: rgba(135, 198, 185, 0.48);
+  box-shadow: none;
+}
+.topnav a.pill-item:hover .pill-hover-circle,
+.topnav a.pill-item:focus-visible .pill-hover-circle {
+  transform: translate(-50%, 35%) scale(1.15);
+}
+.topnav a.pill-item:hover .pill-label,
+.topnav a.pill-item:focus-visible .pill-label {
+  transform: translateY(-115%);
+}
+.topnav a.pill-item:hover .pill-label-hover,
+.topnav a.pill-item:focus-visible .pill-label-hover {
+  transform: translateY(0);
+}
+.topnav a.pill-item:hover .pill-active-dot,
+.topnav a.pill-item:focus-visible .pill-active-dot {
+  background: #0B141B;
+  box-shadow: none;
+}
+.pill-tooltip {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-primary);
+  background: rgba(10, 20, 27, 0.94);
+  border: 1px solid rgba(135, 198, 185, 0.2);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  z-index: 60;
+}
+.pill-action-btn:hover .pill-tooltip,
+.pill-action-btn:focus-visible .pill-tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+@media (max-width: 960px) {
+  body { --nav-pad-top: 136px; padding-top: var(--nav-pad-top, 136px); }
+  .topnav { top: 10px; flex-wrap: wrap; }
+  .pill-capsule { flex-wrap: wrap; justify-content: center; border-radius: 22px; max-width: 100%; }
+}
+@media (max-width: 540px) {
+  body { --nav-pad-top: 168px; padding-top: var(--nav-pad-top, 168px); }
+  .topnav { gap: 6px; }
+  .pill-brand-btn { order: 1; width: 38px; height: 38px; }
+  .pill-action-btn { order: 2; width: 38px; height: 38px; }
+  .pill-capsule { order: 3; width: 100%; }
+  .pill-brand-btn svg { width: 18px; height: 18px; }
+  .pill-action-btn svg { width: 17px; height: 17px; }
+  .topnav a.pill-item { padding: 7px 12px; font-size: 12px; }
+  .pill-tooltip { left: 50%; right: auto; transform: translateX(-50%) translateY(-4px); }
+  .pill-action-btn:hover .pill-tooltip,
+  .pill-action-btn:focus-visible .pill-tooltip { transform: translateX(-50%) translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pill-hover-circle, .pill-label-hover { display: none !important; }
+  .pill-brand-btn:hover svg, .pill-brand-btn:focus-visible svg { transform: none !important; }
+  .topnav a.pill-item:hover .pill-label, .topnav a.pill-item:focus-visible .pill-label { transform: none !important; color: #0B141B; }
+  .topnav a.pill-item:hover, .topnav a.pill-item:focus-visible { background: #87C6B9; color: #0B141B; }
+}
+@view-transition { navigation: auto; }
+.page-stage {
+  animation: pageStageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.page-stage.is-leaving {
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 140ms ease, transform 140ms ease;
+  pointer-events: none;
+}
+@keyframes pageStageEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
 }
 header.page-head {
   display: flex;
@@ -137,7 +342,7 @@ h3 { font-family: "Space Grotesk", "Work Sans", ui-sans-serif, system-ui, -apple
   background: rgba(16, 30, 39, 0.66);
   -webkit-backdrop-filter: blur(14px) saturate(135%);
   backdrop-filter: blur(14px) saturate(135%);
-  border: 1px solid rgba(135, 198, 185, 0.2);
+  border: 1px solid rgba(135, 198, 185, 0.18);
   border-radius: 10px;
   padding: 10px 14px;
   margin-bottom: 18px;
@@ -147,7 +352,7 @@ h3 { font-family: "Space Grotesk", "Work Sans", ui-sans-serif, system-ui, -apple
   gap: 10px;
   flex-wrap: wrap;
   align-items: center;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 #banner.warn {
   background: rgba(61, 40, 18, 0.82);
@@ -190,7 +395,7 @@ h3 { font-family: "Space Grotesk", "Work Sans", ui-sans-serif, system-ui, -apple
   border-radius: 10px;
   padding: 16px;
   position: sticky;
-  top: 16px;
+  top: 88px;
 }
 .timeline-step.selected {
   outline: 2px solid var(--border-focus);
@@ -396,7 +601,7 @@ pre.md-view {
 }
 .timeline-step.tier-transition::before {
   background: var(--accent-brass);
-  box-shadow: 0 0 8px var(--accent-brass);
+  box-shadow: none;
 }
 .timeline-step.tier-transition {
   border-color: var(--accent-brass);
@@ -514,7 +719,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   animation: flash-highlight 300ms ease;
 }
 @keyframes flash-highlight {
-  0% { outline: 2px solid var(--soft-brass); box-shadow: 0 0 14px rgba(214, 180, 141, 0.8); }
+  0% { outline: 2px solid var(--soft-brass); box-shadow: none; }
   100% { outline: 2px solid transparent; box-shadow: none; }
 }
 .takeaway-banner {
@@ -533,33 +738,33 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .card, .context-inspector-panel, .scrubber-card {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(145deg, rgba(20, 36, 46, 0.58) 0%, rgba(12, 23, 31, 0.68) 100%);
-  -webkit-backdrop-filter: blur(18px) saturate(145%);
-  backdrop-filter: blur(18px) saturate(145%);
-  border: 1px solid rgba(135, 198, 185, 0.22);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.04), 0 12px 32px rgba(0, 0, 0, 0.38);
+  background: rgba(16, 30, 39, 0.62);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(135, 198, 185, 0.18);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
   transition: border-color .15s ease, box-shadow .18s ease;
 }
 .context-inspector-panel {
   position: sticky;
-  top: 16px;
+  top: 88px;
 }
 .card.warn {
-  background: linear-gradient(145deg, rgba(56, 36, 18, 0.72) 0%, rgba(35, 24, 15, 0.8) 100%);
+  background: rgba(56, 36, 18, 0.78);
   border-color: rgba(251, 146, 60, 0.65);
 }
 .takeaway-banner {
-  background: rgba(13, 24, 32, 0.56);
+  background: rgba(13, 24, 32, 0.58);
   -webkit-backdrop-filter: blur(14px) saturate(135%);
   backdrop-filter: blur(14px) saturate(135%);
   border: 1px solid rgba(135, 198, 185, 0.18);
   border-left: 4px solid var(--sea-glass);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 .constellation-wrap, .timeline-step {
   background: rgba(10, 20, 27, 0.72);
 }
-.card:hover { border-color: rgba(135, 198, 185, 0.36); }
+.card:hover { border-color: rgba(135, 198, 185, 0.32); }
 .card::after, .context-inspector-panel::after, .scrubber-card::after {
   content: "";
   position: absolute;
@@ -573,6 +778,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  .page-stage { animation: none !important; }
+  .page-stage.is-leaving { opacity: 1; transform: none; transition: none !important; }
   .card::after, .context-inspector-panel::after, .scrubber-card::after {
     display: none !important;
   }
@@ -582,7 +790,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 body.presentation-mode {
   font-size: 18px;
   line-height: 1.6;
-  padding: 32px 48px;
+  padding: 32px 48px !important;
 }
 body.presentation-mode .topnav,
 body.presentation-mode footer,
@@ -595,8 +803,9 @@ body.presentation-mode h2 { font-size: 24px; }
 body.presentation-mode .kpi-value { font-size: 36px; }
 
 @media print {
-  body { background: #fff !important; color: #000 !important; font-size: 10pt; padding: 0; }
+  body { background: #fff !important; color: #000 !important; font-size: 10pt; padding: 0 !important; }
   #vanta-fog-bg, .topnav, #banner, button, input, select, .tools, .scroll, footer nav { display: none !important; }
+  .page-stage { animation: none !important; opacity: 1 !important; transform: none !important; }
   .card, .context-inspector-panel, .scrubber-card { border: 1px solid #ccc !important; background: #fff !important; color: #000 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; break-inside: avoid; margin-bottom: 12px; }
   .badge { border: 1px solid #666 !important; background: #eee !important; color: #000 !important; }
   .takeaway-banner { border: 1px solid #000 !important; background: #f5f5f5 !important; color: #000 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
@@ -611,7 +820,8 @@ body.presentation-mode .kpi-value { font-size: 36px; }
 </head>
 <body>
 <canvas id="vanta-fog-bg" aria-hidden="true"></canvas>
-<nav class="topnav" aria-label="Dashboard">{{primary}}</nav>
+<nav class="topnav" aria-label="Dashboard">{{primary}} <button id="btn-presentation-mode" class="btn-sm" aria-label="Toggle presentation mode">Presentation Mode</button></nav>
+<div class="page-stage">
 
 <main>
   <header class="page-head">
@@ -630,6 +840,7 @@ body.presentation-mode .kpi-value { font-size: 36px; }
   <div id="foot-left">SCHRÖDINGER'S SERVER &bull; RESEARCH DEFENSE ARTIFACT</div>
   <div id="foot-right">Scope: UNKNOWN &bull; Profile: UNKNOWN &bull; Mode: Loopback</div>
 </footer>
+</div>
 
 <script>
 'use strict';
@@ -3009,7 +3220,17 @@ function initPresentationMode() {
   function togglePresentation(enable) {
     document.body.classList.toggle('presentation-mode', enable);
     const btn = document.getElementById('btn-presentation-mode');
-    if (btn) btn.textContent = enable ? 'Exit Presentation (Esc)' : 'Presentation Mode';
+    if (btn) {
+      const label = enable ? 'Exit Presentation (Esc)' : 'Presentation Mode';
+      const tip = btn.querySelector('.pill-tooltip');
+      if (tip) {
+        tip.textContent = label;
+      } else {
+        btn.textContent = label;
+      }
+      btn.setAttribute('aria-label', label);
+      btn.classList.toggle('active', enable);
+    }
   }
 
   if (isPresent) togglePresentation(true);
@@ -3043,6 +3264,185 @@ function initPresentationMode() {
   });
 }
 initPresentationMode();
+
+(function initPillNav() {
+  const nav = document.querySelector('nav.topnav');
+  if (!nav) return;
+
+  const NS = 'http://www.w3.org/2000/svg';
+  function svgEl(tag, attrs) {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  }
+
+  function makeBrandSvg() {
+    const svg = svgEl('svg', {
+      viewBox: '0 0 24 24', width: '22', height: '22', fill: 'none',
+      stroke: 'currentColor', 'stroke-width': '1.6',
+      'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true'
+    });
+    svg.appendChild(svgEl('ellipse', { cx: '12', cy: '12', rx: '9', ry: '3.8', transform: 'rotate(0 12 12)' }));
+    svg.appendChild(svgEl('ellipse', { cx: '12', cy: '12', rx: '9', ry: '3.8', transform: 'rotate(60 12 12)' }));
+    svg.appendChild(svgEl('ellipse', { cx: '12', cy: '12', rx: '9', ry: '3.8', transform: 'rotate(120 12 12)' }));
+    svg.appendChild(svgEl('circle', { cx: '12', cy: '12', r: '1.5', fill: 'currentColor', stroke: 'none' }));
+    return svg;
+  }
+
+  function makePresSvg() {
+    const svg = svgEl('svg', {
+      viewBox: '0 0 24 24', width: '20', height: '20', fill: 'none',
+      stroke: 'currentColor', 'stroke-width': '1.8',
+      'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true'
+    });
+    svg.appendChild(svgEl('rect', { x: '2', y: '4', width: '20', height: '13', rx: '2' }));
+    svg.appendChild(svgEl('line', { x1: '8', y1: '21', x2: '16', y2: '21' }));
+    svg.appendChild(svgEl('line', { x1: '12', y1: '17', x2: '12', y2: '21' }));
+    svg.appendChild(svgEl('polygon', { points: '10 8 15 10.5 10 13' }));
+    return svg;
+  }
+
+  const brandBtn = document.createElement('button');
+  brandBtn.type = 'button';
+  brandBtn.className = 'pill-brand-btn';
+  brandBtn.setAttribute('aria-label', "Schrödinger's Server Dashboard");
+  brandBtn.appendChild(makeBrandSvg());
+
+  const capsule = document.createElement('div');
+  capsule.className = 'pill-capsule';
+
+  const links = Array.from(nav.querySelectorAll('a'));
+  for (const link of links) {
+    const labelText = (link.textContent || '').trim();
+    link.classList.add('pill-item');
+
+    const circle = document.createElement('span');
+    circle.className = 'pill-hover-circle';
+    circle.setAttribute('aria-hidden', 'true');
+
+    const stack = document.createElement('span');
+    stack.className = 'pill-label-stack';
+
+    const label = document.createElement('span');
+    label.className = 'pill-label';
+    label.textContent = labelText;
+
+    const hoverLabel = document.createElement('span');
+    hoverLabel.className = 'pill-label-hover';
+    hoverLabel.setAttribute('aria-hidden', 'true');
+    hoverLabel.textContent = labelText;
+
+    stack.append(label, hoverLabel);
+    const parts = [circle, stack];
+    if (link.classList.contains('active')) {
+      const dot = document.createElement('span');
+      dot.className = 'pill-active-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      parts.push(dot);
+    }
+    link.replaceChildren(...parts);
+    capsule.appendChild(link);
+  }
+
+  const presBtn = nav.querySelector('#btn-presentation-mode');
+  if (presBtn) {
+    const labelText = (presBtn.textContent || 'Presentation Mode').trim();
+    presBtn.className = 'pill-action-btn';
+    presBtn.setAttribute('aria-label', labelText);
+    const tip = document.createElement('span');
+    tip.className = 'pill-tooltip';
+    tip.textContent = labelText;
+    presBtn.replaceChildren(makePresSvg(), tip);
+    nav.replaceChildren(brandBtn, capsule, presBtn);
+  } else {
+    nav.replaceChildren(brandBtn, capsule);
+  }
+
+  function syncNavPadding() {
+    if (document.body.classList.contains('presentation-mode')) return;
+    const h = nav.getBoundingClientRect().height;
+    if (h > 0) {
+      const topGap = window.innerWidth <= 960 ? 10 : 14;
+      document.body.style.setProperty('--nav-pad-top', (Math.ceil(h) + topGap + 16) + 'px');
+    }
+  }
+  syncNavPadding();
+  window.addEventListener('resize', () => { requestAnimationFrame(syncNavPadding); }, { passive: true });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(syncNavPadding).catch(() => {});
+  }
+})();
+
+(function initPageTransitions() {
+  const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const stage = document.querySelector('.page-stage');
+  let navTimer = 0;
+
+  function clearLeaving() {
+    if (navTimer) {
+      clearTimeout(navTimer);
+      navTimer = 0;
+    }
+    if (stage) stage.classList.remove('is-leaving');
+  }
+
+  window.addEventListener('pageshow', clearLeaving);
+
+  function navigateWithTransition(href) {
+    if (!href) return;
+    let url;
+    try {
+      url = new URL(href, window.location.href);
+    } catch (_) {
+      return;
+    }
+    if (url.origin !== window.location.origin) return;
+    if (url.href === window.location.href) return;
+    if (!stage || reducedQuery.matches || document.body.classList.contains('presentation-mode')) {
+      window.location.href = url.href;
+      return;
+    }
+    clearLeaving();
+    stage.classList.add('is-leaving');
+    navTimer = setTimeout(() => {
+      navTimer = 0;
+      window.location.href = url.href;
+    }, 140);
+  }
+
+  const brandBtn = document.querySelector('.pill-brand-btn');
+  if (brandBtn) {
+    brandBtn.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      navigateWithTransition('/');
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    const link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!link) return;
+    if (link.hasAttribute('download')) return;
+    const targetAttr = (link.getAttribute('target') || '').trim().toLowerCase();
+    if (targetAttr && targetAttr !== '_self') return;
+    const rawHref = (link.getAttribute('href') || '').trim();
+    if (!rawHref || rawHref.startsWith('#')) return;
+    if (rawHref.startsWith('mailto:') || rawHref.startsWith('tel:') || rawHref.startsWith('javascript:')) return;
+    let dest;
+    try {
+      dest = new URL(link.href, window.location.href);
+    } catch (_) {
+      return;
+    }
+    if (dest.origin !== window.location.origin) return;
+    if (dest.pathname === window.location.pathname && dest.search === window.location.search && dest.hash) return;
+    if (dest.href === window.location.href) return;
+    e.preventDefault();
+    navigateWithTransition(dest.href);
+  });
+})();
 
 (function initVantaFogAndSpotlight() {
   const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
