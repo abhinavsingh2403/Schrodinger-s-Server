@@ -2160,13 +2160,22 @@ async function initLab() {
       ? Object.entries(pSum.boundaries.missing_reasons).map(([k, v]) => `${k}:${v}`).join(', ')
       : 'none';
     const si = pSum.schema_integrity || {};
+    const liveProv = (pSum.by_provenance && pSum.by_provenance.LIVE) ? pSum.by_provenance.LIVE : {};
+    const labProv = (pSum.by_provenance && pSum.by_provenance.LAB) ? pSum.by_provenance.LAB : {};
+    const rd = pSum.readiness || {};
+    const cp = pSum.collection_period || {};
+    const vdiv = pSum.visitor_diversity || {};
+    const famStr = Object.entries(pSum.client_families || {}).map(([k, v]) => `${k}:${v}`).join(', ') || 'none';
     const metricRows = [
-      ['Identity Attribution', `${pSum.identity.attributed} / ${pSum.identity.unattributed}`, `Attributed: ${pSum.identity.attributed}, Unattributed (MISSING_SOURCE_IP): ${pSum.identity.unattributed}`],
+      ['Provenance Separation (LIVE vs LAB)', `${liveProv.captured_snapshots || 0} / ${labProv.captured_snapshots || 0}`, `LIVE snapshots/v2 eligible: ${liveProv.captured_snapshots || 0}/${liveProv.eligible_records_v2 || 0} (pos ${liveProv.positive_v2 || 0}); LAB snapshots/v2 eligible: ${labProv.captured_snapshots || 0}/${labProv.eligible_records_v2 || 0}`],
+      ['Identity & Visitor Diversity', `${pSum.identity.attributed} / ${vdiv.unique_attributed_visitors || 0}`, `Unique attributed visitors: ${vdiv.unique_attributed_visitors || 0}, Top visitor share: ${vdiv.top_visitor_share || 0}, Unattributed (MISSING_SOURCE_IP): ${pSum.identity.unattributed}`],
+      ['Client-Family & Temporal Coverage', `${pSum.unique_client_families || 0} / ${cp.active_days || 0}d`, `Families: ${famStr}; Period: ${cp.min_decision_timestamp || 'n/a'} .. ${cp.max_decision_timestamp || 'n/a'}`],
       ['Snapshot Boundaries', `${pSum.boundaries.primary} / ${pSum.boundaries.fallback} / ${pSum.boundaries.missing_s3}`, `Primary (session.params): ${pSum.boundaries.primary}, Fallback (client.size/var): ${pSum.boundaries.fallback}, Missing S3: ${pSum.boundaries.missing_s3} (${missingReasonTxt})`],
       ['s3_precmd_v2 Schema & Parity', `${pSum.feature_integrity.s3_precmd_v2_complete || 0} / ${pSum.eligible_records_v2 || 0}`, `12-feature v2 complete: ${pSum.feature_integrity.s3_precmd_v2_complete || 0}, v2 eligible: ${pSum.eligible_records_v2 || 0}, Legacy-only: ${si.legacy_only_snapshots || 0}, Schema mismatches: ${si.schema_mismatches || 0}`],
       ['Event Ordering & Completeness', `${pSum.ordering.verified} / ${pSum.feature_integrity.complete}`, `Verified seq: ${pSum.ordering.verified}, Unverified: ${pSum.ordering.unverified}; Legacy features complete: ${pSum.feature_integrity.complete}, Leakage violations: ${pSum.feature_integrity.post_decision_leakage}`],
       ['Outcome States', `${pSum.outcomes.positive} / ${pSum.outcomes.negative} / ${pSum.outcomes.incomplete}`, `Positive: ${pSum.outcomes.positive}, Negative: ${pSum.outcomes.negative}, Incomplete: ${pSum.outcomes.incomplete}, Unknown: ${pSum.outcomes.unknown}, Interrupted: ${pSum.outcomes.interrupted}, Awaiting outcome: ${pSum.outcomes.awaiting_outcome}`],
-      ['Duplicate & Stale Protection', String(pSum.duplicates.rejected_duplicate_s3_attempts + pSum.duplicates.rejected_outcome_and_stale_events), `Repeated S3 attempts blocked: ${pSum.duplicates.rejected_duplicate_s3_attempts}, Duplicate/stale outcome events ignored: ${pSum.duplicates.rejected_outcome_and_stale_events}`]
+      ['Duplicate & Stale Protection', String(pSum.duplicates.rejected_duplicate_s3_attempts + pSum.duplicates.rejected_outcome_and_stale_events), `Repeated S3 attempts blocked: ${pSum.duplicates.rejected_duplicate_s3_attempts}, Duplicate/stale outcome events ignored: ${pSum.duplicates.rejected_outcome_and_stale_events}`],
+      ['LIVE Readiness Gate (>=500 / >=50)', rd.live_maturity_gate_met ? 'THRESHOLD MET' : 'NOT READY', `LIVE eligible v2: ${rd.live_eligible_v2 || 0}/500, LIVE positives: ${rd.live_positives_v2 || 0}/50, LIVE visitors: ${rd.live_unique_attributed_visitors || 0}, Statistical adequacy claimed: ${String(Boolean(rd.statistically_adequate_claim_allowed))}`]
     ];
     for (const row of metricRows) {
       const tr = el('tr');

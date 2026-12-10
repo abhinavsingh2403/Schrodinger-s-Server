@@ -1041,8 +1041,12 @@ class DecisionEngine:
         reason: str = "missing_s3_boundary",
         tier_served: str = "T1",
         timestamp: str | None = None,
+        provenance: str = "UNKNOWN",
     ) -> dict[str, Any]:
         """Explicitly record that a session lacked a valid pre-command Stage S3 boundary."""
+        prov = str(provenance or "UNKNOWN").upper()
+        if prov not in VALID_PROVENANCES:
+            prov = "UNKNOWN"
         session_key = derive_visitor_id(f"session:{session_id}", self.salt)
         resolved_ip, is_attributed_ip = resolve_visitor_identity(source_ip, session_id)
         identity_status = "ATTRIBUTED" if is_attributed_ip else "MISSING_SOURCE_IP"
@@ -1060,17 +1064,21 @@ class DecisionEngine:
                 INSERT INTO s3_session_outcomes (
                     session_key, visitor_id, value_label, tier_served,
                     cmd_count, has_transfer, has_tcpip, outcome_source,
-                    s3_snapshot_status, missing_reason, identity_status, recorded_at_utc
-                ) VALUES (?, ?, NULL, ?, NULL, NULL, NULL, 'missing_s3_boundary', 'MISSING_S3_BOUNDARY', ?, ?, ?)
+                    s3_snapshot_status, missing_reason, outcome_provenance, identity_status, recorded_at_utc
+                ) VALUES (?, ?, NULL, ?, NULL, NULL, NULL, 'missing_s3_boundary', 'MISSING_S3_BOUNDARY', ?, ?, ?, ?)
                 ON CONFLICT(session_key) DO UPDATE SET
                     s3_snapshot_status = CASE
                         WHEN s3_session_outcomes.s3_snapshot_status = 'CAPTURED' THEN 'CAPTURED'
                         ELSE 'MISSING_S3_BOUNDARY'
                     END,
                     missing_reason = COALESCE(s3_session_outcomes.missing_reason, excluded.missing_reason),
+                    outcome_provenance = CASE
+                        WHEN s3_session_outcomes.outcome_provenance = 'UNKNOWN' THEN excluded.outcome_provenance
+                        ELSE s3_session_outcomes.outcome_provenance
+                    END,
                     recorded_at_utc = excluded.recorded_at_utc
                 """,
-                (session_key, masked_id, tier_served, reason, identity_status, now),
+                (session_key, masked_id, tier_served, reason, prov, identity_status, now),
             )
             row = conn.execute(
                 "SELECT * FROM s3_session_outcomes WHERE session_key = ?",
@@ -1351,12 +1359,14 @@ class GatekeeperClient:
         source_ip: str | None = None,
         reason: str = "missing_s3_boundary",
         tier_served: str = "T1",
+        provenance: str = "UNKNOWN",
     ) -> dict[str, Any]:
         payload: dict[str, Any] = {
             "session_id": session_id,
             "source_ip": source_ip,
             "reason": reason,
             "tier_served": tier_served,
+            "provenance": provenance,
         }
         return self._post_outcome_json("/record_s3_missing", payload)
 
@@ -1482,11 +1492,19 @@ class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(json.dumps(resp).encode("utf-8"))
 
         elif self.path == "/record_s3_missing":
+            prov = payload.get("provenance", "UNKNOWN")
+            if prov not in VALID_PROVENANCES:
+                self.send_response(400)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": f"Invalid provenance: {prov}"}).encode("utf-8"))
+                return
             resp = engine.record_s3_missing_snapshot(
                 session_id=payload.get("session_id", "sess_unknown"),
                 source_ip=payload.get("source_ip"),
                 reason=payload.get("reason", "missing_s3_boundary"),
                 tier_served=payload.get("tier_served", "T1"),
+                provenance=prov,
             )
             self.send_response(200)
             self.send_header("Content-Type", "application/json")

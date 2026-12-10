@@ -1,0 +1,39 @@
+# Explicit opt-in overlay for an isolated dedicated LIVE VPS honeypot.
+# Usage (ONLY after operator verification on an isolated VPS with egress firewall):
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.live.yml --env-file infra/.env.live up -d
+# Dashboard remains strictly bound to 127.0.0.1:8080 (access via SSH tunnel only).
+
+services:
+  edge:
+    ports: !override
+      - "${LIVE_SSH_BIND_IP:?Set LIVE_SSH_BIND_IP to dedicated VPS honeypot IP}:2222:2222"
+      - "127.0.0.1:8080:8080"
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  sensor:
+    environment:
+      DEPLOYMENT_MODE: LIVE
+      SENSOR_PROVENANCE: LIVE
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12}
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  gatekeeper:
+    environment:
+      DEPLOYMENT_MODE: LIVE
+      GATEKEEPER_PROFILE: DEFAULT
+      VISITOR_SALT: ${VISITOR_SALT:?Set unique >=16-char VISITOR_SALT in LIVE env}
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  dashboard:
+    environment:
+      DASHBOARD_MODE: LIVE
+      DASHBOARD_MASKING_SALT: ${DASHBOARD_MASKING_SALT:?Set unique >=16-char DASHBOARD_MASKING_SALT in LIVE env}
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

@@ -46,6 +46,7 @@ class LifecycleBridge:
                     source_ip=adapter.visitor_ip,
                     reason=reason,
                     tier_served=adapter.current_tier,
+                    provenance=getattr(adapter, 'provenance', self.provenance),
                 )
             except Exception:
                 pass
@@ -481,14 +482,17 @@ def make_parser() -> argparse.ArgumentParser:
     parser.add_argument('--gatekeeper-url', default='http://127.0.0.1:5000')
     parser.add_argument('--port', type=int, default=2222)
     parser.add_argument('--listen-interface', choices=('127.0.0.1', '0.0.0.0'), default='127.0.0.1')
-    parser.add_argument('--provenance', default='LAB', choices=['LAB'],
-                        help='Decision provenance label (default: LAB; LIVE reserved for gated VPS trial)')
+    parser.add_argument('--provenance', default=os.environ.get('SENSOR_PROVENANCE', 'LAB'),
+                        choices=['LAB', 'LIVE'],
+                        help='Decision provenance label (default: LAB; set LIVE only in isolated VPS deployment)')
     return parser
 
 
 def main():
     parser = make_parser()
     args = parser.parse_args()
+    if args.provenance == 'LIVE' and os.environ.get('DEPLOYMENT_MODE', 'LAB').strip().upper() != 'LIVE':
+        parser.error('LIVE provenance requires DEPLOYMENT_MODE=LIVE')
     gk_host = urlparse(args.gatekeeper_url).hostname
     if gk_host not in ('127.0.0.1', 'localhost', 'gatekeeper'):
         parser.error('This lab launcher only permits loopback (127.0.0.1/localhost) or gatekeeper container')

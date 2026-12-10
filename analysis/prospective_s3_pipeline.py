@@ -223,6 +223,35 @@ def _classify_boundary(boundary_event: str) -> str:
     return "OTHER"
 
 
+def _classify_snapshot_client_family(features: dict[str, Any]) -> str:
+    """Classify SSH client family conservatively without masking missing legacy fields."""
+    if not isinstance(features, dict):
+        return "AMBIGUOUS_OR_MALFORMED"
+    req_flags = ("s1_is_openssh", "s1_is_libssh", "s1_is_paramiko", "s1_is_go")
+    if not all(k in features for k in req_flags):
+        return "UNAVAILABLE_LEGACY"
+    active: list[str] = []
+    for fam, key in (
+        ("OpenSSH", "s1_is_openssh"),
+        ("libssh", "s1_is_libssh"),
+        ("Paramiko", "s1_is_paramiko"),
+        ("Go", "s1_is_go"),
+    ):
+        val = features.get(key)
+        if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(float(val)) or val not in (0, 1):
+            return "AMBIGUOUS_OR_MALFORMED"
+        if int(val) == 1:
+            active.append(fam)
+    if len(active) > 1:
+        return "AMBIGUOUS_OR_MALFORMED"
+    if len(active) == 1:
+        return active[0]
+    ver_len = features.get("s1_ver_len", 0)
+    if isinstance(ver_len, bool) or not isinstance(ver_len, (int, float)) or float(ver_len) <= 0:
+        return "MISSING_VERSION"
+    return "Unknown"
+
+
 def _validate_allowed_provenances(allowed_provenances: tuple[str, ...] | list[str]) -> tuple[str, ...]:
     provs = tuple(allowed_provenances)
     if not provs:
@@ -556,6 +585,26 @@ def validate_prospective_collection(
     timestamp_or_seq_issues: list[str] = []
     eligible_count = 0
     eligible_v2_count = 0
+    client_family_counts: Counter[str] = Counter()
+    daily_volume: Counter[str] = Counter()
+    decision_ts_list: list[str] = []
+    attributed_visitor_counts: Counter[str] = Counter()
+    by_prov: dict[str, dict[str, Any]] = {}
+
+    def _prov_bucket(p_name: str) -> dict[str, Any]:
+        if p_name not in by_prov:
+            by_prov[p_name] = {
+                "captured_snapshots": 0,
+                "eligible_v2": 0,
+                "v2_positives": 0,
+                "v2_negatives": 0,
+                "unattributed": 0,
+                "_visitors": Counter(),
+                "_families": Counter(),
+                "_days": Counter(),
+                "_ts": [],
+            }
+        return by_prov[p_name]
 
     for snap in snapshots:
         if snap["snapshot_version"] != S3_SNAPSHOT_SCHEMA_VERSION:
@@ -570,9 +619,26 @@ def validate_prospective_collection(
             errors.append(f"Invalid event_seq in snapshot {snap['session_key']}: {seq!r}")
 
         dec_ts = _parse_iso_timestamp(snap["decision_timestamp"])
+        prov_name = str(snap.get("provenance") or "UNKNOWN").upper()
+        pb = _prov_bucket(prov_name)
+        pb["captured_snapshots"] += 1
         if dec_ts is None:
             timestamp_or_seq_issues.append(f"invalid_decision_timestamp:{snap['session_key']}")
             errors.append(f"Invalid decision_timestamp in snapshot {snap['session_key']}")
+        else:
+            iso_s = dec_ts.isoformat()
+            day_s = dec_ts.date().isoformat()
+            decision_ts_list.append(iso_s)
+            daily_volume[day_s] += 1
+            pb["_ts"].append(iso_s)
+            pb["_days"][day_s] += 1
+
+        if snap.get("identity_status", "ATTRIBUTED") == "ATTRIBUTED":
+            vid = str(snap["visitor_id"])
+            attributed_visitor_counts[vid] += 1
+            pb["_visitors"][vid] += 1
+        else:
+            pb["unattributed"] += 1
 
         try:
             feats = json.loads(snap["features_json"])
@@ -620,6 +686,10 @@ def validate_prospective_collection(
             invalid_feature_value_count += 1
             errors.append(f"Invalid s3_precmd_v2 value in {snap['session_key']}: {invalid_v2_keys}")
 
+        client_family = _classify_snapshot_client_family(feats)
+        client_family_counts[client_family] += 1
+        pb["_families"][client_family] += 1
+
         out = out_by_key.get(snap["session_key"])
         ok, _, _ = _evaluate_record_eligibility(snap, out, provs, feature_schema=schema)
         if ok:
@@ -629,6 +699,11 @@ def validate_prospective_collection(
         )
         if ok_v2:
             eligible_v2_count += 1
+            pb["eligible_v2"] += 1
+            if out is not None and int(out["value_label"]) == 1:
+                pb["v2_positives"] += 1
+            else:
+                pb["v2_negatives"] += 1
 
     # Outcome & missing-boundary checks
     missing_boundary_reasons: Counter[str] = Counter()
@@ -772,6 +847,29 @@ def validate_prospective_collection(
                 "privacy_leaks": exported_privacy_count,
             }
 
+    real_family_keys = {"OpenSSH", "Go", "libssh", "Paramiko", "Unknown"}
+    prov_summary: dict[str, Any] = {}
+    for p_name, pb in sorted(by_prov.items()):
+        v_cnt = pb.pop("_visitors")
+        f_cnt = pb.pop("_families")
+        d_cnt = pb.pop("_days")
+        ts_vals = pb.pop("_ts")
+        attr_tot = sum(v_cnt.values())
+        prov_summary[p_name] = {
+            **pb,
+            "unique_attributed_visitors": len(v_cnt),
+            "top_visitor_share": round(max(v_cnt.values()) / attr_tot, 6) if attr_tot > 0 and v_cnt else 0.0,
+            "client_families": dict(sorted(f_cnt.items())),
+            "unique_client_families": sum(1 for fam, cnt in f_cnt.items() if fam in real_family_keys and cnt > 0),
+            "daily_volume": dict(sorted(d_cnt.items())),
+            "active_days": len(d_cnt),
+            "collection_period": {
+                "min_decision_timestamp": min(ts_vals) if ts_vals else None,
+                "max_decision_timestamp": max(ts_vals) if ts_vals else None,
+            },
+        }
+    total_attr_snapshots = sum(attributed_visitor_counts.values())
+
     return {
         "passed": len(errors) == 0,
         "errors": errors,
@@ -790,6 +888,23 @@ def validate_prospective_collection(
         "snapshots_total": len(snapshots),
         "eligible_for_evaluation": eligible_count,
         "eligible_for_s3_precmd_v2": eligible_v2_count,
+        "unique_attributed_visitors": len(attributed_visitor_counts),
+        "top_visitor_share": (
+            round(max(attributed_visitor_counts.values()) / total_attr_snapshots, 6)
+            if total_attr_snapshots > 0 and attributed_visitor_counts
+            else 0.0
+        ),
+        "client_family_distribution": dict(sorted(client_family_counts.items())),
+        "unique_client_families": sum(
+            1 for fam, cnt in client_family_counts.items() if fam in real_family_keys and cnt > 0
+        ),
+        "daily_volume": dict(sorted(daily_volume.items())),
+        "collection_period": {
+            "min_decision_timestamp": min(decision_ts_list) if decision_ts_list else None,
+            "max_decision_timestamp": max(decision_ts_list) if decision_ts_list else None,
+            "active_days": len(daily_volume),
+        },
+        "by_provenance": prov_summary,
         "primary_snapshot_count": boundary_counts.get("PRIMARY", 0),
         "fallback_snapshot_count": boundary_counts.get("FALLBACK", 0),
         "other_boundary_snapshot_count": boundary_counts.get("OTHER", 0),
@@ -858,17 +973,37 @@ def prepare_prospective_s3_precmd_dataset(
                     rows.append(json.loads(line))
 
     # Chronological IP-disjoint split preview (only meaningful when sample size is mature).
+    val_rep = manifest.get("validation") or {}
+    row_visitors: Counter[str] = Counter(str(r["visitor_id"]) for r in rows)
+    row_families = Counter(_classify_snapshot_client_family(r.get("features") or {}) for r in rows)
+    row_days = Counter(str(r.get("decision_timestamp") or "")[:10] for r in rows if r.get("decision_timestamp"))
+    live_rows = [r for r in rows if str(r.get("provenance") or "").upper() == "LIVE"]
+    live_pos = sum(1 for r in live_rows if r["label"] == 1)
+    live_vis = {r["visitor_id"] for r in live_rows}
     split_summary: dict[str, Any] = {
         "written": False,
         "eligible_rows": len(rows),
         "positive_rows": sum(1 for r in rows if r["label"] == 1),
-        "unique_visitors": len({r["visitor_id"] for r in rows}),
+        "unique_visitors": len(row_visitors),
+        "top_visitor_share": round(max(row_visitors.values()) / len(rows), 6) if rows and row_visitors else 0.0,
+        "client_family_distribution": dict(sorted(row_families.items())),
+        "unique_client_families": sum(
+            1 for fam, cnt in row_families.items() if fam in {"OpenSSH", "Go", "libssh", "Paramiko", "Unknown"} and cnt > 0
+        ),
+        "active_days": len(row_days),
+        "provenance_distribution": manifest.get("provenance_distribution", {}),
+        "live_eligible_rows": len(live_rows),
+        "live_positive_rows": live_pos,
+        "live_unique_visitors": len(live_vis),
+        "live_maturity_gate_met": bool(len(live_rows) >= min_evaluation_sessions and live_pos >= min_evaluation_positives),
         "mature_for_evaluation": bool(
             len(rows) >= min_evaluation_sessions
             and sum(1 for r in rows if r["label"] == 1) >= min_evaluation_positives
         ),
+        "statistically_adequate_claim_allowed": False,
         "min_required_sessions": min_evaluation_sessions,
         "min_required_positives": min_evaluation_positives,
+        "schema_mismatches": val_rep.get("schema_compatibility", {}).get("s3_precmd_v2_incomplete_or_legacy_snapshots", 0),
     }
     if write_chronological_splits and rows:
         # Hold out chronologically newest visitors (~20% of unique visitors) cleanly with zero visitor overlap.

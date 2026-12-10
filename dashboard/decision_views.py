@@ -1,5 +1,8 @@
 """Privacy-preserving projections of recorded engine decisions."""
+from __future__ import annotations
+
 from collections import Counter
+from typing import Any
 from datetime import datetime
 from hashlib import sha256
 import hmac
@@ -150,6 +153,35 @@ def _parse_iso(ts_val):
         return None
 
 
+def _classify_snapshot_client_family(feats: dict[str, Any]) -> str:
+    """Classify client family from v2 indicators without mislabeling missing legacy fingerprints."""
+    if not isinstance(feats, dict):
+        return "AMBIGUOUS_OR_MALFORMED"
+    req_flags = ("s1_is_openssh", "s1_is_libssh", "s1_is_paramiko", "s1_is_go")
+    if not all(k in feats for k in req_flags):
+        return "UNAVAILABLE_LEGACY"
+    active: list[str] = []
+    for label, key in (
+        ("OpenSSH", "s1_is_openssh"),
+        ("libssh", "s1_is_libssh"),
+        ("Paramiko", "s1_is_paramiko"),
+        ("Go", "s1_is_go"),
+    ):
+        val = feats.get(key)
+        if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(float(val)) or val not in (0, 1):
+            return "AMBIGUOUS_OR_MALFORMED"
+        if int(val) == 1:
+            active.append(label)
+    if len(active) > 1:
+        return "AMBIGUOUS_OR_MALFORMED"
+    if len(active) == 1:
+        return active[0]
+    ver_len = feats.get("s1_ver_len", 0)
+    if isinstance(ver_len, bool) or not isinstance(ver_len, (int, float)) or float(ver_len) <= 0:
+        return "MISSING_VERSION"
+    return "Unknown"
+
+
 def _empty_prospective_health():
     return {
         "captured_snapshots": 0,
@@ -158,6 +190,7 @@ def _empty_prospective_health():
         "exported_records": None,
         "export_manifest": None,
         "identity": {"attributed": 0, "unattributed": 0},
+        "visitor_diversity": {"unique_attributed_visitors": 0, "top_visitor_share": 0.0},
         "boundaries": {"primary": 0, "fallback": 0, "other": 0, "missing_s3": 0, "missing_reasons": {}},
         "ordering": {"verified": 0, "unverified": 0},
         "outcomes": {
@@ -187,6 +220,26 @@ def _empty_prospective_health():
             "prospective_v2_compatible": 0,
             "legacy_only_snapshots": 0,
             "schema_mismatches": 0,
+        },
+        "client_families": {},
+        "unique_client_families": 0,
+        "daily_volume": {},
+        "collection_period": {"min_decision_timestamp": None, "max_decision_timestamp": None, "active_days": 0},
+        "sensor_distribution": {"sensor_column_available": False, "distinct_sensors": 0, "sensors": {}},
+        "by_provenance": {},
+        "readiness": {
+            "min_required_sessions": 500,
+            "min_required_positives": 50,
+            "live_eligible_v2": 0,
+            "live_positives_v2": 0,
+            "live_unique_attributed_visitors": 0,
+            "live_unique_client_families": 0,
+            "live_top_visitor_share": 0.0,
+            "live_active_days": 0,
+            "live_maturity_gate_met": False,
+            "combined_eligible_v2": 0,
+            "combined_positives_v2": 0,
+            "statistically_adequate_claim_allowed": False,
         },
         "eligible_records_v2": 0,
         "provenance_counts": {},
@@ -253,8 +306,39 @@ def compute_prospective_health(conn, export_manifest_path=None):
     profile_counts = Counter()
     snapshot_versions = Counter()
     missing_reasons = Counter()
+    client_family_counts = Counter()
+    daily_volume = Counter()
+    sensor_counts = Counter()
+    attributed_visitor_counts = Counter()
+    prov_buckets = {}
+    decision_ts_list = []
     raw_provenances = []
     raw_profiles = []
+    snap_cols = {row[1] for row in conn.execute("PRAGMA table_info(s3_decision_snapshots)").fetchall()}
+    has_sensor_col = "sensor" in snap_cols
+
+    def _get_prov_bucket(p_key):
+        if p_key not in prov_buckets:
+            prov_buckets[p_key] = {
+                "captured_snapshots": 0,
+                "completed_observations": 0,
+                "eligible_records": 0,
+                "eligible_records_v2": 0,
+                "positive_v2": 0,
+                "negative_v2": 0,
+                "incomplete": 0,
+                "interrupted": 0,
+                "unknown": 0,
+                "awaiting_outcome": 0,
+                "unattributed": 0,
+                "missing_s3": 0,
+                "schema_mismatches": 0,
+                "_visitors": Counter(),
+                "_families": Counter(),
+                "_days": Counter(),
+                "_ts": [],
+            }
+        return prov_buckets[p_key]
 
     for snap in snapshots:
         summary["captured_snapshots"] += 1
@@ -269,12 +353,25 @@ def compute_prospective_health(conn, export_manifest_path=None):
         profile_counts[prof] += 1
         raw_provenances.append(prov)
         raw_profiles.append(prof)
+        pb = _get_prov_bucket(prov)
+        pb["captured_snapshots"] += 1
+        if not snap_ver_ok:
+            pb["schema_mismatches"] += 1
+
+        if has_sensor_col:
+            sensor_val = str(snap.get("sensor") or "MISSING")
+            sensor_counts[sensor_val] += 1
 
         id_status = str(snap.get("identity_status") or "ATTRIBUTED")
         if id_status == "ATTRIBUTED":
             summary["identity"]["attributed"] += 1
+            vid = str(snap.get("visitor_id") or "")
+            if vid:
+                attributed_visitor_counts[vid] += 1
+                pb["_visitors"][vid] += 1
         else:
             summary["identity"]["unattributed"] += 1
+            pb["unattributed"] += 1
 
         boundary = str(snap.get("boundary_event") or "")
         if boundary in _PRIMARY_BOUNDARIES:
@@ -302,10 +399,12 @@ def compute_prospective_health(conn, export_manifest_path=None):
         feat_v2_complete = False
         feat_finite = True
         feat_leak_free = True
+        fam_label = "AMBIGUOUS_OR_MALFORMED"
         try:
             feats = json.loads(snap["features_json"])
             if not isinstance(feats, dict):
                 raise ValueError("features_json must be an object")
+            fam_label = _classify_snapshot_client_family(feats)
             feat_complete = all(k in feats for k in _CANONICAL_S3_COUNTERS)
             feat_v2_complete = all(k in feats for k in _CANONICAL_S3_PRECMD)
             for k, v in feats.items():
@@ -323,6 +422,8 @@ def compute_prospective_health(conn, export_manifest_path=None):
             feat_complete = False
             feat_v2_complete = False
             feat_finite = False
+        client_family_counts[fam_label] += 1
+        pb["_families"][fam_label] += 1
 
         if feat_complete:
             summary["feature_integrity"]["complete"] += 1
@@ -344,8 +445,16 @@ def compute_prospective_health(conn, export_manifest_path=None):
 
         out = outcomes_by_key.get(snap["session_key"])
         dec_ts = _parse_iso(snap.get("decision_timestamp"))
+        if dec_ts is not None:
+            iso_str = dec_ts.isoformat()
+            day_str = dec_ts.date().isoformat()
+            decision_ts_list.append(iso_str)
+            daily_volume[day_str] += 1
+            pb["_ts"].append(iso_str)
+            pb["_days"][day_str] += 1
         if out is None:
             summary["outcomes"]["awaiting_outcome"] += 1
+            pb["awaiting_outcome"] += 1
             continue
 
         obs_complete = int(out.get("observation_complete") or 0) == 1
@@ -359,11 +468,14 @@ def compute_prospective_health(conn, export_manifest_path=None):
             summary["outcomes"]["negative"] += 1
         elif status == "INCOMPLETE":
             summary["outcomes"]["incomplete"] += 1
+            pb["incomplete"] += 1
         else:
             summary["outcomes"]["unknown"] += 1
+            pb["unknown"] += 1
 
         if interrupted:
             summary["outcomes"]["interrupted"] += 1
+            pb["interrupted"] += 1
 
         closed_ts = _parse_iso(out.get("closed_at_utc"))
         ts_consistent = (
@@ -380,6 +492,7 @@ def compute_prospective_health(conn, export_manifest_path=None):
         )
         if completed_valid:
             summary["completed_observations"] += 1
+            pb["completed_observations"] += 1
             if (
                 prov in _ALLOWED_PROSPECTIVE_PROVENANCES
                 and id_status == "ATTRIBUTED"
@@ -390,6 +503,7 @@ def compute_prospective_health(conn, export_manifest_path=None):
                 and feat_leak_free
             ):
                 summary["eligible_records"] += 1
+                pb["eligible_records"] += 1
             if (
                 prov in _ALLOWED_PROSPECTIVE_PROVENANCES
                 and id_status == "ATTRIBUTED"
@@ -400,17 +514,98 @@ def compute_prospective_health(conn, export_manifest_path=None):
                 and feat_leak_free
             ):
                 summary["eligible_records_v2"] += 1
+                pb["eligible_records_v2"] += 1
+                if val_label == 1:
+                    pb["positive_v2"] += 1
+                else:
+                    pb["negative_v2"] += 1
 
     for out in outcomes:
         summary["duplicates"]["rejected_outcome_and_stale_events"] += int(out.get("duplicate_events_ignored") or 0)
         if out.get("s3_snapshot_status") == "MISSING_S3_BOUNDARY":
             summary["boundaries"]["missing_s3"] += 1
             missing_reasons[str(out.get("missing_reason") or "unspecified")] += 1
+            out_prov = str(out.get("outcome_provenance") or "UNKNOWN").upper()
+            _get_prov_bucket(out_prov)["missing_s3"] += 1
 
     summary["boundaries"]["missing_reasons"] = dict(sorted(missing_reasons.items()))
     summary["schema_integrity"]["snapshot_versions"] = dict(sorted(snapshot_versions.items()))
     summary["provenance_counts"] = dict(sorted(provenance_counts.items()))
     summary["policy_profile_counts"] = dict(sorted(profile_counts.items()))
+
+    real_family_keys = {"OpenSSH", "Go", "libssh", "Paramiko", "Unknown"}
+    summary["client_families"] = dict(sorted(client_family_counts.items()))
+    summary["unique_client_families"] = sum(
+        1 for fam, cnt in client_family_counts.items() if fam in real_family_keys and cnt > 0
+    )
+    summary["visitor_diversity"]["unique_attributed_visitors"] = len(attributed_visitor_counts)
+    total_attr = summary["identity"]["attributed"]
+    summary["visitor_diversity"]["top_visitor_share"] = (
+        round(max(attributed_visitor_counts.values()) / total_attr, 6)
+        if total_attr > 0 and attributed_visitor_counts
+        else 0.0
+    )
+    summary["daily_volume"] = dict(sorted(daily_volume.items()))
+    summary["collection_period"] = {
+        "min_decision_timestamp": min(decision_ts_list) if decision_ts_list else None,
+        "max_decision_timestamp": max(decision_ts_list) if decision_ts_list else None,
+        "active_days": len(daily_volume),
+    }
+    if has_sensor_col:
+        summary["sensor_distribution"] = {
+            "sensor_column_available": True,
+            "distinct_sensors": len(sensor_counts),
+            "sensors": dict(sorted(sensor_counts.items())),
+        }
+    else:
+        summary["sensor_distribution"] = {
+            "sensor_column_available": False,
+            "distinct_sensors": 1 if summary["captured_snapshots"] > 0 else 0,
+            "sensors": {},
+        }
+
+    formatted_by_prov = {}
+    for p_key, pb in sorted(prov_buckets.items()):
+        v_counts = pb.pop("_visitors")
+        f_counts = pb.pop("_families")
+        d_counts = pb.pop("_days")
+        ts_vals = pb.pop("_ts")
+        attr_n = sum(v_counts.values())
+        pb["unique_attributed_visitors"] = len(v_counts)
+        pb["top_visitor_share"] = (
+            round(max(v_counts.values()) / attr_n, 6) if attr_n > 0 and v_counts else 0.0
+        )
+        pb["client_families"] = dict(sorted(f_counts.items()))
+        pb["unique_client_families"] = sum(
+            1 for fam, cnt in f_counts.items() if fam in real_family_keys and cnt > 0
+        )
+        pb["daily_volume"] = dict(sorted(d_counts.items()))
+        pb["collection_period"] = {
+            "min_decision_timestamp": min(ts_vals) if ts_vals else None,
+            "max_decision_timestamp": max(ts_vals) if ts_vals else None,
+            "active_days": len(d_counts),
+        }
+        formatted_by_prov[p_key] = pb
+    summary["by_provenance"] = formatted_by_prov
+
+    live_b = formatted_by_prov.get("LIVE", {})
+    live_el = int(live_b.get("eligible_records_v2", 0))
+    live_pos = int(live_b.get("positive_v2", 0))
+    comb_pos = sum(int(v.get("positive_v2", 0)) for v in formatted_by_prov.values())
+    summary["readiness"] = {
+        "min_required_sessions": 500,
+        "min_required_positives": 50,
+        "live_eligible_v2": live_el,
+        "live_positives_v2": live_pos,
+        "live_unique_attributed_visitors": int(live_b.get("unique_attributed_visitors", 0)),
+        "live_unique_client_families": int(live_b.get("unique_client_families", 0)),
+        "live_top_visitor_share": float(live_b.get("top_visitor_share", 0.0)),
+        "live_active_days": int(live_b.get("collection_period", {}).get("active_days", 0)),
+        "live_maturity_gate_met": bool(live_el >= 500 and live_pos >= 50),
+        "combined_eligible_v2": summary["eligible_records_v2"],
+        "combined_positives_v2": comb_pos,
+        "statistically_adequate_claim_allowed": False,
+    }
     has_data = bool(snapshots or outcomes)
     return {**summary, "_provenances": raw_provenances, "_profiles": raw_profiles, "_has_data": has_data}
 

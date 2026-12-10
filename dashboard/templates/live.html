@@ -920,12 +920,20 @@ async function pollProspectiveHealth() {
     el('prosp-exported').textContent = (summary.exported_records !== null && summary.exported_records !== undefined)
       ? String(summary.exported_records)
       : 'NOT EXPORTED';
+    const liveProv = (summary.by_provenance && summary.by_provenance.LIVE) ? summary.by_provenance.LIVE : {};
+    const labProv = (summary.by_provenance && summary.by_provenance.LAB) ? summary.by_provenance.LAB : {};
+    const readiness = summary.readiness || {};
+    const vdiv = summary.visitor_diversity || {};
     el('prosp-details').textContent =
+      `LIVE (snaps/v2_elig): ${liveProv.captured_snapshots || 0}/${liveProv.eligible_records_v2 || 0} | ` +
+      `LAB (snaps/v2_elig): ${labProv.captured_snapshots || 0}/${labProv.eligible_records_v2 || 0} | ` +
       `Primary: ${summary.boundaries.primary} | Fallback: ${summary.boundaries.fallback} | Missing S3: ${summary.boundaries.missing_s3} | ` +
-      `Attributed IDs: ${summary.identity.attributed} | Unattributed IDs: ${summary.identity.unattributed} | ` +
+      `Attributed IDs (Unique): ${summary.identity.attributed} (${vdiv.unique_attributed_visitors || 0}) | Unattributed: ${summary.identity.unattributed} | ` +
       `Outcomes (+/-/inc/unk): ${summary.outcomes.positive}/${summary.outcomes.negative}/${summary.outcomes.incomplete}/${summary.outcomes.unknown} | ` +
       `Interrupted: ${summary.outcomes.interrupted} | Awaiting: ${summary.outcomes.awaiting_outcome} | ` +
       `s3_precmd_v2 Complete/Eligible: ${(summary.feature_integrity && summary.feature_integrity.s3_precmd_v2_complete) || 0}/${summary.eligible_records_v2 || 0} | ` +
+      `Client Families: ${summary.unique_client_families || 0} | Active Days: ${(summary.collection_period && summary.collection_period.active_days) || 0} | ` +
+      `LIVE Maturity Gate (500/50): ${readiness.live_maturity_gate_met ? 'MET (audit diversity before eval)' : 'NOT MET'} | ` +
       `Schema Mismatches: ${(summary.schema_integrity && summary.schema_integrity.schema_mismatches) || 0} | ` +
       `Dups Ignored: ${summary.duplicates.rejected_duplicate_s3_attempts + summary.duplicates.rejected_outcome_and_stale_events}`;
   } catch (e) {}
