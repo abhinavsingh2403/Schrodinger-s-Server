@@ -129,11 +129,20 @@ def test_stats_collected_while_bot_active(tmp_path, monkeypatch):
         assert sampled.wait(4)
         return {"ok": True}
 
-    def stats(*args):
+    def stats(container, fake):
+        assert container == "fixture-container"
         if active.is_set():
             sampled.set()
         return 2.0, 48.0
 
+    def lookup(cmd, **kwargs):
+        from subprocess import CompletedProcess
+        assert cmd[:4] == ["docker", "compose", "-p", "fixture-project"]
+        assert cmd[-3:] == ["ps", "-q", "sensor"]
+        return CompletedProcess(cmd, 0, stdout="fixture-container")
+
+    monkeypatch.setenv("COMPOSE_PROJECT_NAME", "fixture-project")
+    monkeypatch.setattr(module.subprocess, "run", lookup)
     monkeypatch.setattr(module, "run_bot_like", bot)
     monkeypatch.setattr(module, "sample_docker_stats", stats)
     module.measure_cost(tier="T1", sessions=1, output_dir=tmp_path,

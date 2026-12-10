@@ -63,12 +63,12 @@ def parse_cpu_to_pct(cpu_str: str) -> float:
         return 0.0
 
 
-def sample_docker_stats(container_name: str, fake_file: Optional[Path] = None) -> Tuple[float, float]:
+def sample_docker_stats(container_name: Optional[str], fake_file: Optional[Path] = None) -> Tuple[float, float]:
     """
     Samples docker stats for a container. Returns (cpu_pct, memory_mb).
     Raises RuntimeError if docker stats fails.
     """
-    if fake_file is not None and fake_file.exists():
+    if fake_file is not None:
         raw_output = fake_file.read_text(encoding="utf-8").strip()
     else:
         cmd = ["docker", "stats", "--no-stream", "--format", "json", container_name]
@@ -115,7 +115,7 @@ def measure_cost(
     sessions: int = 5,
     host: str = "127.0.0.1",
     port: int = 2222,
-    container_name: str = "schrodinger-sensor",
+    container_name: Optional[str] = None,
     dry_run: bool = False,
     fake_stats_file: Optional[Path] = None,
     output_dir: Path = PROJECT_ROOT / "results" / "cost",
@@ -136,6 +136,18 @@ def measure_cost(
     samples: List[Dict[str, Any]] = []
     t_start = time.perf_counter()
     iso_start = datetime.now(timezone.utc).isoformat()
+
+    if container_name is None and fake_stats_file is None:
+        project = os.environ.get("COMPOSE_PROJECT_NAME") or "schrodinger-final"
+        compose_file = PROJECT_ROOT / "infra" / "docker-compose.yml"
+        lookup = subprocess.run(
+            ["docker", "compose", "-p", project, "-f", str(compose_file), "ps", "-q", "sensor"],
+            capture_output=True, text=True, check=True,
+        )
+        containers = lookup.stdout.split()
+        if len(containers) != 1:
+            raise RuntimeError(f"Expected one running sensor in Compose project {project}")
+        container_name = containers[0]
 
     # Verify docker stats works BEFORE running sessions (fails cleanly with no partial JSON)
     sample_docker_stats(container_name, fake_stats_file)
@@ -213,7 +225,7 @@ def main() -> None:
     parser.add_argument("--sessions", type=int, default=5, help="Number of bot sessions to run")
     parser.add_argument("--host", default="127.0.0.1", help="Target sensor host")
     parser.add_argument("--port", type=int, default=2222, help="Target sensor port")
-    parser.add_argument("--container", default="schrodinger-sensor", help="Docker container name to monitor")
+    parser.add_argument("--container", help="Container override (default: sensor service in COMPOSE_PROJECT_NAME or schrodinger-final)")
     parser.add_argument("--dry-run", action="store_true", help="Run bot scenario in dry-run mode")
     parser.add_argument("--fake-stats-file", type=Path, default=None, help="Path to fake docker stats JSON for testing")
     args = parser.parse_args()

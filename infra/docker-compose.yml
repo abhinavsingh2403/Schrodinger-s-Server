@@ -14,7 +14,6 @@ services:
     build:
       context: ..
       dockerfile: infra/Dockerfile.sensor
-    container_name: schrodinger-sensor
     networks: [internal_honeypot_net]
     volumes: [sensor-state:/state]
     cap_drop: [ALL]
