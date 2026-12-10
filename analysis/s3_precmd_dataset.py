@@ -24,10 +24,10 @@ import duckdb
 
 from gatekeeper.feature_extractor import extract_precmd_s3_session, parse_event_timestamp
 from gatekeeper.features import (
-    S3_PRECMD_FEATURE_SPECS,
-    S3_PRECMD_FEATURES,
+    S3_PRECMD_SCHEMA_SPECS,
     S3_PRECMD_SCHEMA_VERSION,
     STAGE_ALLOWED_FEATURES,
+    get_s3_precmd_features,
     validate_s3_precmd_schema,
 )
 from gatekeeper.visitor_memory import derive_visitor_id
@@ -53,6 +53,7 @@ _PROJECTED_EVENT_KEYS = (
     "version",
     "hassh",
     "kexAlgs",
+    "keyAlgs",
     "encCS",
     "macCS",
     "compCS",
@@ -220,13 +221,14 @@ def _process_day_file(
         cutoff_name = str(res["boundary"].get("cutoff_event") or "NO_POST_S3_CUTOFF")
         cutoff_counts[cutoff_name] += 1
 
+        feature_names = get_s3_precmd_features(schema_version)
         row: dict[str, Any] = {
             "session_key": pseudo_session,
             "visitor_id": visitor_id,
             "identity_status": identity_status,
             "day": day_name,
             "schema_version": schema_version,
-            **{name: int(feats[name]) for name in S3_PRECMD_FEATURES},
+            **{name: int(feats[name]) for name in feature_names},
             "v_full": label,
             "distinct_cmd_count": int(outcome["distinct_cmd_count"]),
             "has_transfer": int(outcome["has_transfer"]),
@@ -257,6 +259,7 @@ def validate_precmd_dataset_rows(
 ) -> dict[str, Any]:
     """Validate schema, feature completeness, privacy, binary labels, and split isolation."""
     validate_s3_precmd_schema(schema_version)
+    feature_names = get_s3_precmd_features(schema_version)
     split_sessions: dict[str, set[str]] = {}
     split_visitors: dict[str, set[str]] = {}
     completeness: dict[str, dict[str, Any]] = {}
@@ -266,8 +269,8 @@ def validate_precmd_dataset_rows(
     for split_name, rows in split_rows.items():
         sess_set: set[str] = set()
         vis_set: set[str] = set()
-        nonnull_counts = {f: 0 for f in S3_PRECMD_FEATURES}
-        nonzero_counts = {f: 0 for f in S3_PRECMD_FEATURES}
+        nonnull_counts = {f: 0 for f in feature_names}
+        nonzero_counts = {f: 0 for f in feature_names}
         pos_cnt = 0
 
         for idx, row in enumerate(rows):
@@ -300,7 +303,7 @@ def validate_precmd_dataset_rows(
             else:
                 pos_cnt += int(lbl)
 
-            for feat in S3_PRECMD_FEATURES:
+            for feat in feature_names:
                 if feat not in row:
                     schema_errors.append(f"{split_name}[{idx}]: missing feature {feat!r}")
                     continue
@@ -323,11 +326,11 @@ def validate_precmd_dataset_rows(
             "complete_rows": min(nonnull_counts.values()) if n_rows else 0,
             "feature_completeness_fraction": {
                 f: round(nonnull_counts[f] / max(1, n_rows), 6) if n_rows else 0.0
-                for f in S3_PRECMD_FEATURES
+                for f in feature_names
             },
             "feature_nonzero_fraction": {
                 f: round(nonzero_counts[f] / max(1, n_rows), 6) if n_rows else 0.0
-                for f in S3_PRECMD_FEATURES
+                for f in feature_names
             },
         }
 
@@ -358,8 +361,14 @@ def validate_precmd_dataset_rows(
     }
 
 
-def _write_rows_parquet(rows: Sequence[Mapping[str, Any]], parquet_path: Path) -> str:
+def _write_rows_parquet(
+    rows: Sequence[Mapping[str, Any]],
+    parquet_path: Path,
+    *,
+    schema_version: str = S3_PRECMD_SCHEMA_VERSION,
+) -> str:
     """Persist validated dataset rows to Parquet via DuckDB without committing raw logs."""
+    feature_names = get_s3_precmd_features(schema_version)
     parquet_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_jsonl = parquet_path.with_suffix(".tmp.jsonl")
     tmp_jsonl.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows), encoding="utf-8")
@@ -377,7 +386,7 @@ def _write_rows_parquet(rows: Sequence[Mapping[str, Any]], parquet_path: Path) -
                     "CAST(NULL AS VARCHAR) AS identity_status",
                     "CAST(NULL AS VARCHAR) AS day",
                     "CAST(NULL AS VARCHAR) AS schema_version",
-                    *[f"CAST(0 AS INTEGER) AS {f}" for f in S3_PRECMD_FEATURES],
+                    *[f"CAST(0 AS INTEGER) AS {f}" for f in feature_names],
                     "CAST(0 AS INTEGER) AS v_full",
                     "CAST(0 AS INTEGER) AS distinct_cmd_count",
                     "CAST(0 AS INTEGER) AS has_transfer",
@@ -404,6 +413,7 @@ def build_precmd_dataset(
 ) -> dict[str, Any]:
     """Build IP-disjoint, pre-command S3 Parquet datasets and manifest from day archives."""
     validate_s3_precmd_schema(schema_version)
+    feature_names = get_s3_precmd_features(schema_version)
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -435,7 +445,7 @@ def build_precmd_dataset(
         split_rows[split_name] = rows_for_split
         day_stats[split_name] = stats_list
         pq_path = out_dir / f"{split_name}_{schema_version}.parquet"
-        pq_sha = _write_rows_parquet(rows_for_split, pq_path)
+        pq_sha = _write_rows_parquet(rows_for_split, pq_path, schema_version=schema_version)
         parquet_artifacts[split_name] = {
             "path": str(pq_path),
             "filename": pq_path.name,
@@ -448,8 +458,8 @@ def build_precmd_dataset(
     manifest = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "schema_version": schema_version,
-        "features": list(S3_PRECMD_FEATURES),
-        "feature_specs": S3_PRECMD_FEATURE_SPECS,
+        "features": list(feature_names),
+        "feature_specs": S3_PRECMD_SCHEMA_SPECS[schema_version],
         "parquet_artifacts": parquet_artifacts,
         "day_statistics": day_stats,
         "validation": validation,
@@ -483,10 +493,11 @@ def discover_split_day_files(
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Build Sprint 12 strict pre-command S3 dataset")
+    parser = argparse.ArgumentParser(description="Build strict pre-command S3 dataset")
     parser.add_argument("--event-dir", type=Path, default=DEFAULT_EVENT_PREFIX_DIR)
     parser.add_argument("--splits", type=Path, default=DEFAULT_SPLITS_PATH)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
+    parser.add_argument("--schema-version", type=str, default=S3_PRECMD_SCHEMA_VERSION)
     return parser.parse_args(argv)
 
 
@@ -494,14 +505,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
     try:
         day_files = discover_split_day_files(args.event_dir, args.splits)
-        manifest = build_precmd_dataset(day_files, output_dir=args.output_dir)
+        manifest = build_precmd_dataset(
+            day_files,
+            output_dir=args.output_dir,
+            schema_version=args.schema_version,
+        )
     except (FileNotFoundError, ValueError) as exc:
         print(f"ERROR: Pre-command dataset build failed: {exc}", file=sys.stderr)
         return 1
     if not manifest["validation"]["passed"]:
         print("ERROR: Pre-command dataset validation failed.", file=sys.stderr)
         return 1
-    print(f"Built s3_precmd_v2 dataset manifest at: {Path(args.output_dir) / f'manifest_{S3_PRECMD_SCHEMA_VERSION}.json'}")
+    print(f"Built {args.schema_version} dataset manifest at: {Path(args.output_dir) / f'manifest_{args.schema_version}.json'}")
     return 0
 
 

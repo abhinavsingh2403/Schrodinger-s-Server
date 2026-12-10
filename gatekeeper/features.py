@@ -133,6 +133,128 @@ S3_PRECMD_FEATURE_SPECS: dict[str, dict[str, Any]] = {
     },
 }
 
+S3_PRECMD_V3_SCHEMA_VERSION = "s3_precmd_v3"
+
+S3_PRECMD_V3_FEATURES: tuple[str, ...] = (
+    # Negotiated SSH handshake KEX counts & cryptographic capabilities (no client banner strings)
+    "s1_kex_count",
+    "s1_cipher_count",
+    "s1_mac_count",
+    "s1_comp_count",
+    "s1_algo_sum",
+    "s1_key_alg_count",
+    "s1_has_aead",
+    "s1_has_legacy_cipher",
+    "s1_has_curve25519",
+    "s1_has_etm_mac",
+    "s1_has_zlib",
+    # Pre-command authentication & session behavior strictly before cutoff
+    "s2_failed_logins",
+    "s2_empty_password",
+    "s2_pw_len",
+    "pre_pty",
+    "s3_has_client_var",
+)
+
+S3_PRECMD_V3_FEATURE_SPECS: dict[str, dict[str, Any]] = {
+    "s1_kex_count": S3_PRECMD_FEATURE_SPECS["s1_kex_count"],
+    "s1_cipher_count": S3_PRECMD_FEATURE_SPECS["s1_cipher_count"],
+    "s1_mac_count": S3_PRECMD_FEATURE_SPECS["s1_mac_count"],
+    "s1_comp_count": S3_PRECMD_FEATURE_SPECS["s1_comp_count"],
+    "s1_algo_sum": {
+        "source_event": "cowrie.client.kex",
+        "extraction_rule": "s1_kex_count + s1_cipher_count + s1_mac_count + s1_comp_count from pre-cutoff kex",
+        "dtype": "int",
+        "missing_behavior": "0 when cowrie.client.kex is absent",
+        "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+        "prospective_safe": True,
+    },
+    "s1_key_alg_count": {
+        "source_event": "cowrie.client.kex",
+        "extraction_rule": "len(keyAlgs) parsed from list or JSON/CSV list string pre-cutoff",
+        "dtype": "int",
+        "missing_behavior": "0 when cowrie.client.kex or keyAlgs is absent",
+        "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+        "prospective_safe": True,
+    },
+    "s1_has_aead": {
+        "source_event": "cowrie.client.kex",
+        "extraction_rule": "1 if any pre-cutoff encCS contains 'gcm' or 'chacha20' else 0",
+        "dtype": "int",
+        "missing_behavior": "0 when cowrie.client.kex or encCS is absent",
+        "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+        "prospective_safe": True,
+    },
+    "s1_has_legacy_cipher": {
+        "source_event": "cowrie.client.kex",
+        "extraction_rule": "1 if any pre-cutoff encCS contains 'cbc', '3des', or 'arcfour' else 0",
+        "dtype": "int",
+        "missing_behavior": "0 when cowrie.client.kex or encCS is absent",
+        "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+        "prospective_safe": True,
+    },
+    "s1_has_curve25519": {
+        "source_event": "cowrie.client.kex",
+        "extraction_rule": "1 if any pre-cutoff kexAlgs contains 'curve25519' else 0",
+        "dtype": "int",
+        "missing_behavior": "0 when cowrie.client.kex or kexAlgs is absent",
+        "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+        "prospective_safe": True,
+    },
+    "s1_has_etm_mac": {
+        "source_event": "cowrie.client.kex",
+        "extraction_rule": "1 if any pre-cutoff macCS contains '-etm' else 0",
+        "dtype": "int",
+        "missing_behavior": "0 when cowrie.client.kex or macCS is absent",
+        "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+        "prospective_safe": True,
+    },
+    "s1_has_zlib": {
+        "source_event": "cowrie.client.kex",
+        "extraction_rule": "1 if any pre-cutoff compCS contains 'zlib' else 0",
+        "dtype": "int",
+        "missing_behavior": "0 when cowrie.client.kex or compCS is absent",
+        "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+        "prospective_safe": True,
+    },
+    "s2_failed_logins": S3_PRECMD_FEATURE_SPECS["s2_failed_logins"],
+    "s2_empty_password": {
+        "source_event": "cowrie.login.success",
+        "extraction_rule": "1 if pre-cutoff cowrie.login.success carried empty string password '' else 0",
+        "dtype": "int",
+        "missing_behavior": "0 when password field is missing, None, or non-empty",
+        "availability_boundary": "AUTH_PHASE_S2_PRE_CUTOFF",
+        "prospective_safe": True,
+    },
+    "s2_pw_len": {
+        "source_event": "cowrie.login.success",
+        "extraction_rule": "min(len(str(password)), 64) from pre-cutoff cowrie.login.success (never stores password text)",
+        "dtype": "int",
+        "missing_behavior": "0 when password field is absent or None",
+        "availability_boundary": "AUTH_PHASE_S2_PRE_CUTOFF",
+        "prospective_safe": True,
+    },
+    "pre_pty": S3_PRECMD_FEATURE_SPECS["pre_pty"],
+    "s3_has_client_var": {
+        "source_event": "cowrie.client.var",
+        "extraction_rule": "1 if cowrie.client.var occurs strictly before cutoff else 0",
+        "dtype": "int",
+        "missing_behavior": "0 when absent or only observed at/after cutoff",
+        "availability_boundary": "PRE_COMMAND_S3_CHANNEL",
+        "prospective_safe": True,
+    },
+}
+
+S3_PRECMD_SCHEMAS: dict[str, tuple[str, ...]] = {
+    S3_PRECMD_SCHEMA_VERSION: S3_PRECMD_FEATURES,
+    S3_PRECMD_V3_SCHEMA_VERSION: S3_PRECMD_V3_FEATURES,
+}
+
+S3_PRECMD_SCHEMA_SPECS: dict[str, dict[str, dict[str, Any]]] = {
+    S3_PRECMD_SCHEMA_VERSION: S3_PRECMD_FEATURE_SPECS,
+    S3_PRECMD_V3_SCHEMA_VERSION: S3_PRECMD_V3_FEATURE_SPECS,
+}
+
 STAGE_ALLOWED_FEATURES = {
     'S1': ['cnt_session_connect', 'cnt_client_version', 'cnt_client_kex'],
     'S2': ['cnt_session_connect', 'cnt_client_version', 'cnt_client_kex',
@@ -174,12 +296,19 @@ def classify_ssh_client_family(version: Any) -> dict[str, int]:
 
 
 def validate_s3_precmd_schema(schema_version: str) -> None:
-    """Validate explicit Sprint 12 schema version string."""
-    if schema_version != S3_PRECMD_SCHEMA_VERSION:
+    """Validate explicit Sprint 12/17 S3 pre-command schema version string."""
+    if schema_version not in S3_PRECMD_SCHEMAS:
+        supported = ", ".join(sorted(S3_PRECMD_SCHEMAS))
         raise ValueError(
             f"Unsupported S3 pre-command schema version {schema_version!r}; "
-            f"expected {S3_PRECMD_SCHEMA_VERSION!r}"
+            f"expected one of ({supported})"
         )
+
+
+def get_s3_precmd_features(schema_version: str = S3_PRECMD_SCHEMA_VERSION) -> tuple[str, ...]:
+    """Return ordered canonical feature tuple for an approved S3 pre-command schema."""
+    validate_s3_precmd_schema(schema_version)
+    return S3_PRECMD_SCHEMAS[schema_version]
 
 
 def _safe_nonneg_int_feature(val: Any) -> int:
@@ -201,9 +330,9 @@ def s3_precmd_vector(
     *,
     schema_version: str = S3_PRECMD_SCHEMA_VERSION,
 ) -> list[int]:
-    """Return ordered canonical integer vector for `s3_precmd_v2` features."""
-    validate_s3_precmd_schema(schema_version)
-    return [_safe_nonneg_int_feature(features.get(name, 0)) for name in S3_PRECMD_FEATURES]
+    """Return ordered canonical integer vector for an approved S3 pre-command schema."""
+    names = get_s3_precmd_features(schema_version)
+    return [_safe_nonneg_int_feature(features.get(name, 0)) for name in names]
 
 
 def s3_precmd_dict(
@@ -211,9 +340,10 @@ def s3_precmd_dict(
     *,
     schema_version: str = S3_PRECMD_SCHEMA_VERSION,
 ) -> dict[str, int]:
-    """Return canonical ordered feature dictionary for `s3_precmd_v2`."""
+    """Return canonical ordered feature dictionary for an approved S3 pre-command schema."""
+    names = get_s3_precmd_features(schema_version)
     vec = s3_precmd_vector(features, schema_version=schema_version)
-    return dict(zip(S3_PRECMD_FEATURES, vec))
+    return dict(zip(names, vec))
 
 
 def stage_vector(stage, counters):

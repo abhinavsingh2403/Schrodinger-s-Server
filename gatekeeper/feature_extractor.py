@@ -109,10 +109,13 @@ class SessionFeatureExtractor:
             self._frozen_s3_snapshot: dict[str, Any] | None = None
             self._pending_s3_fallback_snapshot: dict[str, Any] | None = None
             self._missing_s3_reason: str | None = None
-            # Strict Sprint 12 pre-command cutoff & schema tracking
+            # Strict Sprint 12/17 pre-command cutoff & schema tracking
             self.pre_cmd_cutoff_reached: bool = False
             self.pre_pty: bool = False
             self.pre_cmd_failed_logins: int = 0
+            self.pre_empty_password: bool = False
+            self.pre_pw_len: int = 0
+            self.pre_client_var: bool = False
             self.cutoff_event: str | None = None
             self.cutoff_ts: datetime | None = None
             self.ambiguous_cutoff_boundary: bool = False
@@ -419,6 +422,11 @@ class SessionFeatureExtractor:
             self.auth_success = True
             if "ts" in event and self.ts_login is None:
                 self.ts_login = str(event["ts"])
+            if pre_cutoff_allowed and "password" in event and event["password"] is not None:
+                pw_str = str(event["password"])
+                self.pre_pw_len = min(len(pw_str), 64)
+                if len(pw_str) == 0:
+                    self.pre_empty_password = True
 
         elif event_id == "cowrie.client.size":
             self.cnt_client_size += 1
@@ -434,6 +442,8 @@ class SessionFeatureExtractor:
 
         elif event_id == "cowrie.client.var":
             self.cnt_client_var += 1
+            if pre_cutoff_allowed:
+                self.pre_client_var = True
             self._maybe_stage_s3_fallback_unlocked(event_id)
 
         elif event_id == "cowrie.session.params":
@@ -692,6 +702,10 @@ class SessionFeatureExtractor:
             return feats
 
         # S3 Session Start features
+        kex_lower = [k.lower() for k in self.kex_algs]
+        enc_lower = [c.lower() for c in self.ciphers]
+        mac_lower = [m.lower() for m in self.macs]
+        comp_lower = [cp.lower() for cp in self.compressions]
         feats.update({
             "s3_has_pty": 1 if self.has_pty else 0,
             "s3_term_width": self.term_width,
@@ -700,6 +714,16 @@ class SessionFeatureExtractor:
             **stage_counters('S3', self.counters),
             "has_pty": 1 if self.has_pty else 0,
             "pre_pty": 1 if self.pre_pty else 0,
+            "s1_algo_sum": len(self.kex_algs) + len(self.ciphers) + len(self.macs) + len(self.compressions),
+            "s1_key_alg_count": len(self.key_algs),
+            "s1_has_aead": 1 if any("gcm" in c or "chacha20" in c for c in enc_lower) else 0,
+            "s1_has_legacy_cipher": 1 if any("cbc" in c or "3des" in c or "arcfour" in c for c in enc_lower) else 0,
+            "s1_has_curve25519": 1 if any("curve25519" in k for k in kex_lower) else 0,
+            "s1_has_etm_mac": 1 if any("-etm" in m for m in mac_lower) else 0,
+            "s1_has_zlib": 1 if any("zlib" in cp for cp in comp_lower) else 0,
+            "s2_empty_password": 1 if self.pre_empty_password else 0,
+            "s2_pw_len": self.pre_pw_len,
+            "s3_has_client_var": 1 if self.pre_client_var else 0,
         })
         if stage == "S3":
             return feats

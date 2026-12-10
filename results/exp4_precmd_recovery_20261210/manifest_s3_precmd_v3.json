@@ -1,0 +1,315 @@
+{
+  "generated_at_utc": "2026-12-10T15:55:07.771500+00:00",
+  "schema_version": "s3_precmd_v3",
+  "features": [
+    "s1_kex_count",
+    "s1_cipher_count",
+    "s1_mac_count",
+    "s1_comp_count",
+    "s1_algo_sum",
+    "s1_key_alg_count",
+    "s1_has_aead",
+    "s1_has_legacy_cipher",
+    "s1_has_curve25519",
+    "s1_has_etm_mac",
+    "s1_has_zlib",
+    "s2_failed_logins",
+    "s2_empty_password",
+    "s2_pw_len",
+    "pre_pty",
+    "s3_has_client_var"
+  ],
+  "feature_specs": {
+    "s1_kex_count": {
+      "source_event": "cowrie.client.kex",
+      "extraction_rule": "len(kexAlgs) parsed from list or JSON/CSV list string pre-cutoff",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.kex or kexAlgs is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_cipher_count": {
+      "source_event": "cowrie.client.kex",
+      "extraction_rule": "len(encCS) parsed from list or JSON/CSV list string pre-cutoff",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.kex or encCS is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_mac_count": {
+      "source_event": "cowrie.client.kex",
+      "extraction_rule": "len(macCS) parsed from list or JSON/CSV list string pre-cutoff",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.kex or macCS is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_comp_count": {
+      "source_event": "cowrie.client.kex",
+      "extraction_rule": "len(compCS) parsed from list or JSON/CSV list string pre-cutoff",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.kex or compCS is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_algo_sum": {
+      "source_event": "cowrie.client.kex",
+      "extraction_rule": "s1_kex_count + s1_cipher_count + s1_mac_count + s1_comp_count from pre-cutoff kex",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.kex is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_key_alg_count": {
+      "source_event": "cowrie.client.kex",
+      "extraction_rule": "len(keyAlgs) parsed from list or JSON/CSV list string pre-cutoff",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.kex or keyAlgs is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_has_aead": {
+      "source_event": "cowrie.client.kex",
+      "extraction_rule": "1 if any pre-cutoff encCS contains 'gcm' or 'chacha20' else 0",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.kex or encCS is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_has_legacy_cipher": {
+      "source_event": "cowrie.client.kex",
+      "extraction_rule": "1 if any pre-cutoff encCS contains 'cbc', '3des', or 'arcfour' else 0",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.kex or encCS is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_has_curve25519": {
+      "source_event": "cowrie.client.kex",
+      "extraction_rule": "1 if any pre-cutoff kexAlgs contains 'curve25519' else 0",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.kex or kexAlgs is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_has_etm_mac": {
+      "source_event": "cowrie.client.kex",
+      "extraction_rule": "1 if any pre-cutoff macCS contains '-etm' else 0",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.kex or macCS is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s1_has_zlib": {
+      "source_event": "cowrie.client.kex",
+      "extraction_rule": "1 if any pre-cutoff compCS contains 'zlib' else 0",
+      "dtype": "int",
+      "missing_behavior": "0 when cowrie.client.kex or compCS is absent",
+      "availability_boundary": "PRE_AUTH_S1_HANDSHAKE",
+      "prospective_safe": true
+    },
+    "s2_failed_logins": {
+      "source_event": "cowrie.login.failed",
+      "extraction_rule": "count of deduplicated cowrie.login.failed events strictly before cutoff",
+      "dtype": "int",
+      "missing_behavior": "0 when no failed login events occur before cutoff",
+      "availability_boundary": "AUTH_PHASE_S2_PRE_CUTOFF",
+      "prospective_safe": true
+    },
+    "s2_empty_password": {
+      "source_event": "cowrie.login.success",
+      "extraction_rule": "1 if pre-cutoff cowrie.login.success carried empty string password '' else 0",
+      "dtype": "int",
+      "missing_behavior": "0 when password field is missing, None, or non-empty",
+      "availability_boundary": "AUTH_PHASE_S2_PRE_CUTOFF",
+      "prospective_safe": true
+    },
+    "s2_pw_len": {
+      "source_event": "cowrie.login.success",
+      "extraction_rule": "min(len(str(password)), 64) from pre-cutoff cowrie.login.success (never stores password text)",
+      "dtype": "int",
+      "missing_behavior": "0 when password field is absent or None",
+      "availability_boundary": "AUTH_PHASE_S2_PRE_CUTOFF",
+      "prospective_safe": true
+    },
+    "pre_pty": {
+      "source_event": "cowrie.client.size",
+      "extraction_rule": "1 if cowrie.client.size occurs strictly before first command/transfer/direct-tcpip else 0",
+      "dtype": "int",
+      "missing_behavior": "0 when absent or only observed at/after cutoff (never uses whole-session PTY)",
+      "availability_boundary": "PRE_COMMAND_S3_CHANNEL",
+      "prospective_safe": true
+    },
+    "s3_has_client_var": {
+      "source_event": "cowrie.client.var",
+      "extraction_rule": "1 if cowrie.client.var occurs strictly before cutoff else 0",
+      "dtype": "int",
+      "missing_behavior": "0 when absent or only observed at/after cutoff",
+      "availability_boundary": "PRE_COMMAND_S3_CHANNEL",
+      "prospective_safe": true
+    }
+  },
+  "parquet_artifacts": {
+    "train": {
+      "path": "c:\\SEM 5\\Mini Project\\Project\\Schrodinger-s-Server\\results\\exp4_precmd_recovery_20261210\\train_s3_precmd_v3.parquet",
+      "filename": "train_s3_precmd_v3.parquet",
+      "rows": 55039,
+      "sha256": "41e2a36792e0eddb74dcd229bf625624cfa95c0babea6159b0f031309aeb9a10",
+      "size_bytes": 1204705
+    },
+    "validation": {
+      "path": "c:\\SEM 5\\Mini Project\\Project\\Schrodinger-s-Server\\results\\exp4_precmd_recovery_20261210\\validation_s3_precmd_v3.parquet",
+      "filename": "validation_s3_precmd_v3.parquet",
+      "rows": 52184,
+      "sha256": "06cc04ddd31e8efac8c9a01ff76c2ca57d5f8a52c9cf36c096356f7a92cead42",
+      "size_bytes": 1228092
+    },
+    "test": {
+      "path": "c:\\SEM 5\\Mini Project\\Project\\Schrodinger-s-Server\\results\\exp4_precmd_recovery_20261210\\test_s3_precmd_v3.parquet",
+      "filename": "test_s3_precmd_v3.parquet",
+      "rows": 64219,
+      "sha256": "81c9d0381e2b197a4397bc98aa005ac3a29e86f5ddbb29c9036f6d5183b31312",
+      "size_bytes": 1237984
+    }
+  },
+  "validation": {
+    "passed": true,
+    "schema_version": "s3_precmd_v3",
+    "privacy_violations": 0,
+    "schema_errors": [],
+    "schema_error_count": 0,
+    "cross_split_session_overlap": 0,
+    "cross_split_visitor_overlap": 0,
+    "splits": {
+      "train": {
+        "rows": 55039,
+        "positives": 18685,
+        "negatives": 36354,
+        "base_rate": 0.339487,
+        "complete_rows": 55039,
+        "feature_completeness_fraction": {
+          "s1_kex_count": 1.0,
+          "s1_cipher_count": 1.0,
+          "s1_mac_count": 1.0,
+          "s1_comp_count": 1.0,
+          "s1_algo_sum": 1.0,
+          "s1_key_alg_count": 1.0,
+          "s1_has_aead": 1.0,
+          "s1_has_legacy_cipher": 1.0,
+          "s1_has_curve25519": 1.0,
+          "s1_has_etm_mac": 1.0,
+          "s1_has_zlib": 1.0,
+          "s2_failed_logins": 1.0,
+          "s2_empty_password": 1.0,
+          "s2_pw_len": 1.0,
+          "pre_pty": 1.0,
+          "s3_has_client_var": 1.0
+        },
+        "feature_nonzero_fraction": {
+          "s1_kex_count": 1.0,
+          "s1_cipher_count": 1.0,
+          "s1_mac_count": 1.0,
+          "s1_comp_count": 1.0,
+          "s1_algo_sum": 1.0,
+          "s1_key_alg_count": 1.0,
+          "s1_has_aead": 0.969404,
+          "s1_has_legacy_cipher": 0.275714,
+          "s1_has_curve25519": 0.992024,
+          "s1_has_etm_mac": 0.968877,
+          "s1_has_zlib": 0.073421,
+          "s2_failed_logins": 0.007104,
+          "s2_empty_password": 0.007831,
+          "s2_pw_len": 0.992169,
+          "pre_pty": 0.008285,
+          "s3_has_client_var": 0.000327
+        }
+      },
+      "validation": {
+        "rows": 52184,
+        "positives": 14938,
+        "negatives": 37246,
+        "base_rate": 0.286256,
+        "complete_rows": 52184,
+        "feature_completeness_fraction": {
+          "s1_kex_count": 1.0,
+          "s1_cipher_count": 1.0,
+          "s1_mac_count": 1.0,
+          "s1_comp_count": 1.0,
+          "s1_algo_sum": 1.0,
+          "s1_key_alg_count": 1.0,
+          "s1_has_aead": 1.0,
+          "s1_has_legacy_cipher": 1.0,
+          "s1_has_curve25519": 1.0,
+          "s1_has_etm_mac": 1.0,
+          "s1_has_zlib": 1.0,
+          "s2_failed_logins": 1.0,
+          "s2_empty_password": 1.0,
+          "s2_pw_len": 1.0,
+          "pre_pty": 1.0,
+          "s3_has_client_var": 1.0
+        },
+        "feature_nonzero_fraction": {
+          "s1_kex_count": 1.0,
+          "s1_cipher_count": 1.0,
+          "s1_mac_count": 1.0,
+          "s1_comp_count": 1.0,
+          "s1_algo_sum": 1.0,
+          "s1_key_alg_count": 1.0,
+          "s1_has_aead": 0.97687,
+          "s1_has_legacy_cipher": 0.172103,
+          "s1_has_curve25519": 0.994845,
+          "s1_has_etm_mac": 0.980243,
+          "s1_has_zlib": 0.343975,
+          "s2_failed_logins": 0.004714,
+          "s2_empty_password": 0.001935,
+          "s2_pw_len": 0.998065,
+          "pre_pty": 0.005768,
+          "s3_has_client_var": 0.00182
+        }
+      },
+      "test": {
+        "rows": 64219,
+        "positives": 1977,
+        "negatives": 62242,
+        "base_rate": 0.030785,
+        "complete_rows": 64219,
+        "feature_completeness_fraction": {
+          "s1_kex_count": 1.0,
+          "s1_cipher_count": 1.0,
+          "s1_mac_count": 1.0,
+          "s1_comp_count": 1.0,
+          "s1_algo_sum": 1.0,
+          "s1_key_alg_count": 1.0,
+          "s1_has_aead": 1.0,
+          "s1_has_legacy_cipher": 1.0,
+          "s1_has_curve25519": 1.0,
+          "s1_has_etm_mac": 1.0,
+          "s1_has_zlib": 1.0,
+          "s2_failed_logins": 1.0,
+          "s2_empty_password": 1.0,
+          "s2_pw_len": 1.0,
+          "pre_pty": 1.0,
+          "s3_has_client_var": 1.0
+        },
+        "feature_nonzero_fraction": {
+          "s1_kex_count": 1.0,
+          "s1_cipher_count": 1.0,
+          "s1_mac_count": 1.0,
+          "s1_comp_count": 1.0,
+          "s1_algo_sum": 1.0,
+          "s1_key_alg_count": 1.0,
+          "s1_has_aead": 0.998287,
+          "s1_has_legacy_cipher": 0.75909,
+          "s1_has_curve25519": 0.998567,
+          "s1_has_etm_mac": 0.999564,
+          "s1_has_zlib": 0.041281,
+          "s2_failed_logins": 0.001744,
+          "s2_empty_password": 0.000249,
+          "s2_pw_len": 0.999751,
+          "pre_pty": 0.000452,
+          "s3_has_client_var": 1.6e-05
+        }
+      }
+    }
+  }
+}

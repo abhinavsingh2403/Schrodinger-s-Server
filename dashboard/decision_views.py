@@ -18,10 +18,12 @@ from dashboard.evidence import labels
 try:
     from gatekeeper.features import (
         S3_PRECMD_FEATURES as _GK_S3_PRECMD_FEATURES,
+        S3_PRECMD_V3_FEATURES as _GK_S3_PRECMD_V3_FEATURES,
         STAGE_ALLOWED_FEATURES as _GK_STAGE_FEATURES,
     )
     _CANONICAL_S3_COUNTERS = tuple(_GK_STAGE_FEATURES["S3"])
     _CANONICAL_S3_PRECMD = tuple(_GK_S3_PRECMD_FEATURES)
+    _CANONICAL_S3_PRECMD_V3 = tuple(_GK_S3_PRECMD_V3_FEATURES)
 except ImportError:
     _CANONICAL_S3_COUNTERS = (
         "cnt_session_connect",
@@ -48,6 +50,24 @@ except ImportError:
         "s2_failed_logins",
         "pre_pty",
     )
+    _CANONICAL_S3_PRECMD_V3 = (
+        "s1_kex_count",
+        "s1_cipher_count",
+        "s1_mac_count",
+        "s1_comp_count",
+        "s1_algo_sum",
+        "s1_key_alg_count",
+        "s1_has_aead",
+        "s1_has_legacy_cipher",
+        "s1_has_curve25519",
+        "s1_has_etm_mac",
+        "s1_has_zlib",
+        "s2_failed_logins",
+        "s2_empty_password",
+        "s2_pw_len",
+        "pre_pty",
+        "s3_has_client_var",
+    )
 
 _PRIMARY_BOUNDARIES = frozenset({"cowrie.session.params"})
 _FALLBACK_BOUNDARIES = frozenset({"cowrie.client.size", "cowrie.client.var"})
@@ -57,6 +77,7 @@ _CANONICAL_S3_ALLOWLIST = frozenset({
     "s2_auth_attempts", "s2_has_success",
     "s3_has_pty", "s3_term_width", "s3_term_height", "s3_is_exec", "has_pty",
     *_CANONICAL_S3_PRECMD,
+    *_CANONICAL_S3_PRECMD_V3,
     *_CANONICAL_S3_COUNTERS,
 })
 _POST_DECISION_KEYS = frozenset({

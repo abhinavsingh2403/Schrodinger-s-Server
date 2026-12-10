@@ -28,7 +28,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from gatekeeper.feature_extractor import SessionFeatureExtractor
-from gatekeeper.features import stage_vector, STAGE_ALLOWED_FEATURES
+from gatekeeper.features import S3_PRECMD_V3_FEATURES, stage_vector, STAGE_ALLOWED_FEATURES
 from gatekeeper.policy import EscalationPolicy, SessionBudget, TIER_RANK
 from gatekeeper.visitor_memory import VisitorMemory, derive_visitor_id, get_masked_id, resolve_visitor_identity
 
@@ -76,6 +76,7 @@ CANONICAL_S3_FEATURE_KEYS = frozenset({
     "s3_is_exec",
     "has_pty",
     "pre_pty",
+    *S3_PRECMD_V3_FEATURES,
     # Canonical model_s3 counters (STAGE_ALLOWED_FEATURES["S3"])
     *STAGE_ALLOWED_FEATURES["S3"],
 })
