@@ -10,23 +10,59 @@
   <style>
     :root {
       color-scheme: dark;
-      --bg-base: #040814;
-      --card-bg: #0B111E;
-      --card-border: #1A2639;
-      --neon-green: #00FF41;
-      --neon-cyan: #38BDF8;
-      --subtle-gray: #94A3B8;
-      background-color: var(--bg-base);
+      --canvas: #111214;
+      --bg-base: #111214;
+      --surface: #1C1D20;
+      --surface-elevated: #26272B;
+      --surface-inset: rgba(17, 18, 20, 0.78);
+      --card-bg: #1C1D20;
+      --card-border: rgba(225, 220, 201, 0.14);
+
+      --border-subtle: rgba(225, 220, 201, 0.12);
+      --border-strong: rgba(225, 220, 201, 0.24);
+      --border-focus: #E1DCC9;
+
+      --text-primary: #F3F1EC;
+      --text-secondary: #B5B2A8;
+      --text-tertiary: #85827A;
+      --subtle-gray: #B5B2A8;
+
+      --sea-glass: #E6DEC8;
+      --soft-brass: #CFA565;
+      --accent-seaglass: #E6DEC8;
+      --accent-brass: #CFA565;
+      --accent-gold: #CFA565;
+      --muted-coral: #E39B94;
+      --research-lavender: #B6C7D6;
+
+      --neon-green: #E8E6E1;
+      --neon-cyan: #CFA565;
+
+      --t1: #D8D4C8;
+      --t2: #CFA565;
+      --t1-text: #E8E6E1;
+      --t2-text: #EED4A6;
+
+      --success: #9EC7A3;
+      --warning: #EED4A6;
+      --invalid: #E39B94;
+
+      --t1-surface: #222528;
+      --t1-border: #484C52;
+      --t2-surface: #2E271D;
+      --t2-border: #7A6340;
     }
 
     * { box-sizing: border-box; }
     *:focus-visible {
-      outline: 2px solid var(--neon-cyan);
+      outline: 2px solid #E1DCC9;
       outline-offset: 2px;
     }
+    html, body {
+      background-color: #111214;
+      color: #F3F1EC;
+    }
     body {
-      background-color: transparent;
-      color: #E2E8F0;
       font-family: "Work Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       margin: 0;
       padding: 84px 16px 16px 16px;
@@ -39,7 +75,7 @@
     }
     h1, h2, h3, .hero-eyebrow {
       font-family: "Space Grotesk", "Work Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-      color: #F1F5F9;
+      color: #F3F1EC;
     }
     h1 { font-weight: 700; letter-spacing: -0.03em; }
     h2 { font-weight: 600; letter-spacing: -0.02em; }
@@ -53,7 +89,7 @@
       inset: 0;
       width: 100vw;
       height: 100vh;
-      z-index: -1;
+      z-index: 0;
       pointer-events: none;
       display: block;
     }
@@ -63,8 +99,8 @@
       font-variant-numeric: tabular-nums;
     }
 
-    a { color: var(--neon-cyan); text-decoration: none; }
-    a:hover { text-decoration: underline; }
+    a { color: #E6DEC8; text-decoration: none; transition: color .15s; }
+    a:hover { text-decoration: underline; color: #F3F1EC; }
 
     .topnav {
       position: fixed;
@@ -94,12 +130,12 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      color: var(--neon-cyan);
-      background: rgba(10, 16, 28, 0.78);
-      -webkit-backdrop-filter: blur(18px) saturate(140%);
-      backdrop-filter: blur(18px) saturate(140%);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+      color: #E8E4DA;
+      background: rgba(22, 23, 26, 0.84);
+      -webkit-backdrop-filter: blur(18px) saturate(120%);
+      backdrop-filter: blur(18px) saturate(120%);
+      border: 1px solid rgba(225, 220, 201, 0.16);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
       transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
     }
     .pill-brand-btn svg {
@@ -119,18 +155,18 @@
     }
     .pill-brand-btn:hover,
     .pill-action-btn:hover {
-      border-color: rgba(148, 163, 184, 0.38);
-      color: #F1F5F9;
-      background: rgba(18, 30, 52, 0.88);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+      border-color: rgba(225, 220, 201, 0.38);
+      color: #FFFFFF;
+      background: rgba(38, 39, 43, 0.92);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
       transform: none;
     }
     .pill-brand-btn:active,
     .pill-action-btn:active { transform: none; }
     .pill-action-btn.active {
-      border-color: rgba(56, 189, 248, 0.45);
-      color: var(--neon-cyan);
-      background: rgba(18, 61, 85, 0.88);
+      border-color: rgba(225, 220, 201, 0.38);
+      color: #F3F1EC;
+      background: rgba(52, 50, 46, 0.96);
     }
     .pill-capsule {
       border-radius: 9999px;
@@ -138,11 +174,11 @@
       display: flex;
       align-items: center;
       gap: 5px;
-      background: rgba(10, 16, 28, 0.78);
-      -webkit-backdrop-filter: blur(18px) saturate(140%);
-      backdrop-filter: blur(18px) saturate(140%);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+      background: rgba(22, 23, 26, 0.84);
+      -webkit-backdrop-filter: blur(18px) saturate(120%);
+      backdrop-filter: blur(18px) saturate(120%);
+      border: 1px solid rgba(225, 220, 201, 0.16);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
     .topnav a.pill-item {
       border-radius: 9999px;
@@ -159,15 +195,15 @@
       letter-spacing: -0.01em;
       white-space: nowrap;
       text-decoration: none;
-      color: #E2E8F0;
-      background: rgba(18, 29, 49, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #E8E4DA;
+      background: rgba(36, 37, 41, 0.88);
+      border: 1px solid rgba(225, 220, 201, 0.08);
       box-shadow: none;
       transition: border-color 0.2s ease, background 0.2s ease;
     }
     .topnav a.pill-item.active {
-      background: rgba(20, 48, 72, 0.88);
-      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(52, 50, 46, 0.96);
+      border-color: rgba(225, 220, 201, 0.38);
       color: #FFFFFF;
       box-shadow: none;
     }
@@ -178,7 +214,7 @@
       width: 140%;
       aspect-ratio: 1;
       border-radius: 50%;
-      background: #38BDF8;
+      background: #E6E1D3;
       transform: translate(-50%, 62%) scale(0);
       transform-origin: 50% 100%;
       transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
@@ -194,7 +230,7 @@
     }
     .pill-label {
       display: block;
-      color: #E2E8F0;
+      color: #E8E4DA;
       transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .pill-item.active .pill-label {
@@ -205,7 +241,7 @@
       inset: 0;
       display: block;
       transform: translateY(115%);
-      color: #040814;
+      color: #111214;
       font-weight: 700;
       transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -217,7 +253,7 @@
       width: 4px;
       height: 4px;
       border-radius: 50%;
-      background: var(--neon-cyan);
+      background: #E1DCC9;
       box-shadow: none;
       z-index: 3;
       pointer-events: none;
@@ -226,7 +262,7 @@
     .topnav a.pill-item:hover,
     .topnav a.pill-item:focus-visible {
       text-decoration: none;
-      border-color: rgba(56, 189, 248, 0.45);
+      border-color: rgba(225, 220, 201, 0.38);
       box-shadow: none;
     }
     .topnav a.pill-item:hover .pill-hover-circle,
@@ -243,7 +279,7 @@
     }
     .topnav a.pill-item:hover .pill-active-dot,
     .topnav a.pill-item:focus-visible .pill-active-dot {
-      background: #040814;
+      background: #111214;
       box-shadow: none;
     }
     .pill-tooltip {
@@ -256,10 +292,10 @@
       font-size: 11px;
       font-weight: 600;
       line-height: 1.3;
-      color: #F1F5F9;
-      background: rgba(6, 11, 21, 0.94);
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36);
+      color: #F3F1EC;
+      background: rgba(17, 18, 20, 0.96);
+      border: 1px solid rgba(225, 220, 201, 0.18);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
       white-space: nowrap;
       pointer-events: none;
       opacity: 0;
@@ -292,11 +328,13 @@
     @media (prefers-reduced-motion: reduce) {
       .pill-hover-circle, .pill-label-hover { display: none !important; }
       .pill-brand-btn:hover svg, .pill-brand-btn:focus-visible svg { transform: none !important; }
-      .topnav a.pill-item:hover .pill-label, .topnav a.pill-item:focus-visible .pill-label { transform: none !important; color: #040814; }
-      .topnav a.pill-item:hover, .topnav a.pill-item:focus-visible { background: #38BDF8; color: #040814; }
+      .topnav a.pill-item:hover .pill-label, .topnav a.pill-item:focus-visible .pill-label { transform: none !important; color: #111214; }
+      .topnav a.pill-item:hover, .topnav a.pill-item:focus-visible { background: #E6E1D3; color: #111214; }
     }
     @view-transition { navigation: auto; }
     .page-stage {
+      position: relative;
+      z-index: 1;
       animation: pageStageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .page-stage.is-leaving {
@@ -315,20 +353,20 @@
     body.presentation-mode .topnav { display: none !important; }
 
     .cyber-card {
-      background: rgba(10, 17, 30, 0.64);
-      -webkit-backdrop-filter: blur(18px) saturate(140%);
-      backdrop-filter: blur(18px) saturate(140%);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: linear-gradient(145deg, rgba(28, 29, 32, 0.72) 0%, rgba(20, 21, 24, 0.82) 100%);
+      -webkit-backdrop-filter: blur(16px) saturate(120%);
+      backdrop-filter: blur(16px) saturate(120%);
+      border: 1px solid rgba(225, 220, 201, 0.14);
       border-radius: 12px;
       position: relative;
       overflow: hidden;
       padding: 16px;
       margin-bottom: 16px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
       transition: border-color .15s ease, transform .18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow .18s ease;
     }
     .cyber-card:hover {
-      border-color: rgba(148, 163, 184, 0.34);
+      border-color: rgba(225, 220, 201, 0.26);
     }
     .kpis-grid .cyber-card:hover {
       transform: translateY(-2px);
@@ -342,13 +380,13 @@
       pointer-events: none;
       opacity: var(--spot-o, 0);
       transition: opacity 0.25s ease;
-      background: radial-gradient(280px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(56, 189, 248, 0.05), transparent 68%);
+      background: radial-gradient(280px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(243, 241, 236, 0.04), transparent 68%);
       z-index: 0;
     }
 
     .cyber-inner {
-      background: rgba(6, 11, 21, 0.74);
-      border: 1px solid var(--card-border);
+      background: rgba(17, 18, 20, 0.78);
+      border: 1px solid rgba(225, 220, 201, 0.12);
       border-radius: 8px;
     }
 
@@ -356,15 +394,11 @@
       display: inline-block;
       width: 8px; height: 8px;
       border-radius: 50%;
-      background: #34d399;
+      background: #9EC7A3;
     }
 
     .cyber-grid-bg {
-      background-image: 
-        radial-gradient(circle at 50% 0%, rgba(0, 255, 65, 0.03) 0%, transparent 60%),
-        linear-gradient(to right, rgba(26, 38, 57, 0.25) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(26, 38, 57, 0.25) 1px, transparent 1px);
-      background-size: 100% 100%, 36px 36px, 36px 36px;
+      background-color: #111214;
     }
 
     .kpis-grid {
@@ -391,20 +425,21 @@
       font-size: 11px;
       font-weight: 600;
       font-family: "Work Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      border: 1px solid var(--card-border);
-      background: rgba(6, 11, 21, 0.74);
+      border: 1px solid rgba(225, 220, 201, 0.12);
+      background: rgba(17, 18, 20, 0.78);
+      color: #F3F1EC;
     }
-    .badge-recorded { color: #38bdf8; border-color: rgba(56, 189, 248, 0.3); background: rgba(56, 189, 248, 0.1); }
-    .badge-lab { color: #34d399; border-color: rgba(52, 211, 153, 0.3); background: rgba(52, 211, 153, 0.1); }
-    .badge-live { color: #c084fc; border-color: rgba(192, 132, 252, 0.3); background: rgba(192, 132, 252, 0.1); }
-    .badge-synth { color: #fbbf24; border-color: rgba(251, 191, 36, 0.3); background: rgba(251, 191, 36, 0.1); }
-    .badge-warn { color: #fb923c; border-color: rgba(251, 146, 60, 0.3); background: rgba(251, 146, 60, 0.1); }
+    .badge-recorded { color: #B6C7D6; border-color: #3A4A59; background: #1E252C; }
+    .badge-lab { color: #9EC7A3; border-color: #36523C; background: #1B261E; }
+    .badge-live { color: #E8E6E1; border-color: #484C52; background: #222528; }
+    .badge-synth { color: #EED4A6; border-color: #7A6340; background: #2E271D; }
+    .badge-warn { color: #EED4A6; border-color: #8C6A36; background: #2E2417; }
 
     .bar-bg {
       width: 100%;
       height: 6px;
-      background: #060A13;
-      border: 1px solid var(--card-border);
+      background: rgba(17, 18, 20, 0.85);
+      border: 1px solid rgba(225, 220, 201, 0.12);
       border-radius: 999px;
       overflow: hidden;
       margin-top: 8px;
@@ -412,23 +447,23 @@
     .bar-fill { height: 100%; border-radius: 999px; transition: width .3s ease; }
 
     table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
-    th { text-align: left; padding: 10px; border-bottom: 1px solid var(--card-border); background: rgba(10, 18, 32, 0.9); color: #94A3B8; font-family: ui-monospace, monospace; }
-    td { padding: 10px; border-bottom: 1px solid rgba(26, 38, 57, 0.6); vertical-align: middle; }
-    tr:hover { background: rgba(26, 38, 57, 0.3); }
+    th { text-align: left; padding: 10px; border-bottom: 1px solid rgba(225, 220, 201, 0.16); background: rgba(38, 39, 43, 0.9); color: #B5B2A8; font-family: ui-monospace, monospace; }
+    td { padding: 10px; border-bottom: 1px solid rgba(225, 220, 201, 0.08); vertical-align: middle; }
+    tr:hover { background: rgba(38, 39, 43, 0.45); }
 
     input, select, button {
       font: inherit;
       padding: 6px 10px;
-      border: 1px solid var(--card-border);
+      border: 1px solid rgba(225, 220, 201, 0.14);
       border-radius: 6px;
-      background: rgba(6, 11, 21, 0.74);
-      color: #E2E8F0;
+      background: rgba(17, 18, 20, 0.78);
+      color: #F3F1EC;
       font-size: 12px;
       max-width: 100%;
       transition: border-color .15s ease, background .15s ease, transform .15s cubic-bezier(0.16, 1, 0.3, 1);
     }
     button { cursor: pointer; }
-    button:hover { border-color: var(--neon-cyan); background: #0f1b2e; transform: translateY(-1px); }
+    button:hover { border-color: rgba(225, 220, 201, 0.36); background: rgba(38, 39, 43, 0.9); transform: translateY(-1px); }
     button:active { transform: translateY(0); }
 
     .modal-backdrop {
@@ -466,7 +501,7 @@
     <header id="banner" class="cyber-card">
       <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div>
-          <h1 style="font-size: 22px; font-weight: 700; margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: #F1F5F9;">
+          <h1 style="font-size: 22px; font-weight: 700; margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: #F3F1EC;">
             Schrödinger's Server
             <span class="badge badge-lab">v3.1.6</span>
           </h1>
@@ -478,7 +513,7 @@
         <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;" class="font-mono">
           <div style="display: flex; align-items: center; gap: 6px; padding: 6px 10px;" class="cyber-inner">
             <span class="pulse-cyber"></span>
-            <span style="font-size: 11px; font-weight: 700; color: #34d399;" id="headerEngineMode">GATEKEEPER LAB</span>
+            <span style="font-size: 11px; font-weight: 700; color: #9EC7A3;" id="headerEngineMode">GATEKEEPER LAB</span>
           </div>
           <span class="badge badge-recorded" id="badgeRecorded">RECORDED</span>
           <span class="badge badge-lab" id="badgeLab">LAB</span>
@@ -499,7 +534,7 @@
         </div>
         <div style="font-size: 24px; font-weight: 700; margin-top: 6px;" class="kpi-value" id="kpiTotal">NO DATA</div>
         <div style="font-size: 11px; color: var(--subtle-gray);" class="font-mono" id="kpiTotalSub">NO DATA</div>
-        <div class="bar-bg"><div id="kpiTotalBar" class="bar-fill" style="width: 0%; background: #38bdf8;"></div></div>
+        <div class="bar-bg"><div id="kpiTotalBar" class="bar-fill" style="width: 0%; background: #B6C7D6;"></div></div>
       </div>
 
       <!-- Card 2: Value Base Rate -->
@@ -508,9 +543,9 @@
           <span style="font-size: 11px; font-weight: 600; color: var(--subtle-gray); text-transform: uppercase;">Base Rate (Value=1)</span>
           <span class="badge badge-recorded">RECORDED</span>
         </div>
-        <div style="font-size: 24px; font-weight: 700; margin-top: 6px; color: #34d399;" class="kpi-value" id="kpiBaseRate">NO DATA</div>
+        <div style="font-size: 24px; font-weight: 700; margin-top: 6px; color: #9EC7A3;" class="kpi-value" id="kpiBaseRate">NO DATA</div>
         <div style="font-size: 11px; color: var(--subtle-gray);" class="font-mono" id="kpiBaseRateSub">NO DATA</div>
-        <div class="bar-bg"><div id="kpiBaseRateBar" class="bar-fill" style="width: 0%; background: #34d399;"></div></div>
+        <div class="bar-bg"><div id="kpiBaseRateBar" class="bar-fill" style="width: 0%; background: #9EC7A3;"></div></div>
       </div>
 
       <!-- Card 3: Measured Tier Cost -->
@@ -519,9 +554,9 @@
           <span style="font-size: 11px; font-weight: 600; color: var(--subtle-gray); text-transform: uppercase;">Hardware Resources</span>
           <span class="badge badge-recorded">RECORDED</span>
         </div>
-        <div style="font-size: 24px; font-weight: 700; margin-top: 6px; color: #38bdf8;" class="kpi-value" id="kpiYield">NOT MEASURED</div>
+        <div style="font-size: 24px; font-weight: 700; margin-top: 6px; color: #E8E6E1;" class="kpi-value" id="kpiYield">NOT MEASURED</div>
         <div style="font-size: 11px; color: var(--subtle-gray);" class="font-mono" id="kpiYieldSub">Single-tier isolated cost: NOT MEASURED</div>
-        <div class="bar-bg"><div id="kpiYieldBar" class="bar-fill" style="width: 0%; background: #38bdf8;"></div></div>
+        <div class="bar-bg"><div id="kpiYieldBar" class="bar-fill" style="width: 0%; background: #E8E6E1;"></div></div>
       </div>
 
       <!-- Card 4: Escalation Ratio -->
@@ -530,9 +565,9 @@
           <span style="font-size: 11px; font-weight: 600; color: var(--subtle-gray); text-transform: uppercase;">Escalation Rate</span>
           <span class="badge badge-lab" id="kpiEscalationBadge">LAB</span>
         </div>
-        <div style="font-size: 24px; font-weight: 700; margin-top: 6px; color: #fbbf24;" class="kpi-value" id="kpiEscalation">NO DATA</div>
+        <div style="font-size: 24px; font-weight: 700; margin-top: 6px; color: #CFA565;" class="kpi-value" id="kpiEscalation">NO DATA</div>
         <div style="font-size: 11px; color: var(--subtle-gray);" class="font-mono" id="kpiEscalationSub">NO DATA</div>
-        <div class="bar-bg"><div id="kpiEscalationBar" class="bar-fill" style="width: 0%; background: #fbbf24;"></div></div>
+        <div class="bar-bg"><div id="kpiEscalationBar" class="bar-fill" style="width: 0%; background: #CFA565;"></div></div>
       </div>
 
       <!-- Card 5: P95 Decision Latency -->
@@ -541,9 +576,9 @@
           <span style="font-size: 11px; font-weight: 600; color: var(--subtle-gray); text-transform: uppercase;">Gatekeeper Latency</span>
           <span class="badge badge-lab" id="kpiLatencyBadge">LAB</span>
         </div>
-        <div style="font-size: 24px; font-weight: 700; margin-top: 6px; color: #34d399;" class="kpi-value" id="kpiLatency">NO DATA</div>
+        <div style="font-size: 24px; font-weight: 700; margin-top: 6px; color: #EED4A6;" class="kpi-value" id="kpiLatency">NO DATA</div>
         <div style="font-size: 11px; color: var(--subtle-gray);" class="font-mono" id="kpiLatencySub">&lt; 50 ms engine compute time</div>
-        <div class="bar-bg"><div id="kpiLatencyBar" class="bar-fill" style="width: 0%; background: #34d399;"></div></div>
+        <div class="bar-bg"><div id="kpiLatencyBar" class="bar-fill" style="width: 0%; background: #EED4A6;"></div></div>
       </div>
     </div>
 
@@ -571,7 +606,7 @@
         </div>
 
         <div style="margin-top: 14px; padding: 10px; border-radius: 8px; font-size: 11px; color: var(--subtle-gray); line-height: 1.45;" class="cyber-inner">
-          <strong style="color: #fbbf24;" class="font-mono">METHODOLOGICAL CAVEAT:</strong>
+          <strong style="color: #EED4A6;" class="font-mono">METHODOLOGICAL CAVEAT:</strong>
           Arm D represents an <em>Oracle Retrospective Upper Bound</em>. In this simulation, yield is held invariant across tiers; under uniform yield, Arm A is mathematically cheapest per yield unit but fails to capture high-interaction payloads in live deployments.
         </div>
       </div>
@@ -592,14 +627,14 @@
 
           <div style="margin-top: 14px;" id="detectorContainer">
             <div style="padding: 12px; margin-bottom: 8px; border-radius: 8px;" class="cyber-inner">
-              <div style="font-size: 11px; font-weight: 700; color: #fb7185; margin-bottom: 4px;" class="font-mono">EVAL H4 NOT YET EVALUATED</div>
+              <div style="font-size: 11px; font-weight: 700; color: #E39B94; margin-bottom: 4px;" class="font-mono">EVAL H4 NOT YET EVALUATED</div>
               <p style="font-size: 11px; color: var(--subtle-gray); margin: 0; line-height: 1.45;">
                 Third-party detector evaluation is held out for live trial (see HANDOFF.md). Real held-out replay is NOT DONE. Zero synthetic metrics displayed.
               </p>
             </div>
             <div style="padding: 12px; border-radius: 8px;" class="cyber-inner">
               <div style="font-size: 11px; color: var(--subtle-gray); margin-bottom: 4px;" class="font-mono">STATUS DETAILS</div>
-              <div style="font-size: 11px; color: #64748b;" class="font-mono">harness/detector_runner.py: EVAL H4 NOT YET EVALUATED</div>
+              <div style="font-size: 11px; color: #85827A;" class="font-mono">harness/detector_runner.py: EVAL H4 NOT YET EVALUATED</div>
             </div>
           </div>
         </div>
@@ -691,11 +726,11 @@
           </div>
           <div style="padding: 8px;" class="cyber-inner">
             <span style="color: var(--subtle-gray); display: block;">Value Score</span>
-            <span style="color: #fbbf24; font-weight: 700;" id="modalScore">NO DATA</span>
+            <span style="color: #EED4A6; font-weight: 700;" id="modalScore">NO DATA</span>
           </div>
           <div style="padding: 8px;" class="cyber-inner">
             <span style="color: var(--subtle-gray); display: block;">Compute Latency</span>
-            <span style="color: #34d399; font-weight: 700;" id="modalLatency">NO DATA</span>
+            <span style="color: #9EC7A3; font-weight: 700;" id="modalLatency">NO DATA</span>
           </div>
         </div>
 
@@ -1242,7 +1277,11 @@ initPresentationMode();
       }
     `;
     const fragSrc = `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
       precision mediump float;
+      #endif
       uniform vec2 u_res;
       uniform float u_time;
       uniform vec3 u_base;
@@ -1295,12 +1334,12 @@ initPresentationMode();
         float w = fbm(st * 1.85 - 1.4 * q + vec2(-0.22 * t, 0.34 * t));
 
         float f = fbm(st * 1.3 + 2.1 * r + 0.35 * w);
-        vec3 col = mix(u_base, u_low, smoothstep(0.14, 0.54, f));
-        col = mix(col, u_mid, smoothstep(0.32, 0.78, dot(q, q) * 0.62 + f * 0.48));
-        col = mix(col, u_accent, smoothstep(0.45, 0.88, w * 0.7 + r.y * 0.38) * 0.55);
-        col = mix(col, u_high, smoothstep(0.54, 0.92, r.x * r.y + f * 0.32) * 0.74);
-        float vig = 1.0 - smoothstep(0.55, 1.65, length(st));
-        col *= mix(0.84, 1.0, vig);
+        vec3 col = mix(u_base, u_low, smoothstep(0.12, 0.52, f));
+        col = mix(col, u_mid, smoothstep(0.24, 0.72, dot(q, q) * 0.62 + f * 0.48));
+        col = mix(col, u_high, smoothstep(0.42, 0.86, r.x * r.y + f * 0.34) * 0.65);
+        col = mix(col, u_accent, smoothstep(0.62, 0.94, w * 0.65 + r.y * 0.42) * 0.26);
+        float vig = 1.0 - smoothstep(0.65, 1.75, length(st));
+        col *= mix(0.9, 1.0, vig);
         gl_FragColor = vec4(col, 1.0);
       }
     `;
@@ -1332,11 +1371,38 @@ initPresentationMode();
 
     const uRes = gl.getUniformLocation(prog, 'u_res');
     const uTime = gl.getUniformLocation(prog, 'u_time');
-    gl.uniform3f(gl.getUniformLocation(prog, 'u_base'), 0.0157, 0.0314, 0.0784);
-    gl.uniform3f(gl.getUniformLocation(prog, 'u_low'), 0.0431, 0.1137, 0.2118);
-    gl.uniform3f(gl.getUniformLocation(prog, 'u_mid'), 0.0902, 0.349, 0.4706);
-    gl.uniform3f(gl.getUniformLocation(prog, 'u_high'), 0.0863, 0.3686, 0.2941);
-    gl.uniform3f(gl.getUniformLocation(prog, 'u_accent'), 0.0627, 0.2314, 0.3216);
+    gl.uniform3f(gl.getUniformLocation(prog, 'u_base'), 0.067, 0.071, 0.078);
+    gl.uniform3f(gl.getUniformLocation(prog, 'u_low'), 0.106, 0.11, 0.125);
+    gl.uniform3f(gl.getUniformLocation(prog, 'u_mid'), 0.176, 0.169, 0.157);
+    gl.uniform3f(gl.getUniformLocation(prog, 'u_high'), 0.42, 0.37, 0.3);
+    gl.uniform3f(gl.getUniformLocation(prog, 'u_accent'), 0.55, 0.51, 0.44);
+
+    const FOG_EPOCH_KEY = 'schrodinger_fog_epoch_ms';
+    let epochMs;
+    try {
+      const rawEpoch = window.sessionStorage ? window.sessionStorage.getItem(FOG_EPOCH_KEY) : null;
+      const parsedEpoch = rawEpoch ? Number(rawEpoch) : NaN;
+      if (Number.isFinite(parsedEpoch) && parsedEpoch > 0 && parsedEpoch <= Date.now()) {
+        epochMs = parsedEpoch;
+      } else {
+        epochMs = Date.now();
+        if (window.sessionStorage) {
+          window.sessionStorage.setItem(FOG_EPOCH_KEY, String(epochMs));
+        }
+      }
+    } catch (_) {
+      epochMs = Date.now() - (Date.now() % 86400000);
+    }
+    const baseElapsedSec = Math.max(0, (Date.now() - epochMs) * 0.001);
+    const perfOrigin = (window.performance && typeof window.performance.now === 'function')
+      ? window.performance.now()
+      : Date.now();
+    function currentFogTime() {
+      const nowPerf = (window.performance && typeof window.performance.now === 'function')
+        ? window.performance.now()
+        : Date.now();
+      return (baseElapsedSec + Math.max(0, (nowPerf - perfOrigin) * 0.001)) % 36000.0;
+    }
 
     let resizeRaf = 0;
     function applyResize() {
@@ -1353,25 +1419,28 @@ initPresentationMode();
     }
     applyResize();
     window.addEventListener('resize', () => {
-      if (!resizeRaf) resizeRaf = requestAnimationFrame(applyResize);
+      if (!resizeRaf) {
+        resizeRaf = requestAnimationFrame(() => {
+          applyResize();
+          gl.uniform1f(uTime, currentFogTime());
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        });
+      }
     }, { passive: true });
 
     let rafId = 0;
-    let startTs = null;
-    function draw(ts) {
+    function draw() {
       rafId = 0;
-      if (startTs === null) startTs = ts;
-      gl.uniform1f(uTime, (ts - startTs) * 0.001);
+      gl.uniform1f(uTime, currentFogTime());
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       if (!reducedQuery.matches && !document.hidden) {
         rafId = requestAnimationFrame(draw);
       }
     }
 
-    if (reducedQuery.matches) {
-      gl.uniform1f(uTime, 0.0);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    } else if (!document.hidden) {
+    gl.uniform1f(uTime, currentFogTime());
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (!reducedQuery.matches && !document.hidden) {
       rafId = requestAnimationFrame(draw);
     }
 
