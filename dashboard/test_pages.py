@@ -49,8 +49,6 @@ TARGET_TEMPLATES = ["page_shell.html", "live.html", "index.html"]
 
 EXTERNAL_URL_PATTERNS = [
     "cdn.tailwindcss.com",
-    "fonts.googleapis.com",
-    "fonts.gstatic.com",
     "unpkg.com",
     "cdnjs.cloudflare.com",
 ]

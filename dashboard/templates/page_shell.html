@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{title}} · Schrödinger's Server</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap">
 <style>
 :root {
   color-scheme: dark;
@@ -564,8 +567,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   border-radius: inherit;
   pointer-events: none;
   opacity: var(--spot-o, 0);
-  transition: opacity 220ms ease;
-  background: radial-gradient(340px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(135, 198, 185, 0.13), transparent 65%);
+  transition: opacity 0.25s ease;
+  background: radial-gradient(280px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(135, 198, 185, 0.05), transparent 68%);
   z-index: 0;
 }
 
@@ -3085,7 +3088,6 @@ initPresentationMode();
       precision mediump float;
       uniform vec2 u_res;
       uniform float u_time;
-      uniform vec2 u_mouse;
       uniform vec3 u_base;
       uniform vec3 u_low;
       uniform vec3 u_mid;
@@ -3123,13 +3125,11 @@ initPresentationMode();
 
       void main() {
         vec2 st = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
-        vec2 m = u_mouse - 0.5;
-        st += m * 0.26;
         float t = u_time * 0.14;
 
         vec2 q = vec2(
-          fbm(st * 1.2 + vec2(0.12 * t, t * 0.65) + m * 0.18),
-          fbm(st * 1.2 + vec2(5.2 - 0.18 * t, 1.3 - t * 0.55) - m * 0.14)
+          fbm(st * 1.2 + vec2(0.12 * t, t * 0.65)),
+          fbm(st * 1.2 + vec2(5.2 - 0.18 * t, 1.3 - t * 0.55))
         );
         vec2 r = vec2(
           fbm(st * 1.55 + 2.4 * q + vec2(1.7, 9.2) + vec2(0.32 * t, -0.18 * t)),
@@ -3175,14 +3175,12 @@ initPresentationMode();
 
     const uRes = gl.getUniformLocation(prog, 'u_res');
     const uTime = gl.getUniformLocation(prog, 'u_time');
-    const uMouse = gl.getUniformLocation(prog, 'u_mouse');
     gl.uniform3f(gl.getUniformLocation(prog, 'u_base'), 0.0314, 0.0667, 0.0941);
     gl.uniform3f(gl.getUniformLocation(prog, 'u_low'), 0.0588, 0.149, 0.2);
     gl.uniform3f(gl.getUniformLocation(prog, 'u_mid'), 0.1647, 0.4314, 0.4588);
     gl.uniform3f(gl.getUniformLocation(prog, 'u_high'), 0.4784, 0.3569, 0.2431);
     gl.uniform3f(gl.getUniformLocation(prog, 'u_accent'), 0.2431, 0.2902, 0.451);
 
-    let mx = 0.5, my = 0.5, tx = 0.5, ty = 0.5;
     let resizeRaf = 0;
     function applyResize() {
       resizeRaf = 0;
@@ -3201,21 +3199,12 @@ initPresentationMode();
       if (!resizeRaf) resizeRaf = requestAnimationFrame(applyResize);
     }, { passive: true });
 
-    window.addEventListener('pointermove', (ev) => {
-      if (reducedQuery.matches) return;
-      tx = ev.clientX / Math.max(1, window.innerWidth);
-      ty = 1.0 - ev.clientY / Math.max(1, window.innerHeight);
-    }, { passive: true });
-
     let rafId = 0;
     let startTs = null;
     function draw(ts) {
       rafId = 0;
       if (startTs === null) startTs = ts;
-      mx += (tx - mx) * 0.085;
-      my += (ty - my) * 0.085;
       gl.uniform1f(uTime, (ts - startTs) * 0.001);
-      gl.uniform2f(uMouse, mx, my);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       if (!reducedQuery.matches && !document.hidden) {
         rafId = requestAnimationFrame(draw);
@@ -3224,7 +3213,6 @@ initPresentationMode();
 
     if (reducedQuery.matches) {
       gl.uniform1f(uTime, 0.0);
-      gl.uniform2f(uMouse, 0.5, 0.5);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     } else if (!document.hidden) {
       rafId = requestAnimationFrame(draw);

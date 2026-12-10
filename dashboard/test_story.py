@@ -28,8 +28,6 @@ FORBIDDEN_PHRASES = [
 
 EXTERNAL_URL_PATTERNS = [
     "cdn.tailwindcss.com",
-    "fonts.googleapis.com",
-    "fonts.gstatic.com",
     "unpkg.com",
     "cdnjs.cloudflare.com",
 ]
