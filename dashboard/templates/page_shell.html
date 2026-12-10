@@ -2130,7 +2130,7 @@ async function initLab() {
   // Prospective S3 Collection Health Card (SQLite s3_decision_snapshots + s3_session_outcomes)
   const prospCard = el('section', '', 'card highlight');
   prospCard.appendChild(el('h2', 'Prospective S3 Collection Health & Integrity'));
-  prospCard.appendChild(el('p', 'Read-only SQLite telemetry separating captured S3 snapshots, completed post-S3 observations, eligible evaluation records, and exported artifacts.', 'muted'));
+  prospCard.appendChild(el('p', 'Read-only live/lab SQLite telemetry (kept strictly separate from offline historical candidate benchmarks). Separates captured S3 snapshots, completed post-S3 observations, s3_precmd_v2 eligible rows, and exported datasets.', 'muted'));
   const pBody = prospRes ? prospRes.body : null;
   const pSum = (pBody && (pBody.data || pBody.summary)) ? (pBody.data || pBody.summary) : null;
   if (pBody) prospCard.appendChild(makeBadgeRow(pBody));
@@ -2159,10 +2159,12 @@ async function initLab() {
     const missingReasonTxt = Object.keys(pSum.boundaries.missing_reasons || {}).length
       ? Object.entries(pSum.boundaries.missing_reasons).map(([k, v]) => `${k}:${v}`).join(', ')
       : 'none';
+    const si = pSum.schema_integrity || {};
     const metricRows = [
       ['Identity Attribution', `${pSum.identity.attributed} / ${pSum.identity.unattributed}`, `Attributed: ${pSum.identity.attributed}, Unattributed (MISSING_SOURCE_IP): ${pSum.identity.unattributed}`],
       ['Snapshot Boundaries', `${pSum.boundaries.primary} / ${pSum.boundaries.fallback} / ${pSum.boundaries.missing_s3}`, `Primary (session.params): ${pSum.boundaries.primary}, Fallback (client.size/var): ${pSum.boundaries.fallback}, Missing S3: ${pSum.boundaries.missing_s3} (${missingReasonTxt})`],
-      ['Event Ordering & Completeness', `${pSum.ordering.verified} / ${pSum.feature_integrity.complete}`, `Verified seq: ${pSum.ordering.verified}, Unverified: ${pSum.ordering.unverified}; Features complete: ${pSum.feature_integrity.complete}, Leakage violations: ${pSum.feature_integrity.post_decision_leakage}`],
+      ['s3_precmd_v2 Schema & Parity', `${pSum.feature_integrity.s3_precmd_v2_complete || 0} / ${pSum.eligible_records_v2 || 0}`, `12-feature v2 complete: ${pSum.feature_integrity.s3_precmd_v2_complete || 0}, v2 eligible: ${pSum.eligible_records_v2 || 0}, Legacy-only: ${si.legacy_only_snapshots || 0}, Schema mismatches: ${si.schema_mismatches || 0}`],
+      ['Event Ordering & Completeness', `${pSum.ordering.verified} / ${pSum.feature_integrity.complete}`, `Verified seq: ${pSum.ordering.verified}, Unverified: ${pSum.ordering.unverified}; Legacy features complete: ${pSum.feature_integrity.complete}, Leakage violations: ${pSum.feature_integrity.post_decision_leakage}`],
       ['Outcome States', `${pSum.outcomes.positive} / ${pSum.outcomes.negative} / ${pSum.outcomes.incomplete}`, `Positive: ${pSum.outcomes.positive}, Negative: ${pSum.outcomes.negative}, Incomplete: ${pSum.outcomes.incomplete}, Unknown: ${pSum.outcomes.unknown}, Interrupted: ${pSum.outcomes.interrupted}, Awaiting outcome: ${pSum.outcomes.awaiting_outcome}`],
       ['Duplicate & Stale Protection', String(pSum.duplicates.rejected_duplicate_s3_attempts + pSum.duplicates.rejected_outcome_and_stale_events), `Repeated S3 attempts blocked: ${pSum.duplicates.rejected_duplicate_s3_attempts}, Duplicate/stale outcome events ignored: ${pSum.duplicates.rejected_outcome_and_stale_events}`]
     ];

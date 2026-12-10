@@ -25,9 +25,19 @@ from gatekeeper.decision_api import (
     VALID_OUTCOME_STATUSES,
     VALID_PROVENANCES,
 )
-from gatekeeper.features import STAGE_ALLOWED_FEATURES
+from gatekeeper.features import (
+    S3_PRECMD_FEATURES,
+    S3_PRECMD_SCHEMA_VERSION,
+    STAGE_ALLOWED_FEATURES,
+    validate_s3_precmd_schema,
+)
 
 PROSPECTIVE_DATASET_SCHEMA_VERSION = "prospective_s3_dataset_v1"
+PROSPECTIVE_S3_PRECMD_SCHEMA_VERSION = S3_PRECMD_SCHEMA_VERSION
+SUPPORTED_EXPORT_SCHEMAS = (
+    PROSPECTIVE_DATASET_SCHEMA_VERSION,
+    PROSPECTIVE_S3_PRECMD_SCHEMA_VERSION,
+)
 DEFAULT_ALLOWED_PROVENANCES = ("LAB", "LIVE")
 PRIMARY_BOUNDARY_EVENTS = frozenset({"cowrie.session.params"})
 FALLBACK_BOUNDARY_EVENTS = frozenset({"cowrie.client.size", "cowrie.client.var"})
@@ -151,9 +161,36 @@ def _has_forbidden_s3_keys(features: dict[str, Any]) -> list[str]:
     return sorted(bad)
 
 
-def _validate_feature_values(features: dict[str, Any]) -> tuple[bool, bool, list[str]]:
-    """Return (has_all_required, all_finite_numeric, invalid_keys)."""
+def validate_export_schema(feature_schema: str) -> str:
+    """Validate requested prospective export schema version explicitly."""
+    if feature_schema not in SUPPORTED_EXPORT_SCHEMAS:
+        raise ValueError(
+            f"Unsupported prospective export schema {feature_schema!r}; "
+            f"expected one of {SUPPORTED_EXPORT_SCHEMAS}"
+        )
+    if feature_schema == PROSPECTIVE_S3_PRECMD_SCHEMA_VERSION:
+        validate_s3_precmd_schema(feature_schema)
+    return feature_schema
+
+
+def _validate_feature_values(
+    features: dict[str, Any],
+    *,
+    feature_schema: str = PROSPECTIVE_DATASET_SCHEMA_VERSION,
+) -> tuple[bool, bool, list[str]]:
+    """Return (has_all_required, all_valid_values, invalid_keys) for the requested schema."""
+    validate_export_schema(feature_schema)
     invalid_keys: list[str] = []
+    if feature_schema == PROSPECTIVE_S3_PRECMD_SCHEMA_VERSION:
+        all_required = all(k in features for k in S3_PRECMD_FEATURES)
+        v2_set = set(S3_PRECMD_FEATURES)
+        for k, v in features.items():
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
+                invalid_keys.append(k)
+            elif k in v2_set and (float(v) < 0 or not float(v).is_integer()):
+                invalid_keys.append(k)
+        return all_required, len(invalid_keys) == 0, sorted(invalid_keys)
+
     all_required = all(k in features for k in REQUIRED_S3_FEATURE_NAMES)
     for k, v in features.items():
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
@@ -210,8 +247,11 @@ def _evaluate_record_eligibility(
     snap: dict[str, Any],
     outcome: dict[str, Any] | None,
     allowed_provenances: tuple[str, ...],
+    *,
+    feature_schema: str = PROSPECTIVE_DATASET_SCHEMA_VERSION,
 ) -> tuple[bool, list[str], dict[str, Any] | None]:
     """Check whether a snapshot+outcome pair is eligible for prospective evaluation."""
+    validate_export_schema(feature_schema)
     reasons: list[str] = []
     parsed_features: dict[str, Any] | None = None
 
@@ -239,9 +279,14 @@ def _evaluate_record_eligibility(
             forbidden = _has_forbidden_s3_keys(raw_feats)
             if forbidden:
                 reasons.append(f"post_decision_keys_in_snapshot:{','.join(forbidden)}")
-            has_req, all_finite, invalid_keys = _validate_feature_values(raw_feats)
+            has_req, all_finite, invalid_keys = _validate_feature_values(
+                raw_feats, feature_schema=feature_schema
+            )
             if not has_req:
-                reasons.append("missing_required_s3_features")
+                if feature_schema == PROSPECTIVE_S3_PRECMD_SCHEMA_VERSION:
+                    reasons.append("missing_s3_precmd_v2_features")
+                else:
+                    reasons.append("missing_required_s3_features")
             if not all_finite:
                 reasons.append(f"invalid_feature_values:{','.join(invalid_keys)}")
     except Exception:
@@ -278,17 +323,23 @@ def export_prospective_dataset(
     output_dir: str | Path,
     *,
     allowed_provenances: tuple[str, ...] = DEFAULT_ALLOWED_PROVENANCES,
+    feature_schema: str = PROSPECTIVE_DATASET_SCHEMA_VERSION,
 ) -> dict[str, Any]:
     """Export eligible prospective S3 snapshots joined with future outcomes to JSONL."""
     provs = _validate_allowed_provenances(allowed_provenances)
+    schema = validate_export_schema(feature_schema)
     out_path = Path(output_dir).resolve()
     historical_exp0 = (Path(__file__).resolve().parent.parent / "results" / "exp0").resolve()
     if out_path == historical_exp0 or historical_exp0 in out_path.parents:
         raise ValueError(f"Refusing to write prospective export inside historical directory: {out_path}")
 
     out_path.mkdir(parents=True, exist_ok=True)
-    dataset_file = out_path / "prospective_s3_dataset.jsonl"
-    manifest_file = out_path / "prospective_s3_manifest.json"
+    if schema == PROSPECTIVE_S3_PRECMD_SCHEMA_VERSION:
+        dataset_file = out_path / "prospective_s3_precmd_v2.jsonl"
+        manifest_file = out_path / "prospective_s3_precmd_v2_manifest.json"
+    else:
+        dataset_file = out_path / "prospective_s3_dataset.jsonl"
+        manifest_file = out_path / "prospective_s3_manifest.json"
 
     eligible_rows: list[dict[str, Any]] = []
     excluded_reasons: Counter[str] = Counter()
@@ -318,22 +369,35 @@ def export_prospective_dataset(
 
     for snap in snapshots:
         outcome = outcomes_by_key.get(snap["session_key"])
-        ok, reasons, parsed_feats = _evaluate_record_eligibility(snap, outcome, provs)
+        ok, reasons, parsed_feats = _evaluate_record_eligibility(
+            snap, outcome, provs, feature_schema=schema
+        )
         if not ok or parsed_feats is None or outcome is None:
             excluded_total += 1
             for reason in reasons:
                 excluded_reasons[reason] += 1
             continue
 
-        canonical_features = {
-            fname: float(parsed_feats[fname]) for fname in REQUIRED_S3_FEATURE_NAMES
-        }
-        canonical_features["s3_has_pty"] = int(
-            bool(parsed_feats.get("s3_has_pty", parsed_feats.get("has_pty", 0)))
-        )
+        if schema == PROSPECTIVE_S3_PRECMD_SCHEMA_VERSION:
+            canonical_features: dict[str, Any] = {
+                fname: int(float(parsed_feats[fname])) for fname in S3_PRECMD_FEATURES
+            }
+            feature_extras: dict[str, Any] = {
+                "feature_schema": schema,
+                "feature_names": list(S3_PRECMD_FEATURES),
+                "feature_vector": [canonical_features[fname] for fname in S3_PRECMD_FEATURES],
+            }
+        else:
+            canonical_features = {
+                fname: float(parsed_feats[fname]) for fname in REQUIRED_S3_FEATURE_NAMES
+            }
+            canonical_features["s3_has_pty"] = int(
+                bool(parsed_feats.get("s3_has_pty", parsed_feats.get("has_pty", 0)))
+            )
+            feature_extras = {}
 
         record = {
-            "schema_version": PROSPECTIVE_DATASET_SCHEMA_VERSION,
+            "schema_version": schema,
             "session_key": snap["session_key"],
             "visitor_id": snap["visitor_id"],
             "provenance": snap["provenance"],
@@ -347,6 +411,7 @@ def export_prospective_dataset(
             "score": float(snap["score"]),
             "score_source": snap["score_source"],
             "policy_profile": snap["policy_profile"],
+            **feature_extras,
             "features": canonical_features,
             "label": int(outcome["value_label"]),
             "outcome": {
@@ -368,27 +433,42 @@ def export_prospective_dataset(
             raise ValueError(f"Privacy check failed on exported session {snap['session_key']}: {privacy_issues}")
         eligible_rows.append(record)
 
+    use_sort_keys = schema != PROSPECTIVE_S3_PRECMD_SCHEMA_VERSION
     with dataset_file.open("w", encoding="utf-8", newline="\n") as fh:
         for row in eligible_rows:
-            fh.write(json.dumps(row, sort_keys=True, allow_nan=False) + "\n")
+            fh.write(json.dumps(row, sort_keys=use_sort_keys, allow_nan=False) + "\n")
 
     dataset_sha256 = hashlib.sha256(dataset_file.read_bytes()).hexdigest()
     validation = validate_prospective_collection(
         db_path=db_path,
         dataset_path=dataset_file,
         allowed_provenances=provs,
+        feature_schema=schema,
     )
     if not validation["passed"]:
         raise ValueError(f"Export validation failed: {validation['errors']}")
 
+    decision_times = [r["decision_timestamp"] for r in eligible_rows]
+    distinct_visitors = {r["visitor_id"] for r in eligible_rows}
     manifest = {
-        "schema_version": PROSPECTIVE_DATASET_SCHEMA_VERSION,
+        "schema_version": schema,
+        "feature_schema": schema,
+        "feature_names": list(S3_PRECMD_FEATURES) if schema == PROSPECTIVE_S3_PRECMD_SCHEMA_VERSION else list(REQUIRED_S3_FEATURE_NAMES),
         "dataset_path": str(dataset_file),
         "dataset_sha256": dataset_sha256,
         "allowed_provenances": list(provs),
         "eligible_rows": len(eligible_rows),
+        "unique_visitors": len(distinct_visitors),
         "excluded_snapshot_rows": excluded_total,
         "excluded_reasons": dict(sorted(excluded_reasons.items())),
+        "collection_period": {
+            "min_decision_timestamp": min(decision_times) if decision_times else None,
+            "max_decision_timestamp": max(decision_times) if decision_times else None,
+            "chronological_sorted": decision_times == sorted(decision_times),
+        },
+        "provenance_distribution": dict(
+            sorted(Counter(r["provenance"] for r in eligible_rows).items())
+        ),
         "label_distribution": {
             "positive": sum(1 for r in eligible_rows if r["label"] == 1),
             "negative": sum(1 for r in eligible_rows if r["label"] == 0),
@@ -408,9 +488,11 @@ def validate_prospective_collection(
     *,
     dataset_path: str | Path | None = None,
     allowed_provenances: tuple[str, ...] = DEFAULT_ALLOWED_PROVENANCES,
+    feature_schema: str = PROSPECTIVE_DATASET_SCHEMA_VERSION,
 ) -> dict[str, Any]:
     """Run executable integrity, completeness, leakage, and schema checks on collected records."""
     provs = _validate_allowed_provenances(allowed_provenances)
+    schema = validate_export_schema(feature_schema)
     errors: list[str] = []
     warnings: list[str] = []
 
@@ -465,11 +547,15 @@ def validate_prospective_collection(
 
     feature_complete_count = 0
     feature_incomplete_count = 0
+    v2_complete_count = 0
+    v2_incomplete_count = 0
+    v1_complete_count = 0
     invalid_feature_value_count = 0
     post_decision_leakage_count = 0
     privacy_violations = 0
     timestamp_or_seq_issues: list[str] = []
     eligible_count = 0
+    eligible_v2_count = 0
 
     for snap in snapshots:
         if snap["snapshot_version"] != S3_SNAPSHOT_SCHEMA_VERSION:
@@ -507,20 +593,42 @@ def validate_prospective_collection(
             post_decision_leakage_count += 1
             errors.append(f"Post-decision keys leaked into snapshot {snap['session_key']}: {forbidden}")
 
-        has_req, all_finite, invalid_keys = _validate_feature_values(feats)
+        has_v1_req, _, _ = _validate_feature_values(feats, feature_schema=PROSPECTIVE_DATASET_SCHEMA_VERSION)
+        has_v2_req, all_v2_finite, invalid_v2_keys = _validate_feature_values(
+            feats, feature_schema=PROSPECTIVE_S3_PRECMD_SCHEMA_VERSION
+        )
+        if has_v1_req:
+            v1_complete_count += 1
+        if has_v2_req and all_v2_finite:
+            v2_complete_count += 1
+        else:
+            v2_incomplete_count += 1
+
+        has_req, all_finite, invalid_keys = _validate_feature_values(feats, feature_schema=schema)
         if has_req:
             feature_complete_count += 1
         else:
             feature_incomplete_count += 1
-            warnings.append(f"Missing canonical S3 feature(s) in {snap['session_key']}")
+            if schema == PROSPECTIVE_S3_PRECMD_SCHEMA_VERSION:
+                warnings.append(f"Missing s3_precmd_v2 feature(s) in {snap['session_key']}")
+            else:
+                warnings.append(f"Missing canonical S3 feature(s) in {snap['session_key']}")
         if not all_finite:
             invalid_feature_value_count += 1
             errors.append(f"Invalid non-finite/non-numeric feature value in {snap['session_key']}: {invalid_keys}")
+        elif schema == PROSPECTIVE_S3_PRECMD_SCHEMA_VERSION and not all_v2_finite:
+            invalid_feature_value_count += 1
+            errors.append(f"Invalid s3_precmd_v2 value in {snap['session_key']}: {invalid_v2_keys}")
 
         out = out_by_key.get(snap["session_key"])
-        ok, _, _ = _evaluate_record_eligibility(snap, out, provs)
+        ok, _, _ = _evaluate_record_eligibility(snap, out, provs, feature_schema=schema)
         if ok:
             eligible_count += 1
+        ok_v2, _, _ = _evaluate_record_eligibility(
+            snap, out, provs, feature_schema=PROSPECTIVE_S3_PRECMD_SCHEMA_VERSION
+        )
+        if ok_v2:
+            eligible_v2_count += 1
 
     # Outcome & missing-boundary checks
     missing_boundary_reasons: Counter[str] = Counter()
@@ -606,14 +714,38 @@ def validate_prospective_collection(
             exported_leak_count = 0
             exported_privacy_count = 0
             with dpath.open("r", encoding="utf-8") as fh:
+                prev_ts: str | None = None
                 for line in fh:
                     if not line.strip():
                         continue
                     exported_count += 1
                     rec = json.loads(line)
-                    if rec.get("schema_version") != PROSPECTIVE_DATASET_SCHEMA_VERSION:
+                    if rec.get("schema_version") != schema:
                         exported_schema_mismatch += 1
                     feats = rec.get("features") or {}
+                    if not isinstance(feats, dict):
+                        exported_schema_mismatch += 1
+                    else:
+                        if schema == PROSPECTIVE_S3_PRECMD_SCHEMA_VERSION:
+                            exp_names = list(S3_PRECMD_FEATURES)
+                            if rec.get("feature_names") != exp_names or list(feats.keys()) != exp_names:
+                                exported_schema_mismatch += 1
+                            fvec = rec.get("feature_vector")
+                            if not isinstance(fvec, list) or len(fvec) != len(exp_names):
+                                exported_schema_mismatch += 1
+                            else:
+                                for idx_f, fname in enumerate(exp_names):
+                                    val = feats.get(fname)
+                                    if isinstance(val, bool) or not isinstance(val, int) or val < 0 or fvec[idx_f] != val:
+                                        exported_schema_mismatch += 1
+                                        break
+                        else:
+                            if not all(k in feats for k in REQUIRED_S3_FEATURE_NAMES):
+                                exported_schema_mismatch += 1
+                    cur_ts = str(rec.get("decision_timestamp") or "")
+                    if prev_ts is not None and cur_ts < prev_ts:
+                        errors.append(f"Exported dataset not chronologically sorted at {rec.get('session_key')}")
+                    prev_ts = cur_ts
                     if _has_forbidden_s3_keys(feats):
                         exported_leak_count += 1
                     if _contains_privacy_leak(rec):
@@ -649,11 +781,15 @@ def validate_prospective_collection(
             "snapshot_versions_observed": dict(sorted(version_counts.items())),
             "snapshot_missing_columns": missing_snap_cols,
             "outcome_missing_columns": missing_out_cols,
-            "export_schema_expected": PROSPECTIVE_DATASET_SCHEMA_VERSION,
+            "export_schema_expected": schema,
+            "s3_precmd_v2_complete_snapshots": v2_complete_count,
+            "s3_precmd_v2_incomplete_or_legacy_snapshots": v2_incomplete_count,
+            "legacy_v1_complete_snapshots": v1_complete_count,
         },
         "total_sessions_observed": len(observed_session_ids),
         "snapshots_total": len(snapshots),
         "eligible_for_evaluation": eligible_count,
+        "eligible_for_s3_precmd_v2": eligible_v2_count,
         "primary_snapshot_count": boundary_counts.get("PRIMARY", 0),
         "fallback_snapshot_count": boundary_counts.get("FALLBACK", 0),
         "other_boundary_snapshot_count": boundary_counts.get("OTHER", 0),
@@ -696,6 +832,90 @@ def validate_prospective_collection(
     }
 
 
+def prepare_prospective_s3_precmd_dataset(
+    db_path: str | Path,
+    output_dir: str | Path,
+    *,
+    allowed_provenances: tuple[str, ...] = DEFAULT_ALLOWED_PROVENANCES,
+    min_evaluation_sessions: int = 500,
+    min_evaluation_positives: int = 50,
+    write_chronological_splits: bool = False,
+) -> dict[str, Any]:
+    """Export genuine s3_precmd_v2 prospective dataset + leakage-safe chronological splits if mature."""
+    manifest = export_prospective_dataset(
+        db_path=db_path,
+        output_dir=output_dir,
+        allowed_provenances=allowed_provenances,
+        feature_schema=PROSPECTIVE_S3_PRECMD_SCHEMA_VERSION,
+    )
+    out_path = Path(output_dir).resolve()
+    dataset_file = Path(manifest["dataset_path"])
+    rows: list[dict[str, Any]] = []
+    if dataset_file.is_file():
+        with dataset_file.open("r", encoding="utf-8") as fh:
+            for line in fh:
+                if line.strip():
+                    rows.append(json.loads(line))
+
+    # Chronological IP-disjoint split preview (only meaningful when sample size is mature).
+    split_summary: dict[str, Any] = {
+        "written": False,
+        "eligible_rows": len(rows),
+        "positive_rows": sum(1 for r in rows if r["label"] == 1),
+        "unique_visitors": len({r["visitor_id"] for r in rows}),
+        "mature_for_evaluation": bool(
+            len(rows) >= min_evaluation_sessions
+            and sum(1 for r in rows if r["label"] == 1) >= min_evaluation_positives
+        ),
+        "min_required_sessions": min_evaluation_sessions,
+        "min_required_positives": min_evaluation_positives,
+    }
+    if write_chronological_splits and rows:
+        # Hold out chronologically newest visitors (~20% of unique visitors) cleanly with zero visitor overlap.
+        sorted_rows = sorted(rows, key=lambda r: (r["decision_timestamp"], r["session_key"]))
+        first_seen: dict[str, str] = {}
+        for r in sorted_rows:
+            vid = str(r["visitor_id"])
+            if vid not in first_seen:
+                first_seen[vid] = str(r["decision_timestamp"])
+        ordered_visitors = sorted(first_seen, key=lambda v: (first_seen[v], v))
+        if len(ordered_visitors) >= 2:
+            n_eval_vis = max(1, round(0.20 * len(ordered_visitors)))
+            eval_visitors = set(ordered_visitors[-n_eval_vis:])
+            train_rows = [r for r in sorted_rows if r["visitor_id"] not in eval_visitors]
+            eval_rows = [r for r in sorted_rows if r["visitor_id"] in eval_visitors]
+        else:
+            train_rows = []
+            eval_rows = list(sorted_rows)
+
+        train_file = out_path / "prospective_s3_precmd_v2_earlier.jsonl"
+        eval_file = out_path / "prospective_s3_precmd_v2_later_holdout.jsonl"
+        for fpath, subset in ((train_file, train_rows), (eval_file, eval_rows)):
+            with fpath.open("w", encoding="utf-8", newline="\n") as fh:
+                for item in subset:
+                    fh.write(json.dumps(item, allow_nan=False) + "\n")
+        overlap_sessions = len({r["session_key"] for r in train_rows} & {r["session_key"] for r in eval_rows})
+        overlap_visitors = len({r["visitor_id"] for r in train_rows} & {r["visitor_id"] for r in eval_rows})
+        split_summary.update({
+            "written": True,
+            "earlier_rows": len(train_rows),
+            "later_holdout_rows": len(eval_rows),
+            "session_overlap": overlap_sessions,
+            "visitor_overlap": overlap_visitors,
+            "earlier_path": str(train_file),
+            "later_holdout_path": str(eval_file),
+        })
+
+    prep_manifest = {
+        **manifest,
+        "dataset_preparation": split_summary,
+    }
+    prep_path = out_path / "prospective_s3_precmd_v2_manifest.json"
+    with prep_path.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(prep_manifest, indent=2, sort_keys=True, allow_nan=False) + "\n")
+    return prep_manifest
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -704,6 +924,12 @@ def main(argv: list[str] | None = None) -> int:
     p_exp.add_argument("--db", type=Path, required=True, help="Path to Gatekeeper SQLite DB")
     p_exp.add_argument("--output-dir", type=Path, required=True, help="Directory for JSONL and manifest outputs")
     p_exp.add_argument(
+        "--schema",
+        default=PROSPECTIVE_DATASET_SCHEMA_VERSION,
+        choices=list(SUPPORTED_EXPORT_SCHEMAS),
+        help="Prospective feature schema version (default: prospective_s3_dataset_v1; use s3_precmd_v2 for 12-feature export)",
+    )
+    p_exp.add_argument(
         "--provenance",
         nargs="+",
         default=list(DEFAULT_ALLOWED_PROVENANCES),
@@ -711,10 +937,29 @@ def main(argv: list[str] | None = None) -> int:
         help="Allowed prospective provenances (default: LAB LIVE)",
     )
 
+    p_prep = sub.add_parser("prepare", help="Prepare mature s3_precmd_v2 prospective dataset + manifest")
+    p_prep.add_argument("--db", type=Path, required=True, help="Path to Gatekeeper SQLite DB")
+    p_prep.add_argument("--output-dir", type=Path, required=True, help="Directory for JSONL and manifest outputs")
+    p_prep.add_argument("--min-sessions", type=int, default=500)
+    p_prep.add_argument("--min-positives", type=int, default=50)
+    p_prep.add_argument("--write-splits", action="store_true")
+    p_prep.add_argument(
+        "--provenance",
+        nargs="+",
+        default=list(DEFAULT_ALLOWED_PROVENANCES),
+        choices=sorted(VALID_PROVENANCES),
+    )
+
     p_val = sub.add_parser("validate", help="Validate collected SQLite DB and optional exported dataset")
     p_val.add_argument("--db", type=Path, required=True, help="Path to Gatekeeper SQLite DB")
     p_val.add_argument("--dataset", type=Path, default=None, help="Optional exported JSONL path to verify")
     p_val.add_argument("--output", type=Path, default=None, help="Optional JSON output report path")
+    p_val.add_argument(
+        "--schema",
+        default=PROSPECTIVE_DATASET_SCHEMA_VERSION,
+        choices=list(SUPPORTED_EXPORT_SCHEMAS),
+        help="Expected feature schema version",
+    )
     p_val.add_argument(
         "--provenance",
         nargs="+",
@@ -728,6 +973,19 @@ def main(argv: list[str] | None = None) -> int:
             db_path=args.db,
             output_dir=args.output_dir,
             allowed_provenances=tuple(args.provenance),
+            feature_schema=args.schema,
+        )
+        print(json.dumps(manifest, indent=2, sort_keys=True))
+        return 0
+
+    if args.command == "prepare":
+        manifest = prepare_prospective_s3_precmd_dataset(
+            db_path=args.db,
+            output_dir=args.output_dir,
+            allowed_provenances=tuple(args.provenance),
+            min_evaluation_sessions=args.min_sessions,
+            min_evaluation_positives=args.min_positives,
+            write_chronological_splits=args.write_splits,
         )
         print(json.dumps(manifest, indent=2, sort_keys=True))
         return 0
@@ -736,6 +994,7 @@ def main(argv: list[str] | None = None) -> int:
         db_path=args.db,
         dataset_path=args.dataset,
         allowed_provenances=tuple(args.provenance),
+        feature_schema=args.schema,
     )
     rendered = json.dumps(report, indent=2, sort_keys=True)
     if args.output is not None:

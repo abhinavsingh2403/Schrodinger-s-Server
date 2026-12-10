@@ -536,7 +536,7 @@
     <h2>Prospective S3 Collection Health</h2>
     <span id="prosp-badge" class="badge">UNKNOWN</span>
   </div>
-  <p class="muted">Separates immutable S3 snapshot captures, completed post-S3 observations, export-eligible rows, and exported datasets from live SQLite storage.</p>
+  <p class="muted">Separates real prospective SQLite collection from historical offline candidate benchmarks (no fabricated counts): captured S3 snapshots, completed post-S3 observations, export-eligible rows (legacy &amp; <code>s3_precmd_v2</code>), and exported artifacts.</p>
   <section class="summary-strip" style="margin-bottom: 12px;" aria-label="Prospective collection stages">
     <span><strong>Captured Snapshots:</strong> <span id="prosp-captured" class="mono">NO DATA</span></span>
     <span><strong>Completed Observations:</strong> <span id="prosp-completed" class="mono">NO DATA</span></span>
@@ -925,6 +925,8 @@ async function pollProspectiveHealth() {
       `Attributed IDs: ${summary.identity.attributed} | Unattributed IDs: ${summary.identity.unattributed} | ` +
       `Outcomes (+/-/inc/unk): ${summary.outcomes.positive}/${summary.outcomes.negative}/${summary.outcomes.incomplete}/${summary.outcomes.unknown} | ` +
       `Interrupted: ${summary.outcomes.interrupted} | Awaiting: ${summary.outcomes.awaiting_outcome} | ` +
+      `s3_precmd_v2 Complete/Eligible: ${(summary.feature_integrity && summary.feature_integrity.s3_precmd_v2_complete) || 0}/${summary.eligible_records_v2 || 0} | ` +
+      `Schema Mismatches: ${(summary.schema_integrity && summary.schema_integrity.schema_mismatches) || 0} | ` +
       `Dups Ignored: ${summary.duplicates.rejected_duplicate_s3_attempts + summary.duplicates.rejected_outcome_and_stale_events}`;
   } catch (e) {}
 }

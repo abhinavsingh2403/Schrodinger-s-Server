@@ -176,9 +176,19 @@ def _empty_prospective_health():
         "feature_integrity": {
             "complete": 0,
             "incomplete": 0,
+            "s3_precmd_v2_complete": 0,
+            "s3_precmd_v2_incomplete": 0,
             "invalid_values": 0,
             "post_decision_leakage": 0,
         },
+        "schema_integrity": {
+            "snapshot_schema_expected": _EXPECTED_SNAPSHOT_VERSION,
+            "snapshot_versions": {},
+            "prospective_v2_compatible": 0,
+            "legacy_only_snapshots": 0,
+            "schema_mismatches": 0,
+        },
+        "eligible_records_v2": 0,
         "provenance_counts": {},
         "policy_profile_counts": {},
     }
@@ -241,12 +251,18 @@ def compute_prospective_health(conn, export_manifest_path=None):
 
     provenance_counts = Counter()
     profile_counts = Counter()
+    snapshot_versions = Counter()
     missing_reasons = Counter()
     raw_provenances = []
     raw_profiles = []
 
     for snap in snapshots:
         summary["captured_snapshots"] += 1
+        snap_ver = str(snap.get("snapshot_version") or "UNKNOWN")
+        snapshot_versions[snap_ver] += 1
+        snap_ver_ok = snap_ver == _EXPECTED_SNAPSHOT_VERSION
+        if not snap_ver_ok:
+            summary["schema_integrity"]["schema_mismatches"] += 1
         prov = str(snap.get("provenance") or "UNKNOWN").upper()
         prof = str(snap.get("policy_profile") or "UNKNOWN")
         provenance_counts[prov] += 1
@@ -283,6 +299,7 @@ def compute_prospective_health(conn, export_manifest_path=None):
 
         # Parse and validate S3 feature integrity without mutating SQLite
         feat_complete = False
+        feat_v2_complete = False
         feat_finite = True
         feat_leak_free = True
         try:
@@ -290,6 +307,7 @@ def compute_prospective_health(conn, export_manifest_path=None):
             if not isinstance(feats, dict):
                 raise ValueError("features_json must be an object")
             feat_complete = all(k in feats for k in _CANONICAL_S3_COUNTERS)
+            feat_v2_complete = all(k in feats for k in _CANONICAL_S3_PRECMD)
             for k, v in feats.items():
                 if (
                     k in _POST_DECISION_KEYS
@@ -299,14 +317,26 @@ def compute_prospective_health(conn, export_manifest_path=None):
                     feat_leak_free = False
                 if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
                     feat_finite = False
+                elif k in _CANONICAL_S3_PRECMD and (float(v) < 0 or not float(v).is_integer()):
+                    feat_v2_complete = False
         except Exception:
             feat_complete = False
+            feat_v2_complete = False
             feat_finite = False
 
         if feat_complete:
             summary["feature_integrity"]["complete"] += 1
         else:
             summary["feature_integrity"]["incomplete"] += 1
+        if feat_v2_complete and feat_finite and feat_leak_free:
+            summary["feature_integrity"]["s3_precmd_v2_complete"] += 1
+            summary["schema_integrity"]["prospective_v2_compatible"] += 1
+        else:
+            summary["feature_integrity"]["s3_precmd_v2_incomplete"] += 1
+            if feat_complete:
+                summary["schema_integrity"]["legacy_only_snapshots"] += 1
+            else:
+                summary["schema_integrity"]["schema_mismatches"] += 1
         if not feat_finite:
             summary["feature_integrity"]["invalid_values"] += 1
         if not feat_leak_free:
@@ -353,13 +383,23 @@ def compute_prospective_health(conn, export_manifest_path=None):
             if (
                 prov in _ALLOWED_PROSPECTIVE_PROVENANCES
                 and id_status == "ATTRIBUTED"
-                and snap.get("snapshot_version") == _EXPECTED_SNAPSHOT_VERSION
+                and snap_ver_ok
                 and ordering_ok
                 and feat_complete
                 and feat_finite
                 and feat_leak_free
             ):
                 summary["eligible_records"] += 1
+            if (
+                prov in _ALLOWED_PROSPECTIVE_PROVENANCES
+                and id_status == "ATTRIBUTED"
+                and snap_ver_ok
+                and ordering_ok
+                and feat_v2_complete
+                and feat_finite
+                and feat_leak_free
+            ):
+                summary["eligible_records_v2"] += 1
 
     for out in outcomes:
         summary["duplicates"]["rejected_outcome_and_stale_events"] += int(out.get("duplicate_events_ignored") or 0)
@@ -368,6 +408,7 @@ def compute_prospective_health(conn, export_manifest_path=None):
             missing_reasons[str(out.get("missing_reason") or "unspecified")] += 1
 
     summary["boundaries"]["missing_reasons"] = dict(sorted(missing_reasons.items()))
+    summary["schema_integrity"]["snapshot_versions"] = dict(sorted(snapshot_versions.items()))
     summary["provenance_counts"] = dict(sorted(provenance_counts.items()))
     summary["policy_profile_counts"] = dict(sorted(profile_counts.items()))
     has_data = bool(snapshots or outcomes)
