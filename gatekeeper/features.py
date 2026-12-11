@@ -245,14 +245,97 @@ S3_PRECMD_V3_FEATURE_SPECS: dict[str, dict[str, Any]] = {
     },
 }
 
+S3_PRECMD_V4_SCHEMA_VERSION = "s3_precmd_v4"
+
+S3_PRECMD_V4_FEATURES: tuple[str, ...] = (
+    # Protocol negotiation counts & capabilities (zero client banner strings)
+    "s1_kex_count",
+    "s1_cipher_count",
+    "s1_mac_count",
+    "s1_comp_count",
+    "s1_algo_sum",
+    "s1_key_alg_count",
+    "s1_has_aead",
+    "s1_has_legacy_cipher",
+    "s1_has_curve25519",
+    "s1_has_etm_mac",
+    "s1_has_zlib",
+    "s1_has_ext_info",
+    "s1_has_kex_strict",
+    "s1_has_rsa_sha2",
+    "s1_prefers_curve25519",
+    "s1_prefers_ctr",
+    "s1_prefers_gcm",
+    "s1_prefers_chacha",
+    "s1_aead_ratio_pct",
+    "s1_etm_ratio_pct",
+    "s1_modern_key_ratio_pct",
+    # Pre-command authentication, structural credential signals & session behavior
+    "s2_failed_logins",
+    "s2_has_failed",
+    "s2_empty_password",
+    "s2_pw_classes",
+    "s2_pw_digits_only",
+    "s2_pw_alpha_lower_only",
+    "s2_pw_has_upper",
+    "s2_pw_has_digit",
+    "s2_pw_has_sym",
+    "s2_pw_len_bin",
+    "s2_pw_ge_12",
+    "pre_pty",
+    "s3_has_client_var",
+)
+
+
+def _v4_spec(source_event: str, extraction_rule: str, missing_behavior: str, availability_boundary: str) -> dict[str, Any]:
+    return {
+        "source_event": source_event,
+        "extraction_rule": extraction_rule,
+        "dtype": "int",
+        "missing_behavior": missing_behavior,
+        "availability_boundary": availability_boundary,
+        "prospective_safe": True,
+    }
+
+
+S3_PRECMD_V4_FEATURE_SPECS: dict[str, dict[str, Any]] = {
+    **{k: S3_PRECMD_V3_FEATURE_SPECS[k] for k in (
+        "s1_kex_count", "s1_cipher_count", "s1_mac_count", "s1_comp_count", "s1_algo_sum",
+        "s1_key_alg_count", "s1_has_aead", "s1_has_legacy_cipher", "s1_has_curve25519",
+        "s1_has_etm_mac", "s1_has_zlib", "s2_failed_logins", "s2_empty_password",
+        "pre_pty", "s3_has_client_var",
+    )},
+    "s1_has_ext_info": _v4_spec("cowrie.client.kex", "1 if 'ext-info-c' in pre-cutoff kexAlgs else 0", "0 when kexAlgs absent", "PRE_AUTH_S1_HANDSHAKE"),
+    "s1_has_kex_strict": _v4_spec("cowrie.client.kex", "1 if 'kex-strict' substring in pre-cutoff kexAlgs else 0", "0 when kexAlgs absent", "PRE_AUTH_S1_HANDSHAKE"),
+    "s1_has_rsa_sha2": _v4_spec("cowrie.client.kex", "1 if 'rsa-sha2-' substring in pre-cutoff keyAlgs else 0", "0 when keyAlgs absent", "PRE_AUTH_S1_HANDSHAKE"),
+    "s1_prefers_curve25519": _v4_spec("cowrie.client.kex", "1 if 'curve25519' in kexAlgs[0] pre-cutoff else 0", "0 when kexAlgs absent", "PRE_AUTH_S1_HANDSHAKE"),
+    "s1_prefers_ctr": _v4_spec("cowrie.client.kex", "1 if '-ctr' in encCS[0] pre-cutoff else 0", "0 when encCS absent", "PRE_AUTH_S1_HANDSHAKE"),
+    "s1_prefers_gcm": _v4_spec("cowrie.client.kex", "1 if 'gcm' in encCS[0] pre-cutoff else 0", "0 when encCS absent", "PRE_AUTH_S1_HANDSHAKE"),
+    "s1_prefers_chacha": _v4_spec("cowrie.client.kex", "1 if 'chacha20' in encCS[0] pre-cutoff else 0", "0 when encCS absent", "PRE_AUTH_S1_HANDSHAKE"),
+    "s1_aead_ratio_pct": _v4_spec("cowrie.client.kex", "integer pct (0..100) of gcm/chacha20 algorithms in pre-cutoff encCS", "0 when encCS absent", "PRE_AUTH_S1_HANDSHAKE"),
+    "s1_etm_ratio_pct": _v4_spec("cowrie.client.kex", "integer pct (0..100) of '-etm' algorithms in pre-cutoff macCS", "0 when macCS absent", "PRE_AUTH_S1_HANDSHAKE"),
+    "s1_modern_key_ratio_pct": _v4_spec("cowrie.client.kex", "integer pct (0..100) of ed25519/rsa-sha2 algorithms in pre-cutoff keyAlgs", "0 when keyAlgs absent", "PRE_AUTH_S1_HANDSHAKE"),
+    "s2_has_failed": _v4_spec("cowrie.login.failed", "1 if s2_failed_logins > 0 pre-cutoff else 0", "0 when no failed login pre-cutoff", "AUTH_PHASE_S2_PRE_CUTOFF"),
+    "s2_pw_classes": _v4_spec("cowrie.login.success", "count (0..4) of lower/upper/digit/symbol character classes in pre-cutoff password (no plaintext stored)", "0 when password absent/empty", "AUTH_PHASE_S2_PRE_CUTOFF"),
+    "s2_pw_digits_only": _v4_spec("cowrie.login.success", "1 if non-empty pre-cutoff password consists only of ASCII digits else 0", "0 when password absent/empty", "AUTH_PHASE_S2_PRE_CUTOFF"),
+    "s2_pw_alpha_lower_only": _v4_spec("cowrie.login.success", "1 if non-empty pre-cutoff password consists only of ASCII lowercase letters else 0", "0 when password absent/empty", "AUTH_PHASE_S2_PRE_CUTOFF"),
+    "s2_pw_has_upper": _v4_spec("cowrie.login.success", "1 if pre-cutoff password contains ASCII uppercase else 0", "0 when password absent/empty", "AUTH_PHASE_S2_PRE_CUTOFF"),
+    "s2_pw_has_digit": _v4_spec("cowrie.login.success", "1 if pre-cutoff password contains ASCII digit else 0", "0 when password absent/empty", "AUTH_PHASE_S2_PRE_CUTOFF"),
+    "s2_pw_has_sym": _v4_spec("cowrie.login.success", "1 if pre-cutoff password contains non-alphanumeric ASCII char else 0", "0 when password absent/empty", "AUTH_PHASE_S2_PRE_CUTOFF"),
+    "s2_pw_len_bin": _v4_spec("cowrie.login.success", "coarse length bin: 0=empty/missing, 1=1..6, 2=7..9, 3=10..12, 4=>=13", "0 when password absent/empty", "AUTH_PHASE_S2_PRE_CUTOFF"),
+    "s2_pw_ge_12": _v4_spec("cowrie.login.success", "1 if len(password) >= 12 pre-cutoff else 0", "0 when password absent/empty", "AUTH_PHASE_S2_PRE_CUTOFF"),
+}
+
 S3_PRECMD_SCHEMAS: dict[str, tuple[str, ...]] = {
     S3_PRECMD_SCHEMA_VERSION: S3_PRECMD_FEATURES,
     S3_PRECMD_V3_SCHEMA_VERSION: S3_PRECMD_V3_FEATURES,
+    S3_PRECMD_V4_SCHEMA_VERSION: S3_PRECMD_V4_FEATURES,
 }
 
 S3_PRECMD_SCHEMA_SPECS: dict[str, dict[str, dict[str, Any]]] = {
     S3_PRECMD_SCHEMA_VERSION: S3_PRECMD_FEATURE_SPECS,
     S3_PRECMD_V3_SCHEMA_VERSION: S3_PRECMD_V3_FEATURE_SPECS,
+    S3_PRECMD_V4_SCHEMA_VERSION: S3_PRECMD_V4_FEATURE_SPECS,
 }
 
 STAGE_ALLOWED_FEATURES = {

@@ -19,11 +19,13 @@ try:
     from gatekeeper.features import (
         S3_PRECMD_FEATURES as _GK_S3_PRECMD_FEATURES,
         S3_PRECMD_V3_FEATURES as _GK_S3_PRECMD_V3_FEATURES,
+        S3_PRECMD_V4_FEATURES as _GK_S3_PRECMD_V4_FEATURES,
         STAGE_ALLOWED_FEATURES as _GK_STAGE_FEATURES,
     )
     _CANONICAL_S3_COUNTERS = tuple(_GK_STAGE_FEATURES["S3"])
     _CANONICAL_S3_PRECMD = tuple(_GK_S3_PRECMD_FEATURES)
     _CANONICAL_S3_PRECMD_V3 = tuple(_GK_S3_PRECMD_V3_FEATURES)
+    _CANONICAL_S3_PRECMD_V4 = tuple(_GK_S3_PRECMD_V4_FEATURES)
 except ImportError:
     _CANONICAL_S3_COUNTERS = (
         "cnt_session_connect",
@@ -68,6 +70,28 @@ except ImportError:
         "pre_pty",
         "s3_has_client_var",
     )
+    _CANONICAL_S3_PRECMD_V4 = (
+        *_CANONICAL_S3_PRECMD_V3,
+        "s1_has_ext_info",
+        "s1_has_kex_strict",
+        "s1_has_rsa_sha2",
+        "s1_prefers_curve25519",
+        "s1_prefers_ctr",
+        "s1_prefers_gcm",
+        "s1_prefers_chacha",
+        "s1_aead_ratio_pct",
+        "s1_etm_ratio_pct",
+        "s1_modern_key_ratio_pct",
+        "s2_has_failed",
+        "s2_pw_classes",
+        "s2_pw_digits_only",
+        "s2_pw_alpha_lower_only",
+        "s2_pw_has_upper",
+        "s2_pw_has_digit",
+        "s2_pw_has_sym",
+        "s2_pw_len_bin",
+        "s2_pw_ge_12",
+    )
 
 _PRIMARY_BOUNDARIES = frozenset({"cowrie.session.params"})
 _FALLBACK_BOUNDARIES = frozenset({"cowrie.client.size", "cowrie.client.var"})
@@ -78,6 +102,7 @@ _CANONICAL_S3_ALLOWLIST = frozenset({
     "s3_has_pty", "s3_term_width", "s3_term_height", "s3_is_exec", "has_pty",
     *_CANONICAL_S3_PRECMD,
     *_CANONICAL_S3_PRECMD_V3,
+    *_CANONICAL_S3_PRECMD_V4,
     *_CANONICAL_S3_COUNTERS,
 })
 _POST_DECISION_KEYS = frozenset({

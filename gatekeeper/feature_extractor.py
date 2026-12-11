@@ -109,12 +109,20 @@ class SessionFeatureExtractor:
             self._frozen_s3_snapshot: dict[str, Any] | None = None
             self._pending_s3_fallback_snapshot: dict[str, Any] | None = None
             self._missing_s3_reason: str | None = None
-            # Strict Sprint 12/17 pre-command cutoff & schema tracking
+            # Strict Sprint 12/17/19 pre-command cutoff & schema tracking
             self.pre_cmd_cutoff_reached: bool = False
             self.pre_pty: bool = False
             self.pre_cmd_failed_logins: int = 0
             self.pre_empty_password: bool = False
             self.pre_pw_len: int = 0
+            self.pre_pw_classes: int = 0
+            self.pre_pw_digits_only: bool = False
+            self.pre_pw_alpha_lower_only: bool = False
+            self.pre_pw_has_upper: bool = False
+            self.pre_pw_has_digit: bool = False
+            self.pre_pw_has_sym: bool = False
+            self.pre_pw_len_bin: int = 0
+            self.pre_pw_ge_12: bool = False
             self.pre_client_var: bool = False
             self.cutoff_event: str | None = None
             self.cutoff_ts: datetime | None = None
@@ -424,9 +432,22 @@ class SessionFeatureExtractor:
                 self.ts_login = str(event["ts"])
             if pre_cutoff_allowed and "password" in event and event["password"] is not None:
                 pw_str = str(event["password"])
-                self.pre_pw_len = min(len(pw_str), 64)
-                if len(pw_str) == 0:
+                pw_len = len(pw_str)
+                self.pre_pw_len = min(pw_len, 64)
+                if pw_len == 0:
                     self.pre_empty_password = True
+                pw_lower = any("a" <= c <= "z" for c in pw_str)
+                pw_upper = any("A" <= c <= "Z" for c in pw_str)
+                pw_digit = any("0" <= c <= "9" for c in pw_str)
+                pw_sym = any(not (("a" <= c <= "z") or ("A" <= c <= "Z") or ("0" <= c <= "9")) for c in pw_str)
+                self.pre_pw_classes = int(pw_lower) + int(pw_upper) + int(pw_digit) + int(pw_sym)
+                self.pre_pw_digits_only = pw_len > 0 and all("0" <= c <= "9" for c in pw_str)
+                self.pre_pw_alpha_lower_only = pw_len > 0 and all("a" <= c <= "z" for c in pw_str)
+                self.pre_pw_has_upper = pw_upper
+                self.pre_pw_has_digit = pw_digit
+                self.pre_pw_has_sym = pw_sym
+                self.pre_pw_len_bin = 0 if pw_len == 0 else (1 if pw_len <= 6 else (2 if pw_len <= 9 else (3 if pw_len <= 12 else 4)))
+                self.pre_pw_ge_12 = pw_len >= 12
 
         elif event_id == "cowrie.client.size":
             self.cnt_client_size += 1
@@ -703,9 +724,16 @@ class SessionFeatureExtractor:
 
         # S3 Session Start features
         kex_lower = [k.lower() for k in self.kex_algs]
+        key_lower = [k.lower() for k in self.key_algs]
         enc_lower = [c.lower() for c in self.ciphers]
         mac_lower = [m.lower() for m in self.macs]
         comp_lower = [cp.lower() for cp in self.compressions]
+        kex0 = kex_lower[0] if kex_lower else ""
+        enc0 = enc_lower[0] if enc_lower else ""
+        n_aead = sum(1 for c in enc_lower if ("gcm" in c or "chacha20" in c))
+        n_etm = sum(1 for m in mac_lower if "-etm" in m)
+        n_mod_key = sum(1 for k in key_lower if ("ed25519" in k or "rsa-sha2" in k))
+        s2_failed_val = self.pre_cmd_failed_logins if self.pre_cmd_cutoff_reached else self.failed_logins
         feats.update({
             "s3_has_pty": 1 if self.has_pty else 0,
             "s3_term_width": self.term_width,
@@ -716,13 +744,32 @@ class SessionFeatureExtractor:
             "pre_pty": 1 if self.pre_pty else 0,
             "s1_algo_sum": len(self.kex_algs) + len(self.ciphers) + len(self.macs) + len(self.compressions),
             "s1_key_alg_count": len(self.key_algs),
-            "s1_has_aead": 1 if any("gcm" in c or "chacha20" in c for c in enc_lower) else 0,
+            "s1_has_aead": 1 if n_aead > 0 else 0,
             "s1_has_legacy_cipher": 1 if any("cbc" in c or "3des" in c or "arcfour" in c for c in enc_lower) else 0,
             "s1_has_curve25519": 1 if any("curve25519" in k for k in kex_lower) else 0,
-            "s1_has_etm_mac": 1 if any("-etm" in m for m in mac_lower) else 0,
+            "s1_has_etm_mac": 1 if n_etm > 0 else 0,
             "s1_has_zlib": 1 if any("zlib" in cp for cp in comp_lower) else 0,
+            "s1_has_ext_info": 1 if any("ext-info-c" in k for k in kex_lower) else 0,
+            "s1_has_kex_strict": 1 if any("kex-strict" in k for k in kex_lower) else 0,
+            "s1_has_rsa_sha2": 1 if any("rsa-sha2-" in k for k in key_lower) else 0,
+            "s1_prefers_curve25519": 1 if "curve25519" in kex0 else 0,
+            "s1_prefers_ctr": 1 if "-ctr" in enc0 else 0,
+            "s1_prefers_gcm": 1 if "gcm" in enc0 else 0,
+            "s1_prefers_chacha": 1 if "chacha20" in enc0 else 0,
+            "s1_aead_ratio_pct": (100 * n_aead // len(enc_lower)) if enc_lower else 0,
+            "s1_etm_ratio_pct": (100 * n_etm // len(mac_lower)) if mac_lower else 0,
+            "s1_modern_key_ratio_pct": (100 * n_mod_key // len(key_lower)) if key_lower else 0,
+            "s2_has_failed": 1 if s2_failed_val > 0 else 0,
             "s2_empty_password": 1 if self.pre_empty_password else 0,
             "s2_pw_len": self.pre_pw_len,
+            "s2_pw_classes": self.pre_pw_classes,
+            "s2_pw_digits_only": 1 if self.pre_pw_digits_only else 0,
+            "s2_pw_alpha_lower_only": 1 if self.pre_pw_alpha_lower_only else 0,
+            "s2_pw_has_upper": 1 if self.pre_pw_has_upper else 0,
+            "s2_pw_has_digit": 1 if self.pre_pw_has_digit else 0,
+            "s2_pw_has_sym": 1 if self.pre_pw_has_sym else 0,
+            "s2_pw_len_bin": self.pre_pw_len_bin,
+            "s2_pw_ge_12": 1 if self.pre_pw_ge_12 else 0,
             "s3_has_client_var": 1 if self.pre_client_var else 0,
         })
         if stage == "S3":
