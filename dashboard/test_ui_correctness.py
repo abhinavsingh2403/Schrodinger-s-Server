@@ -8,7 +8,7 @@ import sqlite3
 import tempfile
 import threading
 import time
-import pytest
+from gatekeeper.decision_api import DecisionEngine
 from dashboard.app import DashboardServer, make_dashboard_handler, probe_gatekeeper_health
 
 
@@ -108,11 +108,31 @@ def test_empty_database_behavior():
         Path(empty_db_path).unlink(missing_ok=True)
 
 
-def test_populated_database_and_verified_transition():
-    """Requirement 4, 8 & 9: Verify populated database and authentic mid-session tier transition."""
-    db_path = Path(__file__).resolve().parent.parent / "gatekeeper" / "gatekeeper.db"
-    if not db_path.is_file():
-        pytest.skip("gatekeeper.db not present in repo")
+def test_legacy_decisions_without_provenance(tmp_path):
+    db = tmp_path / "decisions.db"
+    with sqlite3.connect(db) as conn:
+        conn.executescript("""CREATE TABLE decision_log(
+            id INTEGER PRIMARY KEY, session_id TEXT, visitor_id TEXT, stage TEXT,
+            score REAL, tier_decided TEXT, latency_ms REAL, timestamp TEXT);
+        INSERT INTO decision_log VALUES(1,'legacy','visitor','S1',0,'T1',1,'2020-01-01');""")
+    server = DashboardServer(db_path=db)
+    code, body = render_server_route(server, "/api/sessions")
+    assert code == 200
+    payload = json.loads(body)
+    assert payload["kpis"]["sessions"] == 1
+    assert payload["sessions"][0]["decisions"][0]["provenance"] == "UNKNOWN"
+    sensor = server.get_stats_data()["sensor"]
+    assert sensor["total_decisions"] == 1
+    assert sensor["source"] == "UNKNOWN"
+
+
+def test_populated_database_and_verified_transition(tmp_path):
+    """Exercise a real lab PTY escalation independently of local sensor history."""
+    db_path = tmp_path / "decisions.db"
+    engine = DecisionEngine(db_path, lab_mode=True)
+    for stage in ("S1", "S2", "S3"):
+        engine.decide("transition", stage=stage, provenance="LAB",
+                      features={"s3_has_pty": int(stage == "S3")})
 
     server = DashboardServer(db_path=str(db_path))
     code, body = render_server_route(server, "/api/sessions")
@@ -120,9 +140,8 @@ def test_populated_database_and_verified_transition():
     data = json.loads(body)
     assert len(data["sessions"]) > 0
 
-    # Test verified session with authentic S1:T1 -> S2:T1 -> S3:T2 progression
-    # ses_7f97ea60331c09294dac4e06 corresponds to ses_test_escalation_verify
-    code, sess_body = render_server_route(server, "/api/session/ses_7f97ea60331c09294dac4e06")
+    session_id = data["sessions"][0]["session_id"]
+    code, sess_body = render_server_route(server, f"/api/session/{session_id}")
     assert code == 200
     sess_data = json.loads(sess_body)
     decisions = sess_data.get("data", {}).get("decisions", [])

@@ -48,10 +48,13 @@ def resolve_policy_profile(profiles):
     return next(iter(unique)) if len(unique) == 1 else ('MIXED' if unique else 'UNKNOWN')
 
 
-def policy_profile_select(conn):
+def decision_metadata_select(conn):
     """Read older databases without migrating or hiding their decision rows."""
     columns = {row[1] for row in conn.execute('PRAGMA table_info(decision_log)')}
-    return 'policy_profile' if 'policy_profile' in columns else "'UNKNOWN' AS policy_profile"
+    return ", ".join(
+        name if name in columns else f"'UNKNOWN' AS {name}"
+        for name in ("provenance", "policy_profile", "score_source")
+    )
 
 
 def resolve_decision_provenance(mode: str, row_provenances: List[str]) -> str:
@@ -177,8 +180,8 @@ class DashboardServer:
         conn = self._get_db_connection()
         if conn:
             try:
-                profile_column = policy_profile_select(conn)
-                rows = conn.execute(f"SELECT session_id, tier_decided, latency_ms, provenance, {profile_column} FROM decision_log").fetchall()
+                metadata = decision_metadata_select(conn)
+                rows = conn.execute(f"SELECT session_id, tier_decided, latency_ms, {metadata} FROM decision_log").fetchall()
                 for r in rows:
                     t = r["tier_decided"]
                     tier_counts[t] = tier_counts.get(t, 0) + 1
@@ -236,12 +239,10 @@ class DashboardServer:
 
         if conn:
             try:
-                profile_column = policy_profile_select(conn)
-                columns = {r[1] for r in conn.execute('PRAGMA table_info(decision_log)')}
-                score_column = 'score_source' if 'score_source' in columns else "'UNKNOWN' AS score_source"
+                metadata = decision_metadata_select(conn)
                 rows = conn.execute(
                     f"""
-                    SELECT session_id, visitor_id, stage, score, tier_decided, latency_ms, timestamp, provenance, {profile_column}, {score_column}
+                    SELECT session_id, visitor_id, stage, score, tier_decided, latency_ms, timestamp, {metadata}
                     FROM decision_log
                     ORDER BY id DESC LIMIT ?
                     """,
