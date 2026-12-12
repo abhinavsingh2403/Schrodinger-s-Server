@@ -36,3 +36,9 @@ def test_trajectory_arrows_use_readable_text_color():
 
 def test_detector_note_uses_readable_text_color():
     assert '#94a3b8;" class="font-mono">harness/detector_runner.py' in template('index')
+
+
+def test_research_alias_has_distinct_title():
+    index = template('index')
+    assert '<title>Dashboard</title>' in index
+    assert "if (location.pathname === '/research') document.title = 'Research Dashboard';" in index
