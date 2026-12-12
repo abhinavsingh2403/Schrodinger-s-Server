@@ -12,11 +12,14 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python: ["3.12", "3.14"]
     steps:
       - uses: actions/checkout@v4
         with:
+          # Gatekeeper regression tests compare against historical commits via git show.
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
