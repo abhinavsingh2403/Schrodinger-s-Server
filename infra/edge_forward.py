@@ -5,24 +5,41 @@ from contextlib import AsyncExitStack
 from functools import partial
 
 
-async def copy(reader, writer):
-    while chunk := await reader.read(65536):
-        writer.write(chunk)
-        await writer.drain()
-    writer.write_eof()
+class Relay:
+    """Share one admission limit across listeners and one idle timer per socket pair."""
 
+    def __init__(self, capacity=64, idle_seconds=120):
+        self.capacity = capacity
+        self.idle_seconds = idle_seconds
+        self.active = 0
 
-async def forward(host, port, reader, writer):
-    try:
-        upstream, remote = await asyncio.open_connection(host, port)
+    async def copy(self, reader, writer, timer):
+        while chunk := await reader.read(65536):
+            timer.reschedule(asyncio.get_running_loop().time() + self.idle_seconds)
+            writer.write(chunk)
+            await writer.drain()
+        writer.write_eof()
+
+    async def forward(self, host, port, reader, writer):
+        if self.active >= self.capacity:
+            writer.close()
+            return
+        self.active += 1
+        remote = None
         try:
-            async with asyncio.TaskGroup() as group:
-                group.create_task(copy(reader, remote))
-                group.create_task(copy(upstream, writer))
+            async with asyncio.timeout(self.idle_seconds) as timer:
+                upstream, remote = await asyncio.open_connection(host, port)
+                async with asyncio.TaskGroup() as group:
+                    group.create_task(self.copy(reader, remote, timer))
+                    group.create_task(self.copy(upstream, writer, timer))
+        except* OSError:
+            # A timeout or disconnected peer ends only its own relay.
+            pass
         finally:
-            remote.close()
-    finally:
-        writer.close()
+            if remote is not None:
+                remote.close()
+            writer.close()
+            self.active -= 1
 
 
 def routes(mode):
@@ -36,9 +53,10 @@ def routes(mode):
 
 
 async def main():
+    relay = Relay()
     async with AsyncExitStack() as stack:
         for host, port, listener in routes(os.getenv('EDGE_LAB_MODE')):
-            await stack.enter_async_context(await asyncio.start_server(partial(forward, host, port), '0.0.0.0', listener))
+            await stack.enter_async_context(await asyncio.start_server(partial(relay.forward, host, port), '0.0.0.0', listener))
         await asyncio.Event().wait()
 
 
