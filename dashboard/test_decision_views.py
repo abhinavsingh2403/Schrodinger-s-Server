@@ -46,3 +46,26 @@ def test_masked_identifier_privacy():
     assert m_keyed1 != m_keyed2
     # Deterministic with same salt
     assert m_keyed1 == masked("test-session", "ses_", salt=b"secret-salt-1")
+
+
+def test_bounded_window_keeps_totals_and_historical_detail(tmp_path, monkeypatch):
+    from dashboard import app, decision_views
+    from gatekeeper.decision_api import DecisionEngine
+
+    monkeypatch.setattr(app, "MAX_DECISIONS", 2)
+    path = tmp_path / "window.db"
+    engine = DecisionEngine(path)
+    for name in ("old", "middle", "latest"):
+        engine.decide(name, stage="S1", provenance="SYNTHETIC")
+    server = DashboardServer(db_path=path)
+    recent = server.get_sessions_data(include_summary=True)
+    assert recent["recent_decision_limit"] == recent["summary"]["total_sessions"] == 2
+    assert server.get_decisions_data(limit=100)["count"] == 2
+    key = decision_views.masked("old", "ses_")
+    assert api_response(server, "/api/session/" + key)[0] == 200
+    with sqlite3.connect(path) as db:
+        assert db.execute("PRAGMA index_info(idx_decision_latency)").fetchone()[2] == "latency_ms"
+        db.execute("UPDATE decision_log SET latency_ms=id")
+    stats = server.get_stats_data()["sensor"]
+    assert stats["total_decisions"] == 3
+    assert stats["p95_latency_ms"] == 3

@@ -154,6 +154,7 @@ class DecisionEngine:
                     ON decision_log(session_id)
                     """
                 )
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_decision_latency ON decision_log(latency_ms)")
                 # Check for legacy databases missing provenance column
                 cursor = conn.cursor()
                 cursor.execute("PRAGMA table_info(decision_log)")

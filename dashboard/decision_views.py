@@ -60,13 +60,16 @@ def decision_response(provider, path):
     requested = path.rsplit("/", 1)[-1]
     rows = []
     if summary or re.fullmatch(r"ses_[0-9a-f]{24}", requested):
-        rows = list(reversed(provider.get_decisions_data(limit=-1, public=True)["decisions"]))
+        payload = provider.get_decisions_data(limit=-1, public=True, session=None if summary else requested)
+        rows = list(reversed(payload["decisions"]))
         if not summary:
             rows = [r for r in rows if r["session_id"] == requested]
     meta = labels("decision_log", common(rows, "provenance"), "done" if rows else "NOT RUN",
                   common(rows, "policy_profile"))
     if not rows:
         return (200 if summary else 404), {**meta, "data": None, "empty": "NO DATA"}
+    if payload.get("truncated"):
+        meta["recent_decision_limit"] = len(rows)
     if not summary:
         decisions = []
         for row in rows:

@@ -34,6 +34,7 @@ from dashboard import decision_views, evidence
 logger = logging.getLogger("dashboard")
 
 
+MAX_DECISIONS = 500
 VALID_PROVENANCES = frozenset({"SYNTHETIC", "LAB", "LIVE", "UNKNOWN"})
 
 
@@ -172,7 +173,7 @@ class DashboardServer:
         # Sensor decisions stats (LAB / LIVE / SYNTHETIC / MIXED)
         tier_counts = {"T1": 0, "T2": 0, "T3": 0}
         total_decisions = 0
-        latencies: List[float] = []
+        p95_lat = None
         row_provenances: List[str] = []
         profiles = []
         sensor_read_ok = False
@@ -181,24 +182,36 @@ class DashboardServer:
         if conn:
             try:
                 metadata = decision_metadata_select(conn)
-                rows = conn.execute(f"SELECT session_id, tier_decided, latency_ms, {metadata} FROM decision_log").fetchall()
-                for r in rows:
-                    t = r["tier_decided"]
-                    tier_counts[t] = tier_counts.get(t, 0) + 1
-                    latencies.append(float(r["latency_ms"]))
-                    raw_prov = r["provenance"] if ("provenance" in r.keys() and r["provenance"]) else "UNKNOWN"
-                    prov = raw_prov.upper() if raw_prov and raw_prov.upper() in VALID_PROVENANCES else "UNKNOWN"
-                    row_provenances.append(prov)
-                    profiles.append(r['policy_profile'])
-                total_decisions = len(rows)
+                conn.execute("BEGIN")
+                # Four tiers including UNKNOWN, four provenance values and three profiles.
+                rows = conn.execute(f"""
+                    SELECT CASE WHEN tier_decided IN ('T1','T2','T3') THEN tier_decided ELSE 'UNKNOWN' END AS tier_decided,
+                           CASE WHEN upper(provenance) IN ('LIVE','LAB','SYNTHETIC') THEN upper(provenance) ELSE 'UNKNOWN' END AS provenance,
+                           CASE WHEN policy_profile IN ('LAB_DEMO','DEFAULT') THEN policy_profile ELSE 'UNKNOWN' END AS policy_profile,
+                           COUNT(*) AS n
+                    FROM (SELECT tier_decided, {metadata} FROM decision_log)
+                    GROUP BY 1, 2, 3 LIMIT 48
+                """)
+                for row in rows:
+                    tier = row["tier_decided"]
+                    tier_counts[tier] = tier_counts.get(tier, 0) + row["n"]
+                    total_decisions += row["n"]
+                    row_provenances.append(row["provenance"] or "UNKNOWN")
+                    profiles.append(row["policy_profile"])
+                percentile = conn.execute("""
+                    SELECT latency_ms FROM decision_log
+                    WHERE latency_ms IS NOT NULL ORDER BY latency_ms LIMIT 1
+                    OFFSET (SELECT CAST(COUNT(*) * 0.95 AS INTEGER)
+                            FROM decision_log WHERE latency_ms IS NOT NULL)
+                """).fetchone()
+                if percentile:
+                    p95_lat = float(percentile[0])
                 sensor_read_ok = True
             except Exception:
                 pass
             finally:
                 conn.close()
 
-        latencies.sort()
-        p95_lat = latencies[int(len(latencies) * 0.95)] if latencies else None
 
         # Shared provenance resolution across stats and decisions
         sensor_source = resolve_decision_provenance(self.mode, row_provenances)
@@ -226,13 +239,14 @@ class DashboardServer:
             "sensor": sensor_stats,
         }
 
-    def get_decisions_data(self, limit: int = 50, public: bool = False) -> Dict[str, Any]:
+    def get_decisions_data(self, limit: int = 50, public: bool = False, *, session=None) -> Dict[str, Any]:
         """Returns the recent decision stream with cryptographically masked visitor IDs."""
         if not os.path.exists(self.db_path):
             fallback_source = resolve_decision_provenance(self.mode, [])
             return {"status": "NO DATA", "source": fallback_source, "label": fallback_source, "policy_profile": "UNKNOWN", "decisions": []}
 
         read_ok = True
+        rows = []
         decisions: List[Dict[str, Any]] = []
         row_provenances: List[str] = []
         conn = self._get_db_connection()
@@ -240,16 +254,26 @@ class DashboardServer:
         if conn:
             try:
                 metadata = decision_metadata_select(conn)
+                limit = MAX_DECISIONS if limit < 0 else min(limit, MAX_DECISIONS)
+                where = ""
+                params = []
+                if session is not None:
+                    # Resolve historical public IDs without returning raw identifiers.
+                    conn.create_function("public_id", 1, lambda key: decision_views.masked(key, "ses_"))
+                    where = """WHERE session_id = (
+                        SELECT session_id FROM decision_log WHERE public_id(session_id) = ? LIMIT 1
+                    )"""
+                    params.append(session)
                 rows = conn.execute(
                     f"""
                     SELECT session_id, visitor_id, stage, score, tier_decided, latency_ms, timestamp, {metadata}
-                    FROM decision_log
+                    FROM decision_log {where}
                     ORDER BY id DESC LIMIT ?
                     """,
-                    (limit,),
+                    (*params, limit + 1),
                 ).fetchall()
 
-                for r in rows:
+                for r in rows[:limit]:
                     vid = r["visitor_id"]
                     masked = vid if vid.startswith("vis_") else f"vis_{vid[:8]}"
                     raw_prov = r["provenance"] if ("provenance" in r.keys() and r["provenance"]) else "UNKNOWN"
@@ -282,12 +306,13 @@ class DashboardServer:
             "source": source,
             "label": source,
             "count": len(decisions),
+            "truncated": bool(read_ok and conn and len(rows) > limit),
             "policy_profile": resolve_policy_profile(r['policy_profile'] for r in decisions),
             "decisions": decisions,
         }
 
     def get_sessions_data(self, public=False, include_summary=False):
-        """Summarize all stored decisions; returning means an earlier observed session."""
+        """Summarize recent decisions; returning means an earlier session in this window."""
         payload = self.get_decisions_data(limit=-1, public=public)
         rows = list(reversed(payload['decisions']))
         sessions, seen = {}, set()
@@ -314,6 +339,8 @@ class DashboardServer:
             'kpis': {'sessions': count, 'reached_t2': escalated,
                 'escalation_fraction': escalated/count if count else None,
                 'median_compute_ms': statistics.median(round(t, 2) for t in times) if times else None}}
+        if payload.get("truncated"):
+            result["recent_decision_limit"] = MAX_DECISIONS
         if include_summary:
             result["summary"] = decision_views.summarize_decisions(rows)
         return result
