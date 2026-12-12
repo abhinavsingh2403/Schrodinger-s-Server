@@ -918,6 +918,8 @@ const MAX_RECENT_SESSIONS = 50;
 const el = id => document.getElementById(id);
 let data = null, signature = '', galaxySignature = '';
 let galaxyAnimationId = null;
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+reduceMotion.addEventListener('change', runGalaxyLoop);
 let galaxyParticles = [];
 let tourStepIndex = 0;
 
@@ -1038,7 +1040,7 @@ function runGalaxyLoop() {
   const stages = ['S1', 'S2', 'S3', 'S4', 'S5'];
 
   function draw() {
-    if (document.hidden) {
+    if (document.hidden && !reduceMotion.matches) {
       galaxyAnimationId = requestAnimationFrame(draw);
       return;
     }
@@ -1078,6 +1080,7 @@ function runGalaxyLoop() {
 
     // Update & Draw Particles
     for (const p of galaxyParticles) {
+      if (reduceMotion.matches) p.x = p.targetX;
       if (p.x < p.targetX) {
         p.x += p.speed;
       }
@@ -1096,11 +1099,11 @@ function runGalaxyLoop() {
       ctx.shadowBlur = 0;
     }
 
-    galaxyAnimationId = requestAnimationFrame(draw);
+    galaxyAnimationId = reduceMotion.matches ? null : requestAnimationFrame(draw);
   }
 
   if (galaxyAnimationId) cancelAnimationFrame(galaxyAnimationId);
-  galaxyAnimationId = requestAnimationFrame(draw);
+  draw();
 }
 
 // Click on canvas navigates to nearest particle's session
