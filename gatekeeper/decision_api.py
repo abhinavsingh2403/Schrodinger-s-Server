@@ -458,8 +458,34 @@ class GatekeeperClient:
         return {}
 
 
+def _unique_fields(pairs):
+    data = dict(pairs)
+    if len(data) != len(pairs):
+        raise ValueError("duplicate JSON field")
+    return data
+
+
+def _valid_decision(payload):
+    if not payload.get("session_id") or payload.get("current_tier", "T1") not in TIER_RANK:
+        return False
+    if payload.get("stage", "S0") not in ("S0", "S1", "S2", "S3", "S4", "S5"):
+        return False
+    features = payload.get("features", {})
+    if not isinstance(features, dict):
+        return False
+    for key, value in features.items():
+        if isinstance(value, str) and key in ("client_version", "hassh", "command"):
+            if len(value) > 4096 or "\x00" in value:
+                return False
+        elif not isinstance(value, (int, float)) or not 0 <= value <= sys.maxsize:
+            return False
+    return True
+
+
 class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
     """Minimal HTTP request handler for Gatekeeper REST service."""
+
+    timeout = 0.10  # Leave time for a response before the sensor deadline.
 
     def do_GET(self) -> None:
         if self.path in ("/health", "/"):
@@ -471,35 +497,57 @@ class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
             self.send_response(404)
             self.end_headers()
 
+    def _bad_request(self):
+        self.send_response(400)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def do_POST(self) -> None:
         try:
             content_length = int(self.headers.get("Content-Length", 0))
         except ValueError:
-            self.send_error(400)
+            self._bad_request()
             return
         if content_length < 0 or content_length > MAX_REQUEST_BYTES:
             self.send_error(413 if content_length > MAX_REQUEST_BYTES else 400)
             if content_length > MAX_REQUEST_BYTES:
                 # Finish the response before close can reset a socket with unread data.
-                self.connection.shutdown(socket.SHUT_WR)
-                self.connection.setblocking(False)
                 try:
+                    self.connection.shutdown(socket.SHUT_WR)
+                    self.connection.setblocking(False)
                     self.rfile.read(MAX_REQUEST_BYTES + 1)
                 except OSError:
                     pass
             return
-        body = self.rfile.read(content_length) if content_length > 0 else b"{}"
         try:
-            payload = json.loads(body.decode("utf-8"))
-        except Exception:
-            payload = {}
+            deadline = time.monotonic() + self.timeout
+            body = bytearray()
+            while len(body) < content_length:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError
+                self.connection.settimeout(remaining)
+                chunk = self.rfile.read1(content_length - len(body))
+                if not chunk:
+                    raise ValueError("incomplete body")
+                body.extend(chunk)
+            payload = json.loads(body.decode("utf-8"), object_pairs_hook=_unique_fields)
+        except TimeoutError:
+            self.connection.settimeout(self.timeout)
+            self.send_error(408)
+            return
+        except (ValueError, RecursionError):
+            self._bad_request()
+            return
 
         if not isinstance(payload, dict):
-            self.send_error(400)
+            self._bad_request()
             return
         for key in ("session_id", "source_ip", "visitor_ip", "stage", "current_tier", "provenance"):
-            if key in payload and payload[key] is not None and not isinstance(payload[key], str):
-                self.send_error(400)
+            value = payload.get(key)
+            if key in payload and (not isinstance(value, str) or len(value) > 1024
+                                   or "\x00" in value or not value.isprintable()):
+                self._bad_request()
                 return
 
         engine: DecisionEngine = getattr(self.server, "decision_engine", None)
@@ -509,6 +557,16 @@ class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
             return
 
         if self.path == "/decide":
+            if not payload:
+                # Preserve the empty-object response without admitting a fictitious session.
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"session_id":"sess_unknown","tier":"T1","target_tier":"T1","fail_cheap":true}')
+                return
+            if not _valid_decision(payload):
+                self._bad_request()
+                return
             prov = payload.get("provenance", "UNKNOWN")
             if prov not in VALID_PROVENANCES:
                 self.send_response(400)

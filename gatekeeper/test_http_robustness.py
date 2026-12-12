@@ -61,3 +61,63 @@ def test_http_input_boundaries(tmp_path):
         finally:
             server.shutdown()
             thread.join()
+
+
+def test_malformed_burst_and_partial_body(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    import socket
+    import time
+
+    engine = api.DecisionEngine(tmp_path / "requests.db", lab_mode=True)
+    cases = [
+        b'{"stage":"S3","features":{"has_pty":1}}',
+        b'{"session_id":"x","features":[]}',
+        b'{"session_id":"x","stage":"S3","features":{"has_pty":"yes"}}',
+        b'{"session_id":null}',
+        b'{"session_id":"x","session_id":"y"}',
+        b'{"session_id":"a\\u0000b"}',
+        b'{"session_id":"x","features":{"a":1,"a":2}}',
+        json.dumps({"session_id": "x" * 32000}).encode(),
+        b'{"session_id":"x","stage":"S3","features":{"has_pty":NaN}}',
+        b'{"session_id":"x","features":{"has_pty":1e999}}',
+    ]
+    with api.GatekeeperHTTPServer(("127.0.0.1", 0), api.GatekeeperHTTPHandler) as server:
+        server.decision_engine = engine
+        thread = Thread(target=server.serve_forever)
+        thread.start()
+        barrier = Barrier(100, timeout=10)
+
+        def call(i):
+            client = HTTPConnection(*server.server_address, timeout=2)
+            try:
+                barrier.wait()
+                start = time.monotonic()
+                client.request("POST", "/decide", cases[i % len(cases)])
+                response = client.getresponse()
+                assert b"Traceback" not in response.read()
+                return response.status, time.monotonic() - start
+            finally:
+                client.close()
+
+        try:
+            with ThreadPoolExecutor(100) as workers:
+                results = list(workers.map(call, range(100)))
+            print("statuses", {code for code, _ in results}, "max seconds", max(t for _, t in results))
+            assert all(400 <= code < 500 for code, _ in results)
+            # The production sensor uses a separate fail-cheap network deadline.
+            host, port = server.server_address
+            sensor = api.GatekeeperClient(f"http://{host}:{port}", timeout=.2)
+            with ThreadPoolExecutor(100) as workers:
+                fallbacks = list(workers.map(lambda i: sensor.decide(str(i), features={"has_pty": "bad"}), range(100)))
+            assert all(r["fail_cheap"] and r["tier"] == "T1" for r in fallbacks)
+            with socket.create_connection(server.server_address, timeout=1) as client:
+                start = time.monotonic()
+                client.sendall(b"POST /decide HTTP/1.0\r\nContent-Length: 10\r\n\r\n{")
+                assert b"408" in client.recv(512)
+                print("partial seconds", time.monotonic() - start)
+            with engine._connection() as conn:
+                assert conn.execute("SELECT count(*) FROM decision_log").fetchone()[0] == 0
+        finally:
+            server.shutdown()
+            thread.join()
