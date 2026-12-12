@@ -21,9 +21,10 @@ import socket
 import sqlite3
 import sys
 import time
+from threading import Lock
 import urllib.error
 import urllib.request
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 from typing import Any
 
@@ -32,7 +33,7 @@ from gatekeeper.features import stage_vector, STAGE_ALLOWED_FEATURES
 from gatekeeper.policy import EscalationPolicy, SessionBudget, RANK_TO_TIER, TIER_RANK
 from gatekeeper.visitor_memory import VisitorMemory, derive_visitor_id, get_masked_id
 
-LISTEN_BACKLOG = 128  # Allow simultaneous sensor connections to queue while the server accepts them.
+LISTEN_BACKLOG = 256  # Allow simultaneous sensor connections to queue while the server accepts them.
 MAX_REQUEST_BYTES = 64 * 1024
 VALID_PROVENANCES = frozenset({"SYNTHETIC", "LAB", "LIVE", "UNKNOWN"})
 
@@ -72,6 +73,9 @@ class DecisionEngine:
         self.model_metadata: dict[str, Any] = {}
         if self.model is None:
             self._load_model(model_path)
+        # Windows busy retries exhausted the write deadline under bursts. On Linux
+        # a separate queue increased the number of sensor deadline misses.
+        self._writer = Lock() if os.name == "nt" else nullcontext()
         self._init_decision_log()
         self.budget = SessionBudget(self.db_path)
 
@@ -125,8 +129,10 @@ class DecisionEngine:
         conn.execute("PRAGMA synchronous=NORMAL;")
         conn.row_factory = sqlite3.Row
         try:
-            yield conn
-            conn.commit()
+            # Queue local writers before BEGIN IMMEDIATE instead of racing SQLite busy retries.
+            with self._writer:
+                yield conn
+                conn.commit()
         finally:
             conn.close()
 
