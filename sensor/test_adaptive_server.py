@@ -254,3 +254,33 @@ def test_adaptive_session_requires_explicit_provenance():
         assert row_live is not None
         assert row_live[0] == "LIVE"
 
+
+
+def test_unreachable_gatekeeper_preserves_existing_and_new_tiers(tmp_path, monkeypatch):
+    import socket
+    from unittest.mock import Mock
+    from gatekeeper.decision_api import GatekeeperClient
+
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+    # Reserve a loopback port without listening, so no other process can answer.
+    with socket.socket() as offline:
+        offline.bind(("127.0.0.1", 0))
+        url = f"http://127.0.0.1:{offline.getsockname()[1]}"
+        client = GatekeeperClient(url, timeout=.2)
+        personas = PersonaManager(base_dir=tmp_path)
+        for tier in ("T2", "T1"):
+            observed = []
+
+            def decide(**kwargs):
+                response = client.decide(**kwargs)
+                observed.append(response)
+                return response
+
+            adapter = AdaptiveSessionAdapter("127.0.0.1", tier, Mock(decide=decide),
+                                             personas, provenance="LAB")
+            adapter.escalate_to(tier)
+            for command in ("id", "uname -a", "ls /opt/deploy"):
+                adapter.on_command_received(command)
+                assert adapter.current_tier == tier
+            assert len(observed) == 3
+            assert all(row["fail_cheap"] and row["tier"] == tier for row in observed)
