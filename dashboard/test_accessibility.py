@@ -28,3 +28,11 @@ def test_visitor_and_cpu_charts_have_accessible_names():
     shell = template('page_shell')
     for name in ('Visitors and their recorded sessions', 'Mean and maximum CPU by run'):
         assert f"svg.setAttribute('aria-label', '{name}')" in shell
+
+
+def test_trajectory_arrows_use_readable_text_color():
+    assert 'color: var(--text-secondary)' in template('live').split('.traj-arrow {')[1].split('}')[0]
+
+
+def test_detector_note_uses_readable_text_color():
+    assert '#94a3b8;" class="font-mono">harness/detector_runner.py' in template('index')
