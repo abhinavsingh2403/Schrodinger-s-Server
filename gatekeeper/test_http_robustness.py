@@ -121,3 +121,40 @@ def test_malformed_burst_and_partial_body(tmp_path):
         finally:
             server.shutdown()
             thread.join()
+
+
+def test_health_counts_disjoint_rejections_without_payloads(tmp_path):
+    from contextlib import closing
+
+    with api.GatekeeperHTTPServer(("127.0.0.1", 0), api.GatekeeperHTTPHandler) as server:
+        server.decision_engine = api.DecisionEngine(tmp_path / "health.db")
+        thread = Thread(target=server.serve_forever)
+        thread.start()
+
+        def request(body=None, length=None):
+            with closing(HTTPConnection(*server.server_address, timeout=3)) as client:
+                if body is None:
+                    client.request("GET", "/health")
+                else:
+                    headers = {} if length is None else {"Content-Length": str(length)}
+                    client.request("POST", "/decide", body, headers)
+                response = client.getresponse()
+                raw = response.read()
+                assert b"private-marker" not in raw
+                return response.status, raw
+
+        try:
+            initial = json.loads(request()[1])
+            assert initial["rejected"] == dict.fromkeys(("400", "408", "413", "invalid_provenance"), 0)
+            assert request(b"{")[0] == 400
+            assert request(b"{", 5)[0] == 408
+            assert request(b"", api.MAX_REQUEST_BYTES + 1)[0] == 413
+            assert request(b'{"session_id":"sample","provenance":"private-marker"}')[0] == 400
+            status, raw = request()
+            health = json.loads(raw)
+            assert status == 200
+            assert health.pop("rejected") == dict.fromkeys(initial["rejected"], 1)
+            assert health == {"status": "ok", "service": "gatekeeper", "version": "1.0.0"}
+        finally:
+            server.shutdown()
+            thread.join()

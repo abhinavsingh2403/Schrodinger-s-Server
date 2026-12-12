@@ -496,12 +496,30 @@ class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
 
     timeout = 0.10  # Leave time for a response before the sensor deadline.
 
+    _counter_lock = Lock()
+
+    def _rejections(self, reason=None):
+        # Counters belong to this server instance. Store only fixed reason keys.
+        with self._counter_lock:
+            if not hasattr(self.server, "rejected"):
+                self.server.rejected = dict.fromkeys(("400", "408", "413", "invalid_provenance"), 0)
+            if reason is not None:
+                self.server.rejected[reason] += 1
+            return self.server.rejected.copy()
+
+    def send_response(self, code, message=None):
+        if code in (400, 408, 413):
+            self._rejections(getattr(self, "_reason", str(int(code))))
+        super().send_response(code, message)
+
     def do_GET(self) -> None:
         if self.path in ("/health", "/"):
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
-            self.wfile.write(json.dumps({"status": "ok", "service": "gatekeeper", "version": "1.0.0"}).encode("utf-8"))
+            health = {"status": "ok", "service": "gatekeeper", "version": "1.0.0",
+                      "rejected": self._rejections()}
+            self.wfile.write(json.dumps(health).encode("utf-8"))
         else:
             self.send_response(404)
             self.end_headers()
@@ -578,10 +596,11 @@ class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
                 return
             prov = payload.get("provenance", "UNKNOWN")
             if prov not in VALID_PROVENANCES:
+                self._reason = "invalid_provenance"
                 self.send_response(400)
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
-                self.wfile.write(json.dumps({"error": f"Invalid provenance: {prov}"}).encode("utf-8"))
+                self.wfile.write(json.dumps({"error": "Invalid provenance"}).encode("utf-8"))
                 return
 
             resp = engine.decide(
