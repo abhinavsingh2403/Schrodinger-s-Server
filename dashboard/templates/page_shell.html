@@ -553,6 +553,19 @@ const el = (tag, textValue = '', cls = '') => {
   return node;
 };
 
+function keyboardAction(node, action) {
+  node.setAttribute('role', 'button');
+  node.setAttribute('tabindex', '0');
+  node.addEventListener('click', action);
+  node.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.stopPropagation();
+      action();
+    }
+  });
+}
+
 const statusClass = (s) => {
   const v = String(s || '').toUpperCase();
   if (v === 'DONE' || v === 'RECORDED') return 'badge done';
@@ -1248,6 +1261,8 @@ async function initCost() {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 620 220');
     svg.setAttribute('class', 'chart');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Mean and maximum CPU by run');
     svg.style.maxHeight = '220px';
 
     const chartH = 140;
@@ -1737,7 +1752,7 @@ async function initSession() {
         const sub = el('span', tier, 'muted mono');
         sub.style.fontSize = '10px';
         node.append(dot, sub);
-        node.addEventListener('click', () => setScrubberIndex(idx));
+        keyboardAction(node, () => setScrubberIndex(idx));
         scrubberTrackHoriz.appendChild(node);
       });
 
@@ -1784,7 +1799,7 @@ async function initSession() {
         if (d.timestamp) details.appendChild(el('div', `Timestamp: ${d.timestamp}`, 'mono'));
         step.appendChild(details);
 
-        step.addEventListener('click', () => setScrubberIndex(idx));
+        keyboardAction(step, () => setScrubberIndex(idx));
         timelineWrap.appendChild(step);
       });
 
@@ -2061,6 +2076,8 @@ async function initVisitors() {
     const h = Math.max(260, activeVisitors.length * 44 + 40);
     svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
     svg.setAttribute('class', 'chart');
+    svg.setAttribute('role', 'group');
+    svg.setAttribute('aria-label', 'Visitors and their recorded sessions');
     svg.style.maxHeight = h + 'px';
 
     activeVisitors.forEach((v, vIdx) => {
@@ -2080,9 +2097,12 @@ async function initVisitors() {
       circle.setAttribute('stroke', isEscalated ? 'var(--soft-brass)' : 'var(--sea-glass)');
       circle.setAttribute('stroke-width', String(ringWidth));
       circle.style.cursor = 'pointer';
-      circle.addEventListener('click', () => {
+      circle.setAttribute('aria-label', 'Inspect visitor ' + v.id);
+      keyboardAction(circle, () => {
+        const restoreFocus = document.activeElement === circle;
         renderFocusedVisitor(v.id);
         renderGraph();
+        if (restoreFocus) graphSvgWrap.querySelectorAll('circle')[vIdx]?.focus();
       });
       svg.appendChild(circle);
 
@@ -2096,10 +2116,7 @@ async function initVisitors() {
       vLabel.setAttribute('font-weight', '700');
       vLabel.style.cursor = 'pointer';
       vLabel.textContent = v.id.slice(4, 9);
-      vLabel.addEventListener('click', () => {
-        renderFocusedVisitor(v.id);
-        renderGraph();
-      });
+      vLabel.setAttribute('pointer-events', 'none');
       svg.appendChild(vLabel);
 
       // Session satellites with directional arrows
@@ -2138,7 +2155,8 @@ async function initVisitors() {
         sBox.setAttribute('stroke', s.reached_t2 ? 'var(--t2-border)' : 'var(--border-subtle)');
         sBox.setAttribute('stroke-width', '1');
         sBox.style.cursor = 'pointer';
-        sBox.addEventListener('click', () => {
+        sBox.setAttribute('aria-label', 'Open session ' + s.session_id);
+        keyboardAction(sBox, () => {
           window.location.href = '/session?id=' + encodeURIComponent(s.session_id);
         });
         svg.appendChild(sBox);
@@ -2152,9 +2170,7 @@ async function initVisitors() {
         sText.setAttribute('font-family', 'ui-monospace, monospace');
         sText.style.cursor = 'pointer';
         sText.textContent = s.session_id.slice(4, 10) + ' [' + (s.reached_t2 ? 'T2' : 'T1') + ']';
-        sText.addEventListener('click', () => {
-          window.location.href = '/session?id=' + encodeURIComponent(s.session_id);
-        });
+        sText.setAttribute('pointer-events', 'none');
         svg.appendChild(sText);
 
         prevSx = sx + 100;

@@ -11,3 +11,20 @@ def test_reduced_motion_draws_final_positions_without_scheduling_frames():
     assert "reduceMotion.addEventListener('change', runGalaxyLoop)" in live
     assert 'if (reduceMotion.matches) p.x = p.targetX;' in live
     assert 'reduceMotion.matches ? null : requestAnimationFrame(draw)' in live
+
+
+def test_stage_and_visitor_controls_support_keyboard_activation():
+    shell = template('page_shell')
+    for node in ('node', 'step', 'circle', 'sBox'):
+        assert f'keyboardAction({node}, () =>' in shell
+    helper = shell.split('function keyboardAction')[1].split('const statusClass')[0]
+    assert "setAttribute('tabindex', '0')" in helper
+    assert "e.key === 'Enter' || e.key === ' '" in helper
+    assert 'e.stopPropagation()' in helper
+    assert 'if (restoreFocus)' in shell
+
+
+def test_visitor_and_cpu_charts_have_accessible_names():
+    shell = template('page_shell')
+    for name in ('Visitors and their recorded sessions', 'Mean and maximum CPU by run'):
+        assert f"svg.setAttribute('aria-label', '{name}')" in shell
