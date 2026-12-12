@@ -10,6 +10,19 @@ services:
     user: "10001:10001"
     read_only: true
     cap_drop: [ALL]
+    restart: "on-failure:3"
+    mem_limit: 192m
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8080), 2).close()"]
+      interval: 15s
+      start_period: 30s
+      start_interval: 2s
+      timeout: 4s
+      retries: 3
+    depends_on:
+      sensor: {condition: service_healthy}
+      dashboard: {condition: service_healthy}
   sensor:
     build:
       context: ..
@@ -17,7 +30,18 @@ services:
     networks: [internal_honeypot_net]
     volumes: [sensor-state:/state]
     cap_drop: [ALL]
-    depends_on: [gatekeeper]
+    restart: "on-failure:3"
+    mem_limit: 512m
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 2222), 2).close()"]
+      interval: 15s
+      start_period: 30s
+      start_interval: 2s
+      timeout: 4s
+      retries: 3
+    depends_on:
+      gatekeeper: {condition: service_healthy}
   gatekeeper:
     build:
       context: ..
@@ -27,6 +51,16 @@ services:
     volumes: [gatekeeper-data:/app/data]
     networks: [internal_honeypot_net]
     cap_drop: [ALL]
+    restart: "on-failure:3"
+    mem_limit: 256m
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "python", "-c", "import http.client; c=http.client.HTTPConnection('127.0.0.1:5000', timeout=2); c.request('GET', '/health'); exit(c.getresponse().status != 200)"]
+      interval: 15s
+      start_period: 30s
+      start_interval: 2s
+      timeout: 4s
+      retries: 3
   dashboard:
     build:
       context: ..
@@ -34,6 +68,18 @@ services:
     volumes: [gatekeeper-data:/app/data]
     networks: [internal_honeypot_net]
     cap_drop: [ALL]
+    restart: "on-failure:3"
+    mem_limit: 256m
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "python", "-c", "import http.client; c=http.client.HTTPConnection('dashboard:8080', timeout=2); c.request('GET', '/'); exit(c.getresponse().status != 200)"]
+      interval: 15s
+      start_period: 30s
+      start_interval: 2s
+      timeout: 4s
+      retries: 3
+    depends_on:
+      gatekeeper: {condition: service_healthy}
 networks:
   internal_honeypot_net:
     internal: true

@@ -104,6 +104,15 @@ def test_isolated_topology():
         "config", "--format", "json"]))
     assert config["networks"]["internal_honeypot_net"]["internal"]
     for name, service in config["services"].items():
+        assert service["healthcheck"]["test"][:3] == ["CMD", "python", "-c"]
+        assert service["restart"] == "on-failure:3"
+        assert int(service["mem_limit"]) > 0 and service["pids_limit"] > 0
+        assert "ALL" in service["cap_drop"]
+        expected = {"edge": {"dashboard", "sensor"}, "sensor": {"gatekeeper"},
+                    "dashboard": {"gatekeeper"}, "gatekeeper": set()}
+        dependencies = service.get("depends_on", {})
+        assert set(dependencies) == expected[name]
+        assert all(dep["condition"] == "service_healthy" for dep in dependencies.values())
         networks = set(service["networks"])
         if name == "edge":
             assert networks == {"publish_net", "internal_honeypot_net"}
