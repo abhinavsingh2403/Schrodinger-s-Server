@@ -51,6 +51,8 @@ def resolve_policy_profile(profiles):
 
 def decision_metadata_select(conn):
     """Read older databases without migrating or hiding their decision rows."""
+    if conn.execute("PRAGMA user_version").fetchone()[0] == 1:
+        return "provenance, policy_profile, score_source"
     columns = {row[1] for row in conn.execute('PRAGMA table_info(decision_log)')}
     return ", ".join(
         name if name in columns else f"'UNKNOWN' AS {name}"

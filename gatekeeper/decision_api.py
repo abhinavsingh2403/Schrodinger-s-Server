@@ -139,6 +139,7 @@ class DecisionEngine:
     def _init_decision_log(self) -> None:
         try:
             with self._connection() as conn:
+                conn.execute("BEGIN IMMEDIATE")
                 conn.execute(
                     """
                     CREATE TABLE IF NOT EXISTS decision_log (
@@ -171,6 +172,8 @@ class DecisionEngine:
                     conn.execute("ALTER TABLE decision_log ADD COLUMN policy_profile TEXT NOT NULL DEFAULT 'UNKNOWN' CHECK(policy_profile IN ('UNKNOWN','DEFAULT','LAB_DEMO'))")
                 if 'score_source' not in cols:
                     conn.execute("ALTER TABLE decision_log ADD COLUMN score_source TEXT NOT NULL DEFAULT 'UNKNOWN'")
+                if conn.execute("PRAGMA user_version").fetchone()[0] == 0:
+                    conn.execute("PRAGMA user_version = 1")
         except Exception:
             pass
 

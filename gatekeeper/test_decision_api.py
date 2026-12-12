@@ -265,3 +265,31 @@ def test_legacy_db_migration_defaults_to_unknown(tmp_path: Path) -> None:
     assert row[0] == "UNKNOWN"
 
 
+
+
+def test_schema_version_and_read_only_legacy_dashboard(tmp_path):
+    from contextlib import closing
+    from dashboard.app import DashboardServer
+
+    fresh = tmp_path / "fresh.db"
+    engine = DecisionEngine(fresh)
+    engine.decide("fresh", stage="S1", provenance="LAB")
+    with closing(sqlite3.connect(fresh)) as conn:
+        assert conn.execute("PRAGMA user_version").fetchone() == (1,)
+    assert DashboardServer(fresh).get_decisions_data()["source"] == "LAB"
+
+    legacy = tmp_path / "old.db"
+    with closing(sqlite3.connect(legacy)) as conn:
+        conn.executescript("""
+            CREATE TABLE decision_log(id INTEGER PRIMARY KEY, session_id TEXT, visitor_id TEXT,
+                stage TEXT, score REAL, tier_decided TEXT, latency_ms REAL, timestamp TEXT);
+            INSERT INTO decision_log VALUES (1, 'old', 'visitor', 'S1', 0, 'T1', 1, '2026-01-01');
+        """)
+        dashboard = DashboardServer(legacy)
+        before = dashboard.get_decisions_data()["decisions"]
+        assert len(before) == 1 and before[0]["provenance"] == "UNKNOWN"
+        assert conn.execute("PRAGMA user_version").fetchone() == (0,)
+        DecisionEngine(legacy)
+        assert conn.execute("PRAGMA user_version").fetchone() == (1,)
+        assert dashboard.get_decisions_data()["decisions"] == before
+        assert dashboard.get_stats_data()["sensor"]["total_decisions"] == 1
