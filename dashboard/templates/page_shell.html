@@ -1385,7 +1385,7 @@ async function initSession() {
   const sData = sessRes.body;
   setBanner(sData ? sData.metadata : null);
   const sessions = (sData && Array.isArray(sData.sessions)) ? sData.sessions : [];
-  setStatus(`Loaded ${sessions.length} recorded sessions`);
+  setStatus(`Loaded ${sessions.length} recorded sessions` + (sData?.recent_decision_limit ? ` (latest ${sData.recent_decision_limit} decisions)` : ""));
 
   const container = el('div');
   const grid = el('div', '', 'grid-forensics');
@@ -1898,7 +1898,7 @@ async function initVisitors() {
   const sData = sessRes.body;
   setBanner(sData ? sData.metadata : null);
   const sessions = (sData && Array.isArray(sData.sessions)) ? sData.sessions : [];
-  setStatus("Loaded sessions for visitor clustering");
+  setStatus("Loaded sessions for visitor clustering" + (sData?.recent_decision_limit ? ` (latest ${sData.recent_decision_limit} decisions)` : ""));
 
   const container = el('div');
 

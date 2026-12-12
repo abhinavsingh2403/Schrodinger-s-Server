@@ -1465,6 +1465,7 @@ async function poll() {
     el('fraction').textContent = fracText;
     el('latency').textContent = latText;
     el('status').textContent = available ? 'Connected · ' + totalSess + ' sessions' : 'Decision database unavailable';
+    if (data.recent_decision_limit) el('status').textContent += ` (latest ${data.recent_decision_limit} decisions)`;
     el('updated').textContent = 'Last updated: ' + new Date().toLocaleTimeString();
     el('source').textContent = meta.scope || 'UNKNOWN';
     el('foot-scope').textContent = `Scope: ${meta.scope || 'UNKNOWN'} · Profile: ${meta.policy_profile || 'UNKNOWN'}`;
@@ -1540,6 +1541,7 @@ async function poll() {
 
     // Update Readiness Checklist
     updateReadinessChecklist(true, gkStatus, totalSess, meta.scope);
+    return gkStatus === "ONLINE";
 
   } catch (e) {
     const dotDash = el('dot-dash');
@@ -1588,11 +1590,17 @@ function renderSummary(sum) {
 el('search').addEventListener('input', render);
 el('tier').addEventListener('change', render);
 
+let retryDelay = 5000;
 async function refresh() {
-  try {
-    await poll();
-  } finally {
+  if (document.hidden) {
     setTimeout(refresh, 5000);
+    return;
+  }
+  try {
+    const ok = await poll();
+    retryDelay = ok ? 5000 : Math.min(60000, retryDelay * 2);
+  } finally {
+    setTimeout(refresh, retryDelay);
   }
 }
 refresh();

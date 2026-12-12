@@ -459,9 +459,10 @@
     }
 
     async function syncWithApi() {
+      let ok = true;
       // 1. Stats API
       try {
-        const statsRes = await fetch('/api/stats', { cache: 'no-store' });
+        const statsRes = await fetch('/api/stats', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
         if (statsRes.ok) {
           const stats = await statsRes.json();
           if (stats.status === "ok" && stats.dataset) {
@@ -508,8 +509,11 @@
               document.getElementById('kpiLatency').textContent = 'NO DATA';
             }
           }
+        } else {
+          ok = false;
         }
       } catch (e) {
+        ok = false;
         document.getElementById('kpiTotal').textContent = 'NO DATA';
         document.getElementById('kpiBaseRate').textContent = 'NO DATA';
         document.getElementById('kpiEscalation').textContent = 'NO DATA';
@@ -518,7 +522,7 @@
 
       // 2. Arms API (Simulated oracles)
       try {
-        const armsRes = await fetch('/api/arms', { cache: 'no-store' });
+        const armsRes = await fetch('/api/arms', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
         if (armsRes.ok) {
           const armsData = await armsRes.json();
           if (armsData.status === "ok") {
@@ -575,8 +579,11 @@
               container.replaceChildren(emptyDiv);
             }
           }
+        } else {
+          ok = false;
         }
       } catch (e) {
+        ok = false;
         const container = document.getElementById('armsContainer');
         const emptyDiv = document.createElement('div');
         emptyDiv.textContent = 'NO DATA';
@@ -591,7 +598,7 @@
       const policyBadge = document.getElementById('decisionsPolicyBadge');
       if (policyBadge) policyBadge.textContent = 'Policy: UNKNOWN';
       try {
-        const decRes = await fetch('/api/decisions', { cache: 'no-store' });
+        const decRes = await fetch('/api/decisions', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
         if (decRes.ok) {
           const decData = await decRes.json();
           const profiles = ['DEFAULT', 'LAB_DEMO', 'UNKNOWN', 'MIXED'];
@@ -667,8 +674,11 @@
             tr.appendChild(td);
             tbody.replaceChildren(tr);
           }
+        } else {
+          ok = false;
         }
       } catch (e) {
+        ok = false;
         const tbody = document.getElementById('decisionsTableBody');
         const tr = document.createElement('tr');
         tr.id = 'noDecisionsRow';
@@ -682,10 +692,23 @@
         tr.appendChild(td);
         tbody.replaceChildren(tr);
       }
+      return ok;
     }
 
-    syncWithApi();
-    setInterval(syncWithApi, 5000);
+    let retryDelay = 5000;
+    async function refresh() {
+      if (document.hidden) {
+        setTimeout(refresh, 5000);
+        return;
+      }
+      try {
+        const ok = await syncWithApi();
+        retryDelay = ok ? 5000 : Math.min(60000, retryDelay * 2);
+      } finally {
+        setTimeout(refresh, retryDelay);
+      }
+    }
+    refresh();
   // Presentation Mode Implementation
 const PRIMARY_PAGES = Array.from(document.querySelectorAll('.topnav a'), link => link.pathname);
 
