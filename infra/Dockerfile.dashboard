@@ -1,6 +1,8 @@
 FROM python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
 WORKDIR /app
 COPY dashboard dashboard
+COPY landing/index.html landing/style.css landing/main.js landing/
+COPY landing/assets/ landing/assets/
 COPY results/arm_simulation.json results/base_rates.json results/natural_experiment.json results/
 COPY results/exp0/rules_summary.json results/exp0/
 COPY models/model_s3.json models/

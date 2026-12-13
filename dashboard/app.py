@@ -646,10 +646,31 @@ def api_response(server, path, *, include_summary=False):
     return 200, payload
 
 
+# Only these public files are served. Request paths never become filesystem paths.
+_STORY_ROOT = Path(__file__).resolve().parents[1] / "landing"
+_STORY_FILES = {
+    "/landing/": ("index.html", "text/html; charset=utf-8"),
+    "/landing/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/landing/main.js": ("main.js", "text/javascript"),
+    "/landing/assets/manrope.woff2": ("assets/manrope.woff2", "font/woff2"),
+    **{f"/landing/assets/{name}": (f"assets/{name}", "text/javascript") for name in (
+        "gsap.min.js", "ScrollTrigger.min.js", "SplitText.min.js",
+        "DrawSVGPlugin.min.js", "lenis.min.js", "scene.bundle.js",
+    )},
+}
+
+
 def make_dashboard_handler(server_instance: DashboardServer):
     """Factory creating an HTTP request handler bound to the DashboardServer."""
 
     class DashboardHandler(http.server.BaseHTTPRequestHandler):
+        def handle(self):
+            try:
+                super().handle()
+            except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+                # Navigating away can cancel a pending poll or asset transfer.
+                self.close_connection = True
+
         def end_headers(self):
             self.send_header("Cache-Control", "no-store")
             super().end_headers()
@@ -657,6 +678,30 @@ def make_dashboard_handler(server_instance: DashboardServer):
         def do_GET(self) -> None:
             parsed = urlparse(self.path)
             path = parsed.path
+
+            if path == "/landing":
+                self.send_response(302)
+                self.send_header("Location", "/landing/")
+                self.end_headers()
+                return
+
+            if path in _STORY_FILES:
+                filename, mime = _STORY_FILES[path]
+                try:
+                    body = (_STORY_ROOT / filename).read_bytes()
+                except OSError:
+                    self.send_error(404)
+                    return
+                if filename == "index.html":
+                    # Keep the offline default, but follow the serving dashboard's host and port.
+                    body = body.replace(b'href="http://127.0.0.1:8080"', b'href="/"')
+                self.send_response(200)
+                self.send_header("Content-Type", mime)
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.end_headers()
+                self.wfile.write(body)
+                return
 
             if path.startswith("/api/"):
                 include_summary = path == "/api/sessions" and "summary" in parse_qs(parsed.query).get("include", [])
