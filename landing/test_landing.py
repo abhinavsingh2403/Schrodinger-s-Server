@@ -146,3 +146,9 @@ class TestStory(unittest.TestCase):
         self.assertIn("new CatmullRomCurve3", source)
         self.assertIn("new InstancedMesh", source)
         self.assertIn("count*.1,brass", source)
+
+    def test_post_chain_is_bounded(self):
+        code = (HERE / "src/scene.js").read_text(encoding="utf8")
+        self.assertIn("clamp(velocity,-1.,1.)", code)
+        self.assertIn("post?.dispose()", code)
+        self.assertIn("EXT_color_buffer_float", code)

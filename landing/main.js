@@ -53,7 +53,7 @@ try {
 } catch { fallback(); }
 canvas.addEventListener("webglcontextlost", fallback);
 
-let stops;
+let stops, lastPosition=0;
 function measure() {
   stops = sections.map(section => section.offsetTop);
 }
@@ -72,7 +72,11 @@ function position(y) {
     next.textContent = chapter === sections.length-1 ? "↑  Back to start" : "↓  Follow the session";
     if (reduce.matches) scene?.update({progress:chapter,still:true});
   }
-  if (!reduce.matches) scene?.update({progress:p});
+  if (!reduce.matches) {
+    const velocity = Math.max(-1,Math.min(1,(p-lastPosition)*16));
+    scene?.update({progress:p,velocity});
+    lastPosition=p;
+  }
 }
 measure();
 position(scrollY);
