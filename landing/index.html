@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Schrödinger’s Server — Inside an adaptive SSH honeypot</title>
 <link rel="stylesheet" href="style.css">
+<script defer src="assets/gsap.min.js"></script>
+<script defer src="assets/ScrollTrigger.min.js"></script>
+<script defer src="assets/SplitText.min.js"></script>
+<script defer src="assets/lenis.min.js"></script>
+<script defer src="assets/scene.bundle.js"></script>
 <script defer src="main.js"></script>
 </head>
 <body>
@@ -14,96 +19,68 @@
   <a class="open" href="http://127.0.0.1:8080">Open dashboard ↗</a>
   <div id="progress"></div>
 </header>
+<canvas id="world" role="img" aria-label="Illustration of an SSH connection, the session budget, system layers, tier decisions and the decision log"></canvas>
+<svg id="fallback" hidden viewBox="0 0 320 280" role="img" aria-label="Sensor to gatekeeper to persona. The gatekeeper checks budget and visitor memory and logs its decision.">
+ <path d="M160 48V100 M160 144V194 M160 222V240 M65 122H255" stroke="#83e4cc" fill="none"/>
+ <g fill="#152b36" stroke="#83e4cc"><rect x="100" y="10" width="120" height="38"/><rect x="96" y="100" width="128" height="44"/><rect x="4" y="103" width="72" height="38"/><rect x="244" y="103" width="72" height="38"/><rect x="76" y="188" width="168" height="36"/><rect x="90" y="240" width="140" height="36"/></g>
+ <g text-anchor="middle" fill="#e5fff9" font-size="14"><text x="160" y="34">Sensor</text><text x="160" y="127">Gatekeeper</text><text x="40" y="127">Budget</text><text x="280" y="127">Memory</text><text x="160" y="211">Persona</text><text x="160" y="263">Decision log</text></g>
+</svg>
 <main>
 <section id="arrival">
-  <div class="copy">
-    <div class="eyebrow">Adaptive SSH honeypot</div>
-    <h1>An unknown <em>visitor</em></h1>
-    <p>A visitor opens an SSH connection. What should the server show them?</p>
-    <small>Source: SPEC.md</small>
-    <a class="next" href="#budget">↓ &nbsp;Follow the session</a>
-  </div>
-  <div class="scene">
-    <svg class="art" viewBox="0 0 520 430" aria-hidden="true">
-      <defs>
-        <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#3f6669"/></pattern>
-        <linearGradient id="top" x2="1" y2="1"><stop stop-color="#28605f"/><stop offset="1" stop-color="#103436"/></linearGradient>
-        <g id="unit" stroke="#77dcca" stroke-linejoin="round">
-          <path fill="#103137" d="M124 140 260 208 396 140V180L260 248 124 180Z"/>
-          <path fill="url(#top)" d="M124 140 260 72 396 140 260 208Z"/>
-          <path d="M260 208V248 M140 168l60 30 M286 215l82-41" stroke-width="4"/>
-          <path d="M224 210l15 7" stroke="#f1ca8a" stroke-width="6"/>
-        </g>
-      </defs>
-      <rect width="520" height="430" fill="url(#dots)" opacity=".5"/>
-      <g stroke="#407672" fill="none"><circle cx="260" cy="210" r="190" stroke-dasharray="3 6"/><ellipse cx="260" cy="210" rx="255" ry="91" transform="rotate(-27 260 210)"/><path d="M260 0V420 M0 210H520" stroke-dasharray="6 5"/></g>
-      <g fill="#f2cc90"><circle cx="70" cy="210" r="5"/><circle cx="450" cy="210" r="5"/></g>
-      <use href="#unit" y="105"/><use href="#unit" y="53"/><use href="#unit"/>
-      <g transform="translate(260 142) scale(1 .63)" fill="#0c2327" stroke="#a1ffdf" stroke-width="3">
-        <path d="M-48 -12 -46 -54 -19 -32 Q0 -38 19 -32 L46 -54 48 -12 Q62 43 0 43 Q-62 43 -48 -12Z"/>
-        <path d="M-30 -5l15 7M30 -5 15 2M-24 15l-44 6M24 15l44 6M-5 10h10l-5 6Z"/>
-      </g>
-    </svg>
-    <div class="terminal"><div><i></i><i></i><i></i> Simulated terminal</div><code><b>$</b> <span id="command">ssh -tt -p 2222 root@127.0.0.1</span><b aria-hidden="true">▍</b></code></div>
-    <small>Source: docs/STUDY_PROTOCOL.md</small>
-  </div>
+ <div class="copy">
+  <div class="eyebrow">Adaptive SSH honeypot</div>
+  <h1>An unknown <em>visitor</em></h1>
+  <p>A visitor opens an SSH connection. What should the server show them?</p>
+  <small>Source: SPEC.md</small>
+  <div class="terminal"><div><i></i><i></i><i></i> Simulated terminal</div><code><b>$</b> <span id="command">ssh -tt -p 2222 root@127.0.0.1</span><b aria-hidden="true">▍</b></code></div>
+  <small>Source: docs/STUDY_PROTOCOL.md</small>
+ </div>
 </section>
-<section id="budget">
-  <div class="copy"><div class="eyebrow">Session budget</div>
-    <h2>Not every visitor needs the <em>richest server</em></h2>
-    <p>The design assumes richer emulation costs more. The gatekeeper limits discretionary upgrades to 10% of distinct sessions since the ledger began, rounded down.</p>
-    <p>Existing tiers and remembered upgrades take priority, so the total can exceed that cap.</p>
-    <small>Source: SPEC.md · config/policy.yaml · gatekeeper/policy.py</small>
-  </div>
-  <div class="visual gauge"><strong>10%</strong><div class="meter"><div></div></div>Discretionary budget<small>Source: config/policy.yaml</small></div>
-</section>
-<section id="personas">
-  <div class="copy"><div class="eyebrow">Same SSH connection</div><h2>T1 and <em>T2</em></h2>
-    <p>The lab can change what the visitor sees without asking them to reconnect.</p>
-    <small>Source: README.md · docs/ARCHITECTURE.md</small>
-  </div>
-  <div class="visual panel">
-    <div class="tabs" role="group" aria-label="Compare personas"><button aria-pressed="true" aria-controls="lite">T1 Lite</button><button aria-pressed="false" aria-controls="rich">T2 Hardened</button></div>
-    <div aria-live="polite">
-      <div id="lite"><div class="prompt">$ _</div><p>A low-interaction shell emulates a machine with a consistent identity.</p></div>
-      <div id="rich" hidden><div class="prompt">/ ▸ ▤</div><p>A fake filesystem overlay adds decoy files and richer command output.</p></div>
-    </div>
-    <small>Source: docs/ARCHITECTURE.md</small>
-  </div>
-</section>
-<section id="decision">
-  <div class="copy"><div class="eyebrow">Routing</div><h2>The <em>decision</em></h2>
-    <p>The sensor asks the gatekeeper which tier to use. The gatekeeper checks the session budget before admitting an upgrade.</p>
-    <small>Source: docs/ARCHITECTURE.md · gatekeeper/policy.py</small>
-    <p>If the gatekeeper is unreachable, the client keeps the current tier. A new session stays at T1.</p>
-    <small>Source: gatekeeper/decision_api.py</small>
-  </div>
-  <div class="visual">
-    <svg class="flow" viewBox="0 0 340 300" role="img" aria-label="Sensor to gatekeeper to tier, with fallback to current tier on outage">
-      <path class="route" d="M115 51V105M109 98L115 105 121 98M115 170V238M109 231L115 238 121 231"/>
-      <path class="outage" d="M198 30H293V260H205M213 254L205 260 213 266"/>
-      <rect x="30" y="6" width="170" height="47" rx="8"/><text x="115" y="36">Sensor</text>
-      <rect x="15" y="108" width="200" height="62" rx="8"/><text x="115" y="134">Gatekeeper</text><text x="115" y="155" class="hint">Budget cap</text>
-      <rect x="30" y="240" width="170" height="47" rx="8"/><text x="115" y="270">T1 or T2</text>
-      <text x="265" y="143" transform="rotate(90 265 143)" class="gold">Offline → keep tier</text>
-    </svg>
-    <small>Source: docs/ARCHITECTURE.md · gatekeeper/decision_api.py</small>
-  </div>
-</section>
-<section id="evidence">
-  <div class="copy"><div class="eyebrow">Decision log</div><h2>Every interaction leaves <em>evidence</em></h2>
-    <p>The dashboard groups recorded decisions by masked visitor ID. A provenance label describes where the data came from.</p>
-    <small>Source: docs/FRONTEND_CONTRACT.md · gatekeeper/decision_api.py</small>
-  </div>
-  <div class="visual panel log"><div class="eyebrow">Record structure</div>
-    <dl><div><dt>Visitor</dt><dd>Masked ID</dd></div><div><dt>Decision</dt><dd>Stage → tier</dd></div><div><dt>Provenance</dt><dd>SYNTHETIC · LAB<br>LIVE · UNKNOWN</dd></div></dl>
-    <small>Source: docs/FRONTEND_CONTRACT.md · gatekeeper/decision_api.py</small>
-  </div>
-</section>
+<section id="budget"><div class="copy">
+ <div class="eyebrow">Session budget</div>
+ <h2>Not every visitor needs the <em>richest server</em></h2>
+ <p>The design assumes richer emulation costs more. The discretionary upgrade limit is <strong>10%</strong> of distinct sessions since the ledger began, rounded down. Existing and remembered tiers take priority and can exceed it.</p>
+ <small>Source: SPEC.md · config/policy.yaml · gatekeeper/policy.py</small>
+ <div class="key">● Baseline &nbsp; <b>● Upgrade</b></div>
+</div></section>
+<section id="system"><div class="copy">
+ <div class="eyebrow">Architecture</div><h2>Inside the <em>system</em></h2>
+ <div class="layers" role="group" aria-label="Inspect a layer">
+   <button aria-pressed="true" data-note="Cowrie presents an emulated Debian shell and reports session events.">Sensor</button>
+   <button aria-pressed="false" data-note="The gatekeeper extracts features and assigns the session tier.">Gatekeeper</button>
+   <button aria-pressed="false" data-note="The policy checks the upgrade budget and keeps existing tiers.">Policy &amp; budget</button>
+   <button aria-pressed="false" data-note="Visitor memory links past decisions to a derived visitor identifier.">Visitor memory</button>
+ </div>
+ <p id="note" aria-live="polite">Cowrie presents an emulated Debian shell and reports session events.</p>
+ <small>Source: docs/ARCHITECTURE.md · gatekeeper/policy.py</small>
+</div></section>
+<section id="decision"><div class="copy">
+ <div class="eyebrow">Routing</div><h2>The <em>decision</em></h2>
+ <p>Sensor → Gatekeeper → T1 or T2</p>
+ <div class="key">Discretionary budget · 10%</div><div class="meter"><div></div></div>
+ <small>Source: docs/ARCHITECTURE.md · config/policy.yaml</small>
+ <p><b>Fallback</b> · If the gatekeeper is unreachable, the session keeps its current tier. A new session stays at T1.</p>
+ <small>Source: gatekeeper/decision_api.py · sensor/test_adaptive_server.py</small>
+</div></section>
+<section id="personas"><div class="copy">
+ <div class="eyebrow">Same SSH connection</div><h2>T1 and <em>T2</em></h2>
+ <div class="tabs" role="group" aria-label="Compare personas">
+  <button aria-pressed="true" aria-controls="lite">T1 Lite</button><button aria-pressed="false" aria-controls="rich">T2 Hardened</button>
+ </div>
+ <div aria-live="polite"><p id="lite">The baseline shell emulates a machine with a consistent identity.</p>
+ <p id="rich" hidden>The same shell gains a custom fake filesystem, richer file contents and adjusted command output.</p></div>
+ <small>Source: SPEC.md · README.md</small>
+</div></section>
+<section id="evidence"><div class="copy">
+ <div class="eyebrow">Decision log</div><h2>Every interaction leaves <em>evidence</em></h2>
+ <p>The dashboard groups decisions by masked visitor ID. Provenance labels describe where each record came from.</p>
+ <div class="key">SYNTHETIC · LAB · LIVE · UNKNOWN</div>
+ <small>Source: docs/FRONTEND_CONTRACT.md · gatekeeper/decision_api.py</small>
+</div></section>
 <section id="research" tabindex="-1">
   <div class="copy"><div class="eyebrow">Research limits</div><h2>Research, <em>not marketing</em></h2></div>
   <div class="findings">
-    <article><h3>Model comparison</h3><p>No validated gain is claimed. The gatekeeper’s model file reports test recall at 10% of 0.2984 versus 0.1151 for the best rule. The adjusted confidence interval for the difference is [0.0045, 0.619]. Activity counts distorted the archived comparison.</p>
+    <article><h3>Model comparison</h3><p>No validated gain is claimed. The gatekeeper’s model file reports test recall at the 10% budget of 0.2984 versus 0.1151 for the best rule. The adjusted confidence interval for the difference is [0.0045, 0.619]. Activity counts distorted the archived comparison.</p>
     <small>Source: gatekeeper/decision_api.py · models/model_s3.json · EXPERIMENT0.md · results/exp0/NULL_ROOT_CAUSE.md · README.md</small></article>
     <article><h3>Client dependence</h3><p>Archived pre-command V3 calibrated PR-AUC fell from 0.872461 to 0.045964 globally when the Go client family was held out. The audit does not report how many prospective snapshots were eligible.</p>
     <small>Source: results/exp4_precmd_recovery_20261210/V3_AUDIT_SUMMARY.md</small></article>
@@ -113,5 +90,6 @@
   <a class="open" href="http://127.0.0.1:8080">Open the live dashboard ↗</a>
 </section>
 </main>
+<footer><a href="#budget" class="next">↓ &nbsp;Follow the session</a><div aria-hidden="true" id="track"></div></footer>
 </body>
 </html>

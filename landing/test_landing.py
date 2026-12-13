@@ -37,6 +37,8 @@ class Story(HTMLParser):
 class TestStory(unittest.TestCase):
     def test_files(self):
         for name in ("index.html", "style.css", "main.js", "test_landing.py",
+                     "src/scene.js", "assets/scene.bundle.js", "assets/SplitText.min.js",
+                     "assets/lenis.min.js", "assets/lenis-LICENSE.txt", "assets/three-LICENSE.txt",
                      "assets/gsap.min.js", "assets/ScrollTrigger.min.js",
                      "assets/LICENSE.txt", "assets/VERSIONS.txt"):
             self.assertGreater((HERE / name).stat().st_size, 0)
@@ -45,26 +47,30 @@ class TestStory(unittest.TestCase):
         for tag, link in Story().links:
             if link.startswith("#") or (tag == "a" and link == DASHBOARD):
                 continue
-            self.assertIn(link, ("main.js", "style.css"))
+            self.assertIn(link, ("main.js", "style.css", "assets/gsap.min.js",
+                                 "assets/SplitText.min.js", "assets/ScrollTrigger.min.js",
+                                 "assets/scene.bundle.js", "assets/lenis.min.js"))
         for path in HERE.rglob("*"):
             if path.suffix not in {".html", ".css", ".js", ".txt", ".py"}:
                 continue
             text = path.read_text(encoding="utf8")
-            if path.parent == HERE / "assets":
-                # Upstream license notices, diagnostic text and XML namespaces
-                # are identifiers. None is a fetched resource.
-                text = re.sub(r"/\*!.*?\*/", "", text, flags=re.S)
+            if path.name in ("gsap.min.js", "ScrollTrigger.min.js", "SplitText.min.js",
+                             "LICENSE.txt"):
+                header = re.match(r"/\*![\s\S]*?\*/", text)
+                self.assertIsNotNone(header)
+                site = "https:" + "//gsap.com"
+                terms = site + "/standard-license."
+                self.assertEqual(re.findall(r"https?://\S+", header.group()), [site, terms])
+                text = text[header.end():]
                 if path.name == "LICENSE.txt":
-                    text = text.replace("https:" + "//gsap.com/standard-license.", "")
-                if path.name == "gsap.min.js":
-                    text = text.replace("not found. https:" + "//gsap.com", "")
-                    text = re.sub(r"http:" + r"//www\.w3\.org/(?:1999/xhtml|2000/svg)", "", text)
+                    self.assertEqual(text.strip(), "Standard 'no charge' license: " + terms)
+                    continue
             if path.name == "index.html":
                 text = text.replace('href="' + DASHBOARD + '"', "")
             self.assertNotRegex(text, r"https?://", path.name)
 
     def test_dom(self):
-        for js in HERE.glob("*.js"):
+        for js in (HERE / "main.js", HERE / "src/scene.js", HERE / "index.html"):
             self.assertNotRegex(js.read_text(encoding="utf8"),
                                 r"innerHTML|insertAdjacentHTML|document\.write|\beval\s*\(|"
                                 r"\bfetch\s*\(|XMLHttpRequest")
@@ -75,11 +81,11 @@ class TestStory(unittest.TestCase):
         text = text.replace("the running prototype was tested on lab traffic only, "
                             "not on real attackers.", "")
         self.assertNotRegex(text, r"\b(saves|cost saving|reduces load|blocks attacks|real attackers|"
-                            r"guarantee|ai-powered|novel|first|safety pass|rupees?|validated gain)\b")
+                            r"guarantee|ai-powered|novel|first|safety pass|rupees?|revolutionary|validated gain)\b")
 
     def test_sources(self):
         groups = Story().groups
-        self.assertGreaterEqual(len(groups), 6)
+        self.assertGreaterEqual(len(groups), 7)
         for _, paths in groups:
             for path in paths:
                 source = (ROOT / path).resolve()
@@ -93,3 +99,33 @@ class TestStory(unittest.TestCase):
             evidence = "\n".join((ROOT / p).read_text(encoding="utf8") for p in paths)
             for value in number.findall(text):
                 self.assertIn(value, number.findall(evidence), (value, paths))
+
+    def test_distribution(self):
+        assets = HERE / "assets"
+        versions = (assets / "VERSIONS.txt").read_text(encoding="utf8")
+        for asset in assets.iterdir():
+            self.assertIn(asset.name, versions)
+        files = [f for f in HERE.rglob("*") if f.is_file() and "__pycache__" not in f.parts]
+        self.assertLess(sum(f.stat().st_size for f in files), 1_500_000)
+        self.assertLess(sum(f.stat().st_size for f in files if f.parent != assets), 250_000)
+        bundle = assets / "scene.bundle.js"
+        self.assertLess(bundle.stat().st_size, 700_000)
+        code = bundle.read_text(encoding="utf8")
+        self.assertNotRegex(code, r"(?m)^\s*(?:import|export)\s")
+        self.assertTrue(code.startswith("(()=>{"))
+        self.assertNotIn('type="module"', HTML)
+
+    def test_story_structure(self):
+        self.assertEqual(HTML.count("<canvas "), 1)
+        self.assertIn('id="fallback"', HTML)
+        self.assertEqual(HTML.count("<section "), 7)
+        self.assertEqual(HTML.count("<h1>"), 1)
+        self.assertEqual(HTML.count("<h2>"), 6)
+        self.assertIn('href="#research"', HTML)
+        self.assertIn('lang="en"', HTML)
+
+    def test_svg_fallback_removes_hidden_attribute(self):
+        script = (HERE / "main.js").read_text(encoding="utf8")
+        self.assertIn('if (!scene) fallback()', script)
+        self.assertIn('select("#fallback").removeAttribute("hidden")', script)
+        self.assertIn('canvas.addEventListener("webglcontextlost", fallback)', script)
