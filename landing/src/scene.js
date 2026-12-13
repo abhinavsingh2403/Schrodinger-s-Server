@@ -62,7 +62,7 @@ function pulse(color) {
       varying vec2 disc;
       varying float power;
       void main(){
-        float mask=max(0.,1.-dot(disc,disc));
+        float mask=max(0.,1.-dot(disc,disc))*0.82;
         gl_FragColor=vec4(tint*1.45,mask*mask*power);
         #include <colorspace_fragment>
       }`
@@ -88,7 +88,10 @@ function effects(renderer, scene, camera) {
         uv.x+=.003*v*sin(uv.y*16.+phase);
         vec3 c=texture2D(tDiffuse,uv).rgb;
         float peak=max(max(c.r,c.g),c.b);
-        float coverage=smoothstep(.0001,.016,peak);
+        float edge=max(abs(coord.x-.5),abs(coord.y-.5));
+        float fade=1.-smoothstep(.40,.5,edge);
+        float coverage=smoothstep(.0001,.016,peak)*fade;
+        c*=fade;
         float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))+phase));
         c+=(grain-.5)*(.001+.004*abs(v))*coverage;
         gl_FragColor=vec4(max(vec3(0.),c),coverage);
@@ -253,6 +256,7 @@ window.createStory = (canvas, focusLayer) => {
   // Sample only consecutive rendered frames. Idle time must not look like GPU load.
   const tiers = ['HIGH','MEDIUM','LOW','STATIC'];
   let quality = post ? 0 : 2;
+  let monitor = 0, lastDraw = 0;
   let previous = null, changed = -Infinity, phase = 0;
   const intervals = [];
   function applyQuality() {
@@ -275,10 +279,21 @@ window.createStory = (canvas, focusLayer) => {
     const median = (sorted[29]+sorted[30])/2;
     if(median > 22) {
       quality++;
+      invalidate();
       changed=now;
       intervals.length=0;
       applyQuality();
     }
+  }
+  // Sample display cadence during motion, not time between on-demand draws.
+  function measure(now) {
+    monitor=0;
+    if(disposed || document.hidden || !visible || state.still || quality===3 || now-lastDraw>100) {
+      previous=null;
+      return;
+    }
+    sample(now);
+    monitor=requestAnimationFrame(measure);
   }
   function resize() {
     const w=innerWidth,h=innerHeight, small=w<850;
@@ -286,7 +301,7 @@ window.createStory = (canvas, focusLayer) => {
     renderer.setSize(w,h,false);
     const size=Math.min(small ? w : w*.52, small ? h*.39 : h*.88);
     viewport={x:(small?w*.5:w*.741)-size/2,y:(small?h*.245:h*.49)-size/2,size};
-    post?.resize(Math.min(880, Math.round(size*renderer.getPixelRatio())));
+    post?.resize(Math.min(small ? 360 : 600, Math.round(size*renderer.getPixelRatio())));
     renderer.setViewport(viewport.x,viewport.y,size,size);
     renderer.setScissor(viewport.x,viewport.y,size,size);
     renderer.setScissorTest(true);
@@ -295,7 +310,8 @@ window.createStory = (canvas, focusLayer) => {
   function draw(now) {
     frame=0;
     if(disposed || document.hidden || !visible) return;
-    if (!state.still) sample(now);
+    lastDraw=now;
+    if (!state.still && !monitor && quality<3) measure(now);
     const staticView=state.still || quality===3;
     const p=staticView?Math.round(state.progress):state.progress;
     const drift=staticView?0:phase;
@@ -345,7 +361,7 @@ window.createStory = (canvas, focusLayer) => {
     if(hit)focusLayer(targets.indexOf(hit.object));
   }
   function visibility() {
-    if(document.hidden || !visible){cancelAnimationFrame(frame);frame=0;previous=null;}
+    if(document.hidden || !visible){cancelAnimationFrame(frame);cancelAnimationFrame(monitor);frame=monitor=0;previous=null;}
     else invalidate();
   }
   const observer=new IntersectionObserver(entries=>{
@@ -369,6 +385,7 @@ window.createStory = (canvas, focusLayer) => {
     dispose(){
       disposed=true;
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(monitor);
       observer.disconnect();
       document.removeEventListener('visibilitychange',visibility);
       window.removeEventListener('resize',resize);
