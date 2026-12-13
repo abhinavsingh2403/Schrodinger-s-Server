@@ -1,0 +1,3 @@
+GSAP and ScrollTrigger 3.13.0
+npm pack gsap@3.13.0
+Unmodified dist builds. LICENSE.txt contains the bundled notice and package license field.
