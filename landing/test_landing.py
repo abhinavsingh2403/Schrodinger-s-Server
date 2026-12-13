@@ -140,3 +140,9 @@ class TestStory(unittest.TestCase):
         self.assertEqual(HTML.count('class="drawing"'), 7)
         self.assertIn("SIL OPEN FONT LICENSE", (HERE / "assets/manrope-LICENSE.txt").read_text().upper())
         self.assertIn("manrope.woff2", (HERE / "style.css").read_text())
+
+    def test_procedural_camera_and_streams(self):
+        source = (HERE / "src/scene.js").read_text(encoding="utf8")
+        self.assertIn("new CatmullRomCurve3", source)
+        self.assertIn("new InstancedMesh", source)
+        self.assertIn("count*.1,brass", source)

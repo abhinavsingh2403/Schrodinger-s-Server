@@ -141,7 +141,7 @@ if (reduce.matches) {
   const playhead = {y:scrollY};
   const end = () => document.documentElement.scrollHeight-innerHeight;
   gsap.fromTo(playhead,{y:0},{y:end,ease:"none",onUpdate:() => position(playhead.y),
-    scrollTrigger:{start:0,end, scrub:true,invalidateOnRefresh:true,onRefreshInit:measure}});
+    scrollTrigger:{start:0,end, scrub:.32,invalidateOnRefresh:true,onRefreshInit:measure}});
   gsap.to("#progress",{scaleX:1,ease:"none",scrollTrigger:{start:0,end,scrub:true}});
   const line = select("#command"), text = line.textContent;
   const typing = {n:0};

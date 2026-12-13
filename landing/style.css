@@ -100,3 +100,5 @@ footer{display:flex;position:fixed;inset:auto 0 0;align-items:center;justify-con
 .overlay.selected{opacity:1}
 @media(max-width:849px){.scope{top:75%;left:50%;width:min(85vw,37svh)}.copy{padding:12px}}
 @media(prefers-reduced-motion:reduce){#loading,#cursor{display:none;animation:none}}
+.ledger-key{display:flex;justify-content:space-between;padding:16px 0;border-block:1px solid var(--line);font:14px var(--mono)}
+.ledger-key span{letter-spacing:4px;color:var(--mint)}

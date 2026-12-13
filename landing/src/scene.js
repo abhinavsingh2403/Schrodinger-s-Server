@@ -1,8 +1,8 @@
 // One local renderer. The page drives the camera and asks for frames only on change.
 import {
   AmbientLight, BoxGeometry, BufferGeometry, Color, DirectionalLight, EdgesGeometry,
-  Float32BufferAttribute, Group, Line, LineBasicMaterial, LineSegments, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, OrthographicCamera, Points, PointsMaterial,
+  CatmullRomCurve3, DynamicDrawUsage, InstancedMesh, Matrix4, PlaneGeometry, Group, Line, LineBasicMaterial, LineSegments, Mesh,
+  MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera,
   Raycaster, Scene, Vector3, WebGLRenderer
 } from 'three';
 
@@ -17,7 +17,12 @@ window.createStory = (canvas, focusLayer) => {
   if (!context) return null;
   const renderer = new WebGLRenderer({canvas, context, alpha: true});
   const scene = new Scene();
-  const camera = new OrthographicCamera(-4.6, 4.6, 4.6, -4.6, .1, 80);
+  const camera = new PerspectiveCamera(42, 1, .1, 80);
+  const rail = new CatmullRomCurve3([
+    [0,1,12.6],[3,1.6,12.5],[-1,2,12],[-3,3,12],[0,1.6,12.5],
+    [3,2.4,12],[-.6,2,12.8],[1.6,1.6,13],[-1.5,2,12],
+    [1.8,1.4,13],[0,1,12.2],[2,.8,13],[0,1,13.8]
+  ].map(v=>new Vector3(...v)));
   const sun = new DirectionalLight(0xc9ffff, 2.6);
   sun.position.set(4, 8, 6);
   scene.add(sun, new AmbientLight(0xd2eeff, 1.2));
@@ -77,23 +82,24 @@ window.createStory = (canvas, focusLayer) => {
 
   // Deterministic packet field, shared across the opening and budget views.
   function cloud(root, count, color) {
-    const pos = new Float32BufferAttribute(new Float32Array(count*3),3);
-    const geo = new BufferGeometry();
-    geo.setAttribute('position',pos);
-    const points = place(root,new Points(geo,new PointsMaterial({color,size:.055})));
-    points.frustumCulled=false;
-    return pos;
+    const field = place(root,new InstancedMesh(new PlaneGeometry(.055,.055),
+      new MeshBasicMaterial({color}),count));
+    field.instanceMatrix.setUsage(DynamicDrawUsage);
+    field.frustumCulled=false;
+    return field;
   }
   const count = low || mobile ? 280 : 1100;
   const stream = cloud(terminal,count,mint);
   const regular = cloud(lanes,count*.9,mint), upgraded = cloud(lanes,count*.1,brass);
+  const pose = new Matrix4();
   function packets(field, t, branch) {
     for(let i=0;i<field.count;i++) {
       const u=(i*.61803399+t)%1, a=i*2.4, r=(.1+(i%19)/19)*.42;
-      if(!branch) field.setXYZ(i, -4.5+u*4, Math.sin(a+u*5)*r*(2-u)-.95, 3-u*2+Math.cos(a)*r);
-      else field.setXYZ(i,-3.8+u*6,branch*smooth((u-.32)*2.4)+Math.sin(a)*r*.65,Math.cos(a)*r);
+      if(!branch) pose.makeTranslation( -4.5+u*4, Math.sin(a+u*5)*r*(2-u)-.95, 3-u*2+Math.cos(a)*r);
+      else pose.makeTranslation(-3.8+u*6,branch*smooth((u-.32)*2.4)+Math.sin(a)*r*.65,Math.cos(a)*r);
+      field.setMatrixAt(i,pose);
     }
-    field.needsUpdate=true;
+    field.instanceMatrix.needsUpdate=true;
   }
   for(const side of [-1,1]) {
     const group=tray(lanes,side*1.55,1.8,1.8,side>0?brass:mint);
@@ -163,8 +169,8 @@ window.createStory = (canvas, focusLayer) => {
       g.rotation.y=.46+gap*.55;
       g.rotation.x=.29+state.y*.09;
     });
-    const orbit = -.29*Math.sin((p-2)*Math.PI) - state.x*.12;
-    camera.position.set(11*Math.sin(orbit),1,11*Math.cos(orbit));
+    rail.getPoint(clamp(p/6),camera.position);
+    camera.position.x-=state.x*1.3;
     camera.lookAt(0,0,0);
     if(terminal.visible)packets(stream,p*.7+state.intro,0);
     if(lanes.visible) {
@@ -179,7 +185,7 @@ window.createStory = (canvas, focusLayer) => {
     const travel=state.still?1:clamp((p-2.57)/.76);
     packet.position.set(-2.6+5.2*travel,1.7-3.4*travel,.94);
     base.position.y=-.25-state.tier*.6;
-    enhanced.scale.setScalar(.54+state.tier*.46);
+    enhanced.scale.setScalar(.36+state.tier*.64);
     enhanced.position.y=.45+state.tier*.5;
     enhanced.position.x=1.9*(1-state.tier);
     if(ledger.visible)rows.forEach((row,i)=>{ row.position.x=4*(1-smooth((p-4.42-i*.055)*3)); });
@@ -218,10 +224,9 @@ window.createStory = (canvas, focusLayer) => {
       window.removeEventListener('resize',resize);
       window.removeEventListener('pointermove',hover);
       const resources=new Set(materials.values());
-      scene.traverse(o=>{if(o.geometry)resources.add(o.geometry);if(o.material)resources.add(o.material);});
+      scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)resources.add(o.geometry);if(o.material)resources.add(o.material);});
       resources.forEach(r=>r.dispose());
       renderer.dispose();
     }
   };
 };
-
