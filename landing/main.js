@@ -14,7 +14,22 @@ const ctx = film.getContext("2d", {alpha:false});
 const narrow = matchMedia("(max-width: 849px)");
 const cache = new Map(), loadingFrames = new Set(), missing = new Set();
 let wanted = 1, painted = 0, direction = 1, drawRequest = 0, generation = 0, active = true;
-const pathFor = n => "assets/" + (narrow.matches ? "seq-m" : "seq") + "/" + String(n).padStart(4,"0") + ".webp";
+// Detect pressure during actual scrubbing, not just on an idle display.
+// Stay on the lighter set until reload to avoid repeatedly discarding the cache.
+let lightFrames=false, previousSeek=0, slowTicks=0;
+function watchScrub(){
+  if(lightFrames || reduce.matches || document.hidden)return;
+  const now=performance.now(), delta=now-previousSeek;
+  previousSeek=now;
+  if(delta>500 || !delta)slowTicks=0;
+  else if(delta>26)slowTicks++;
+  else slowTicks=Math.max(0,slowTicks-1);
+  if(slowTicks>=5){
+    lightFrames=true;
+    if(!narrow.matches)clearFrames();
+  }
+}
+const pathFor = n => "assets/" + (narrow.matches || lightFrames ? "seq-m" : "seq") + "/" + String(n).padStart(4,"0") + ".webp";
 
 // Project the moving optical signals through the exact dolly in build_scene.py.
 // Drawing these after WebP decoding preserves sub-pixel light trails in both sets.
@@ -150,6 +165,7 @@ function fill(){
   }
 }
 function seek(p) {
+  watchScrub();
   const next=1+Math.round((FRAME_COUNT-1)*Math.min(1,Math.max(0,p/(sections.length-1))));
   if(next!==wanted){
     direction=Math.sign(next-wanted);
@@ -174,7 +190,7 @@ function fit(){
 }
 narrow.addEventListener("change",()=>{clearFrames();fit();});
 window.addEventListener("resize",fit);
-document.addEventListener("visibilitychange",()=>{schedule();fill();});
+document.addEventListener("visibilitychange",()=>{previousSeek=slowTicks=0;schedule();fill();});
 window.addEventListener("pagehide",e=>{if(!e.persisted){active=false;clearFrames();}});
 fit();
 
@@ -238,7 +254,7 @@ if (!reduce.matches) {
 function inspect() {
   if(scene || canvas.hidden)return;
   try {
-    scene = window.createStory(canvas, highlight, measuredMedian);
+    scene = window.createStory(canvas, highlight, lightFrames ? Infinity : measuredMedian);
     if (!scene) fallback();
     else scene.update({
       layer:controls.findIndex(b=>b.getAttribute("aria-pressed")==="true"),

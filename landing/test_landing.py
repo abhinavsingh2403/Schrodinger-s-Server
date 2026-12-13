@@ -122,6 +122,14 @@ class TestStory(unittest.TestCase):
         self.assertIn("createImageBitmap", js)
         self.assertIn("new Image()", js)
 
+    def test_slow_scroll_uses_light_frames(self):
+        js = (HERE / "main.js").read_text(encoding="utf8")
+        self.assertIn("if(slowTicks>=5)", js)
+        self.assertIn("narrow.matches || lightFrames", js)
+        self.assertIn("if(!narrow.matches)clearFrames()", js)
+        self.assertIn("lightFrames ? Infinity : measuredMedian", js)
+        self.assertIn("if(version!==generation){bitmap.close?.();return;}", js)
+
     def test_no_build_artifacts(self):
         import subprocess
         tracked = subprocess.check_output(["git","ls-files","--","."], cwd=HERE, text=True)
