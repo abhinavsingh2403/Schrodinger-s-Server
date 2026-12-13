@@ -1,7 +1,7 @@
 // Interactive inserts against the Cycles hall. Static shots stay on the film canvas.
 import {
   AdditiveBlending, CanvasTexture, CapsuleGeometry, LinearFilter, MeshBasicMaterial,
-  OctahedronGeometry, SRGBColorSpace, TubeGeometry, ACESFilmicToneMapping, AmbientLight, BoxGeometry, CatmullRomCurve3, Color,
+  OctahedronGeometry, SRGBColorSpace, TubeGeometry, ACESFilmicToneMapping, AmbientLight, BoxGeometry, CatmullRomCurve3, Color, CylinderGeometry,
   DirectionalLight, Group, InstancedMesh, Matrix4, Mesh,
   MeshPhysicalMaterial, MeshStandardMaterial, PCFSoftShadowMap, PerspectiveCamera,
   PlaneGeometry, PMREMGenerator, Raycaster, Scene, Vector2, Vector3, WebGLRenderer
@@ -40,7 +40,7 @@ function effects(renderer, scene, camera) {
   };
 }
 
-window.createStory = (canvas, focusLayer, medianMs) => {
+window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
   const low = navigator.hardwareConcurrency<=4 || medianMs>22;
   const context = canvas.getContext("webgl2",{alpha:true,antialias:!low});
   if (!context) return null;
@@ -160,7 +160,7 @@ window.createStory = (canvas, focusLayer, medianMs) => {
   }
   function cable(group,points,core=teal){
     const curve=new CatmullRomCurve3(points.map(v=>new Vector3(...v)));
-    const segments=compact?9:20;
+    const segments=compact?6:20;
     part(group,new TubeGeometry(curve,segments,.048,5,false),dark,0,0,0);
     part(group,new TubeGeometry(curve,segments,.012,4,false),core,0,.038,.022);
     return curve;
@@ -281,7 +281,62 @@ window.createStory = (canvas, focusLayer, medianMs) => {
     bank.count=Math.round(5*Math.max(0,(near-.85)/.15));
     cloud.instanceMatrix.needsUpdate=premium.instanceMatrix.needsUpdate=true;
   }
-  const inserts=[arrival,budget,layers,null,pair];
+  const decision=insert();
+  const sensor=insertUnit(decision,-1.94,.09,0);
+  const keeper=insertUnit(decision,-.5,.09,0);
+  const splitter=insertUnit(decision,.74,.09,0);
+  function appliance(parent,w,h,front){
+    block(parent,graphite,0,0,0,w,h,.72);
+    block(parent,dark,0,0,.37,w-.06,h-.07,.04);
+    repeat(parent,slots,satin,8,i=>[-w*.32+i*.065,.03,.405]);
+    if(front)pane(parent,0,0,.414,w-.04,h-.04,.034);
+    block(parent,teal,0,-h*.21,.45,w*.66,.024,.02);
+  }
+  appliance(sensor,1.02,.39,false);
+  appliance(keeper,1.02,.72,true);
+  pane(splitter,0,0,0,.62,.62,.62,true);
+  block(splitter,teal,0,0,.328,.53,.018,.018).rotation.z=Math.PI/4;
+  const base=cabinetFace(decision,1.91,.98,0,.83,1.18,false,4);
+  const rich=cabinetFace(decision,1.91,-.89,0,.83,1.18,true,4);
+  const units=[sensor,keeper,splitter,base,rich];
+  const faces=units.map(unit=>{
+    const skin=unit.children[unit===splitter?1:0];
+    skin.material=skin.material.clone();
+    return skin;
+  });
+  const socket=(x,y=.09)=>[x,y,.21];
+  const feed=cable(decision,[socket(-1.88),socket(-1.23),socket(-.5)]);
+  const trunk=cable(decision,[socket(-.5),socket(.14),socket(.74)]);
+  const exits=[.98,-.89].map((y,i)=>cable(decision,[
+    socket(.74),socket(1.16,.09),socket(1.24,y),socket(1.8,y)],i?amber:teal));
+  const dim=new MeshStandardMaterial({color:0x915939,emissive:0x744020});
+  const broken=cable(decision,[socket(-.5),socket(-.6,-.91),socket(-.18,-1.18)],dim);
+  const resume=cable(decision,[socket(.16,-1.18),socket(.67,-.88),socket(.74)],dim);
+  const route=messenger(decision,teal), reroute=messenger(decision,amber);
+  const level=1.35, edge=.53;
+  const tube=part(keeper,new CylinderGeometry(.126,.126,level,10),cheaper,0,edge+level/2,0);
+  panes.push(tube);
+  const liquid=part(keeper,new CylinderGeometry(.108,.108,level,10),
+    new MeshPhysicalMaterial({color:0x287770,emissive:0x39cab5}),0,edge,0);
+  block(keeper,satin,0,edge,0,.33,.055,.31);
+  block(keeper,satin,0,edge+level,0,.33,.055,.31);
+  block(keeper,amber,.13,edge+level*.1,.13,.16,.018,.024);
+  function decide(t){
+    faces.forEach((mesh,i)=>{
+      mesh.material.emissive.setHex(state.unit===i?0x275b55:i===2?0x40c4ad:0);
+    });
+    const fill=Math.min(.1,t*.2);
+    liquid.scale.y=fill;
+    liquid.position.y=edge+level*fill/2;
+    const step=t<=.5?t*2:2*t-1;
+    if(step<.3)route(feed,step/.3);
+    else if(step<.6)route(trunk,(step-.3)/.3);
+    else route(exits[t<=.5?0:1],(step-.6)/.4);
+    if(t<.55)reroute(broken,Math.min(1,t/.32));
+    else if(t<.78)reroute(resume,(t-.55)/.23);
+    else reroute(exits[0],(t-.78)/.22);
+  }
+  const inserts=[arrival,budget,layers,decision,pair];
   // Count instanced geometry as rendered, including every copy.
   for(const group of inserts){
     if(!group || group===layers || group===pair)continue;
@@ -292,7 +347,7 @@ window.createStory = (canvas, focusLayer, medianMs) => {
   }
   const pick=new Raycaster();
   const post=!low && context.getExtension("EXT_color_buffer_float") ? effects(renderer,scene,camera) : null;
-  const state={progress:2,layer:0,tier:0,still:false,enabled:false,x:0,y:0};
+  const state={progress:2,layer:0,tier:0,unit:-1,still:false,enabled:false,x:0,y:0};
   let frame=0, disposed=false, visible=true, viewport;
   const tiers=["HIGH","MEDIUM","LOW","STATIC"];
   let quality=post?0:2;
@@ -332,6 +387,13 @@ window.createStory = (canvas, focusLayer, medianMs) => {
     renderer.setScissorTest(true);
     invalidate();
   }
+  // When even LOW misses consecutive frames, keep a still per chapter.
+  let stalls=0;
+  function nowSlow(){
+    const elapsed=performance.now()-lastDraw;
+    stalls=elapsed>78 && elapsed<1100 ? stalls+1 : 0;
+    return stalls>=3 || elapsed>220 && elapsed<1800;
+  }
   function draw(now){
     frame=0;
     if(disposed || !state.enabled || document.hidden || !visible)return;
@@ -350,6 +412,7 @@ window.createStory = (canvas, focusLayer, medianMs) => {
     }
     if(group===arrival)visit(t,fixed);
     if(group===budget)stream(t);
+    if(group===decision)decide(t);
     rail.getPoint(fixed ? .5 : chapter===0 ? .23+.24*t : Math.min(1,Math.max(0,.5+p-Math.round(p))),camera.position);
     if(!fixed){camera.position.x+=state.x;camera.position.y+=state.y*.65;}
     camera.lookAt(0,0,0);
@@ -369,9 +432,14 @@ window.createStory = (canvas, focusLayer, medianMs) => {
     if(!frame && state.enabled && !disposed && visible && !document.hidden)frame=requestAnimationFrame(draw);
   }
   function hover(e){
-    if(!state.enabled || !layers.visible || e.pointerType!=="mouse")return;
+    if(!state.enabled || (!layers.visible && !decision.visible) || e.pointerType!=="mouse")return;
     const {x,y,size}=viewport;
     pick.setFromCamera({x:(e.clientX-x)*2/size-1,y:(innerHeight-e.clientY-y)*2/size-1},camera);
+    if(decision.visible){
+      const hit=pick.intersectObjects(units,true)[0];
+      if(hit)focusUnit(units.indexOf(hit.object.parent));
+      return;
+    }
     const hit=pick.intersectObjects(picks,false)[0];
     if(hit)focusLayer(picks.indexOf(hit.object));
   }
@@ -389,6 +457,10 @@ window.createStory = (canvas, focusLayer, medianMs) => {
   resize();
   return {
     update(values){
+      if(values.pressure && quality===2 && values.progress!==state.progress && nowSlow()){
+        canvas.dataset.quality=tiers[++quality];
+        invalidate();
+      }
       if(quality===3 && ("x" in values || ("progress" in values && Math.round(values.progress)===Math.round(state.progress))))return;
       Object.assign(state,values);
       invalidate();

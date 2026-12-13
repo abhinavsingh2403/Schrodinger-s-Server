@@ -183,6 +183,21 @@ class TestStory(unittest.TestCase):
         self.assertIn("SIL OPEN FONT LICENSE", (HERE / "assets/manrope-LICENSE.txt").read_text().upper())
         self.assertIn("manrope.woff2", (HERE / "style.css").read_text())
 
+    def test_scroll_pressure(self):
+        js = (HERE / "main.js").read_text(encoding="utf8")
+        self.assertIn("scrollY!==lastScroll", js)
+        self.assertIn("loadingFrames.size>=(lightFrames?1:4)", js)
+        self.assertIn("quality===2 && values.progress!==state.progress", (HERE / "src/scene.js").read_text(encoding="utf8"))
+
+    def test_routing_units(self):
+        source = (HERE / "src/scene.js").read_text(encoding="utf8")
+        self.assertIn("Math.min(.1,t*.2)", source)
+        self.assertIn("reroute(broken", source)
+        self.assertIn("reroute(exits[0]", source)
+        controls = HTML.split('class="units"')[1].split("</div>")[0]
+        self.assertEqual(controls.count("<button"), 5)
+        self.assertIn("focusUnit(i)", (HERE / "main.js").read_text(encoding="utf8"))
+
     def test_packet_budget(self):
         code = (HERE / "src/scene.js").read_text(encoding="utf8")
         self.assertIn("population=compact?16:40", code)

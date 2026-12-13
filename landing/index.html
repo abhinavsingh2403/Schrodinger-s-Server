@@ -27,7 +27,7 @@
  <filter id="stock"><feTurbulence type="fractalNoise" baseFrequency=".76" numOctaves="2" stitchTiles="stitch"/></filter>
  <rect width="100%" height="100%" filter="url(#stock)"/>
 </svg>
-<canvas id="world" role="img" aria-label="Gateway, SSH terminal and packet, split budget lanes, architecture and persona comparisons"></canvas>
+<canvas id="world" role="img" aria-label="Gateway, SSH terminal and packet, split budget lanes, sensor and gatekeeper with a budget gauge, tier splitter, architecture and persona comparisons"></canvas>
 <svg id="fallback" hidden viewBox="0 0 320 280" role="img" aria-label="SSH session story diagram">
  <defs>
    <g id="slab"><path d="M40 0 160 -36 280 0 160 36Z M40 0V14L160 50 280 14V0" fill="#123139"/><path d="M164 42 180 37" stroke="#ffce85"/></g>
@@ -78,11 +78,16 @@
 </div></section>
 <section id="decision"><div class="copy">
  <div class="eyebrow">Routing</div><h2>The <em>decision</em></h2>
- <p>Sensor → Gatekeeper → T1 or T2</p>
+ <div class="units" role="group" aria-label="Routing hardware">
+  <button>Sensor</button><button aria-label="Gatekeeper and budget gauge">Gatekeeper</button>
+  <button aria-label="Policy splitter">→</button><button>T1</button><button>T2</button>
+ </div>
+ <p id="unit-note" aria-live="polite">Sensor → Gatekeeper → T1 or T2</p>
  <div class="key">Discretionary budget · 10%</div><div class="meter"><div></div></div>
- <small>Source: docs/ARCHITECTURE.md · config/policy.yaml</small>
+ <small>Source: docs/ARCHITECTURE.md · config/policy.yaml · SPEC.md · README.md</small>
  <p><b>Fallback</b> · If the gatekeeper is unreachable, the session keeps its current tier. A new session stays at T1.</p>
  <small>Source: gatekeeper/decision_api.py · sensor/test_adaptive_server.py</small>
+ <div class="break-label">fail-cheap <small>Source: gatekeeper/decision_api.py</small></div>
 </div></section>
 <section id="personas"><div class="copy">
  <div class="eyebrow">Same SSH connection</div><h2>T1 and <em>T2</em></h2>

@@ -16,17 +16,18 @@ const cache = new Map(), loadingFrames = new Set(), missing = new Set();
 let wanted = 1, painted = 0, direction = 1, drawRequest = 0, generation = 0, active = true;
 // Detect pressure during actual scrubbing, not just on an idle display.
 // Stay on the lighter set until reload to avoid repeatedly discarding the cache.
-let lightFrames=false, previousSeek=0, slowTicks=0;
+let lastScroll=scrollY, lightFrames=false, previousSeek=0, slowTicks=0;
 function watchScrub(){
   if(lightFrames || reduce.matches || document.hidden)return;
   const now=performance.now(), delta=now-previousSeek;
   previousSeek=now;
-  if(delta>500 || !delta)slowTicks=0;
-  else if(delta>26)slowTicks++;
+  if(delta>1800 || !delta)slowTicks=0;
+  else if(delta>26)slowTicks+=delta>80?3:1;
   else slowTicks=Math.max(0,slowTicks-1);
   if(slowTicks>=5){
     lightFrames=true;
     if(!narrow.matches)clearFrames();
+    fill();
   }
 }
 const pathFor = n => "assets/" + (narrow.matches || lightFrames ? "seq-m" : "seq") + "/" + String(n).padStart(4,"0") + ".webp";
@@ -113,6 +114,14 @@ function paint(){
   if (!film.classList.contains("ready")) {
     film.classList.add("ready");
     performance.mark("story-frame");
+    // A stalled poster decode should not queue a full desktop window.
+    if (!reduce.matches && performance.now()>1800 && !lightFrames) {
+      lightFrames=true;
+      // Keep the painted poster, but never mix resolutions in the cache.
+      if(!narrow.matches)clearFrames();
+    }
+    fill();
+    position(scrollY);
   }
 }
 
@@ -127,7 +136,7 @@ async function decode(n, version){
     image.decoding="async";
     image.src=pathFor(n);
     await image.decode();
-    const bitmap=window.createImageBitmap ? await createImageBitmap(image).catch(()=>image) : image;
+    const bitmap=!lightFrames && window.createImageBitmap ? await createImageBitmap(image).catch(()=>image) : image;
     if(version!==generation){bitmap.close?.();return;}
     if(cache.size>=36) {
       let farthest;
@@ -151,21 +160,22 @@ async function decode(n, version){
 function fill(){
   if(document.hidden || !active)return;
   const candidates=[wanted];
-  if(!reduce.matches){
+  if(!reduce.matches && film.classList.contains("ready")){
     if(wanted<=12) for(let i=1;i<=12;i++)candidates.push(i);
-    for(let i=1;i<=18;i++){
+    for(let i=1;i<=(lightFrames?2:18);i++){
       candidates.push(wanted+direction*i);
       if(i<=6)candidates.push(wanted-direction*i);
     }
   }
   for(const n of candidates){
-    if(loadingFrames.size>=4)break;
+    if(loadingFrames.size>=(lightFrames?1:4))break;
     if(n>0 && n<=FRAME_COUNT && !cache.has(n) && !loadingFrames.has(n) && !missing.has(n))
       decode(n,generation);
   }
 }
 function seek(p) {
-  watchScrub();
+  if(scrollY!==lastScroll)watchScrub();
+  lastScroll=scrollY;
   const next=1+Math.round((FRAME_COUNT-1)*Math.min(1,Math.max(0,p/(sections.length-1))));
   if(next!==wanted){
     direction=Math.sign(next-wanted);
@@ -229,6 +239,18 @@ tiers.forEach((button,index) => button.addEventListener("click", () => {
     onUpdate: () => scene?.update({tier:morph.tier})});
 }));
 
+const units=[...document.querySelectorAll(".units button")];
+function focusUnit(index){
+  if(index<0)return;
+  units.forEach((button,i)=>button.classList.toggle("selected",index===i));
+  select("#unit-note").textContent=index<3 ? controls[index].dataset.note :
+    select(index===3?"#lite":"#rich").textContent;
+  scene?.update({unit:index});
+}
+units.forEach((unit,i)=>{
+  for(const type of ["focus","mouseenter","click"])unit.addEventListener(type,()=>focusUnit(i));
+});
+
 function fallback() {
   scene?.dispose();
   scene = null;
@@ -255,9 +277,10 @@ if (!reduce.matches) {
 function inspect() {
   if(scene || canvas.hidden)return;
   try {
-    scene = window.createStory(canvas, highlight, lightFrames ? Infinity : measuredMedian);
+    scene = window.createStory(canvas, highlight, lightFrames ? Infinity : measuredMedian, focusUnit);
     if (!scene) fallback();
     else scene.update({
+      unit:units.findIndex(button=>button.classList.contains("selected")),
       layer:controls.findIndex(b=>b.getAttribute("aria-pressed")==="true"),
       tier:Number(tiers[1].getAttribute("aria-pressed")==="true")
     });
@@ -265,7 +288,7 @@ function inspect() {
 }
 canvas.addEventListener("webglcontextlost", fallback);
 
-let stops, lastPosition=0;
+let stops;
 function measure() {
   stops = sections.map(section => section.offsetTop);
 }
@@ -277,7 +300,7 @@ function position(y) {
   const chapter = Math.round(p);
   // Align exact chapter stops after ScrollTrigger rounds the document position.
   seek(reduce.matches || Math.abs(p-chapter)<.002 ? chapter : p);
-  const inspecting = (chapter===0 && (reduce.matches || measuredMedian!==Infinity)) || chapter===1 || chapter===2 || chapter===4;
+  const inspecting = chapter<5 && (reduce.matches || (measuredMedian!==Infinity && (film.classList.contains("ready") || missing.size)));
   if(inspecting) inspect();
   const entering=inspecting && !canvas.classList.contains("inspect");
   canvas.classList.toggle("inspect",inspecting);
@@ -293,9 +316,7 @@ function position(y) {
     if (reduce.matches && inspecting) scene?.update({progress:chapter,still:true});
   }
   if (!reduce.matches && inspecting) {
-    const velocity = Math.max(-1,Math.min(1,(p-lastPosition)*16));
-    scene?.update({progress:p,velocity});
-    lastPosition=p;
+    scene?.update({progress:p,pressure:lightFrames && p>0 && p<4.5});
   }
 }
 measure();
@@ -365,7 +386,7 @@ if (reduce.matches) {
   line.textContent = "";
   gsap.to(typing,{n:text.length,duration:1.65,ease:"none",onUpdate:()=>{
     const next=text.slice(0,Math.round(typing.n));
-    if(line.textContent!==next){line.textContent=next;if(current===0)scene?.update({});}
+    if(line.textContent!==next){line.textContent=next;if(current===0 && canvas.dataset.quality!=="STATIC")scene?.update({});}
 
   },scrollTrigger:{trigger:"#arrival",start:"top bottom",end:"bottom top",toggleActions:"play pause resume pause"}});
   sections.forEach(section => {
