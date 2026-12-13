@@ -250,41 +250,67 @@ function diagram(index) {
   }
 }
 
+// Hardware previews never open or replace the reader's explanation.
+let layer=0, unit=-1;
 function highlight(index) {
-  document.querySelectorAll(".slice").forEach((s,i)=>s.classList.toggle("selected", i===index));
-  controls.forEach((b,i) => b.setAttribute("aria-pressed", String(index === i)));
-  select("#plate").textContent=controls[index].textContent;
-  select("#plate").style.setProperty("--rack",index);
-  select("#note").textContent = controls[index].dataset.note;
+  if(layer===index)return;
+  layer=index;
+  document.querySelectorAll(".slice").forEach((s,i)=>s.classList.toggle("selected",i===index));
+  const plate=select("#plate");
+  plate.textContent=controls[index].textContent;
+  plate.style.setProperty("--rack",index);
   scene?.update({layer:index});
 }
-controls.forEach((b,i) => {
-  for (const event of ["focus","mouseenter","click"]) b.addEventListener(event, () => highlight(i));
-});
-highlight(0);
-const morph = {tier:0};
-tiers.forEach((button,index) => button.addEventListener("click", () => {
-  tiers.forEach(b => {
-    b.setAttribute("aria-pressed", String(b === button));
-    document.getElementById(b.getAttribute("aria-controls")).hidden = b !== button;
-  });
-  select(".overlay").classList.toggle("selected",index===1);
-  if (reduce.matches) scene?.update({tier:index});
-  else gsap.to(morph, {tier:index, duration:.55, overwrite:true,
-    onUpdate: () => scene?.update({tier:morph.tier})});
-}));
-
-const units=[...document.querySelectorAll(".units button")];
 function focusUnit(index){
-  if(index<0)return;
-  units.forEach((button,i)=>button.classList.toggle("selected",index===i));
-  select("#unit-note").textContent=index<3 ? controls[index].dataset.note :
-    select(index===3?"#lite":"#rich").textContent;
+  if(index<0 || index===unit)return;
+  unit=index;
   scene?.update({unit:index});
 }
-units.forEach((unit,i)=>{
-  for(const type of ["focus","mouseenter","click"])unit.addEventListener(type,()=>focusUnit(i));
-});
+const units=[...document.querySelectorAll(".units button")];
+const morph={tier:0};
+function compareTier(index){
+  select(".overlay").classList.toggle("selected",index===1);
+  if(reduce.matches || canvas.dataset.quality==="STATIC"){
+    morph.tier=index;
+    scene?.update({tier:index});
+  }else gsap.to(morph,{tier:index,duration:.42,overwrite:true,
+    onUpdate:()=>scene?.update({tier:morph.tier})});
+}
+
+function disclosures(buttons,preview){
+  const section=buttons[0].closest("section");
+  const panels=buttons.map(b=>document.getElementById(b.getAttribute("aria-controls")));
+  let open=-1;
+  function toggle(i){
+    const height=section.offsetHeight;
+    if(open!==-1){
+      panels[open].hidden=true;
+      buttons[open].setAttribute("aria-expanded","false");
+    }
+    open=i===open?-1:i;
+    if(open!==-1){
+      panels[i].hidden=false;
+      buttons[i].setAttribute("aria-expanded","true");
+      preview(i);
+    }
+    if(section.offsetHeight!==height){
+      measure();
+      if(scroll)ScrollTrigger.refresh();
+    }
+  }
+  buttons.forEach((button,i)=>{
+    button.addEventListener("click",()=>toggle(i));
+    button.addEventListener("keydown",event=>{
+      if(event.key==="Escape" && open!==-1)toggle(open);
+    });
+    if(buttons!==tiers){
+      for(const event of ["mouseenter","focus"])button.addEventListener(event,()=>preview(i));
+    }
+  });
+}
+disclosures(controls,highlight);
+disclosures(units,i=>focusUnit(i));
+disclosures(tiers,compareTier);
 
 function fallback() {
   scene?.dispose();
@@ -315,9 +341,7 @@ function inspect() {
     scene = window.createStory(canvas, highlight, lightFrames ? Infinity : measuredMedian, focusUnit);
     if (!scene) fallback();
     else scene.update({
-      unit:units.findIndex(button=>button.classList.contains("selected")),
-      layer:controls.findIndex(b=>b.getAttribute("aria-pressed")==="true"),
-      tier:Number(tiers[1].getAttribute("aria-pressed")==="true")
+      unit,layer,tier:morph.tier
     });
   } catch { fallback(); }
 }
@@ -386,7 +410,7 @@ if (reduce.matches) {
     onComplete:()=>{loading.hidden=true;}});
   setTimeout(()=>{loading.hidden=true;},1000);
   if (matchMedia("(hover:hover) and (pointer:fine)").matches) {
-    for(const button of document.querySelectorAll(".open,.tabs button,.layers button")){
+    for(const button of document.querySelectorAll(".open")){
       button.addEventListener("pointermove", e=>{
         if(e.pointerType!=="mouse")return;
         const r=button.getBoundingClientRect();

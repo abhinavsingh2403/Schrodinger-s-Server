@@ -189,6 +189,18 @@ class TestStory(unittest.TestCase):
         self.assertIn("loadingFrames.size>=(lightFrames?1:4)", js)
         self.assertIn("quality===2 && values.progress!==state.progress", (HERE / "src/scene.js").read_text(encoding="utf8"))
 
+    def test_collapsed_theory(self):
+        ids = re.findall(r'<button aria-expanded="false" aria-controls="([a-z-]+)">', HTML)
+        self.assertEqual(len(ids), 11)
+        self.assertEqual(len(set(ids)), len(ids))
+        for name in ids:
+            self.assertEqual(HTML.count(f'<p id="{name}" hidden>'), 1)
+        self.assertNotIn("data-note=", HTML)
+        player = (HERE / "main.js").read_text(encoding="utf8")
+        self.assertIn('button.addEventListener("click",()=>toggle(i))', player)
+        self.assertIn('event.key==="Escape"', player)
+        self.assertNotIn("aria-pressed", player)
+
     def test_routing_units(self):
         source = (HERE / "src/scene.js").read_text(encoding="utf8")
         self.assertIn("Math.min(.1,t*.2)", source)
