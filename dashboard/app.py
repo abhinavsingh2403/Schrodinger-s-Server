@@ -22,6 +22,7 @@ import statistics
 import sys
 import urllib.error
 import urllib.request
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from urllib.parse import parse_qs, urlparse
@@ -646,7 +647,8 @@ def api_response(server, path, *, include_summary=False):
     return 200, payload
 
 
-# Only these public files are served. Request paths never become filesystem paths.
+# Static files are explicit. Sequence names must match the complete raw path.
+_STORY_FRAME = re.compile(r"/landing/assets/seq(?:-m)?/[0-9]{4}\.webp")
 _STORY_ROOT = Path(__file__).resolve().parents[1] / "landing"
 _STORY_FILES = {
     "/landing/": ("index.html", "text/html; charset=utf-8"),
@@ -672,12 +674,35 @@ def make_dashboard_handler(server_instance: DashboardServer):
                 self.close_connection = True
 
         def end_headers(self):
-            self.send_header("Cache-Control", "no-store")
+            cache = "public, max-age=3600" if getattr(self, "_served_frame", False) else "no-store"
+            self.send_header("Cache-Control", cache)
+            self._served_frame = False
             super().end_headers()
 
         def do_GET(self) -> None:
             parsed = urlparse(self.path)
             path = parsed.path
+
+            raw_path = self.path.partition("?")[0]
+            if _STORY_FRAME.fullmatch(raw_path):
+                assets = _STORY_ROOT / "assets"
+                frame = assets / raw_path.removeprefix("/landing/assets/")
+                try:
+                    if not frame.resolve().is_relative_to(assets.resolve()) or not frame.is_file():
+                        raise FileNotFoundError
+                    body = frame.read_bytes()
+                except (OSError, RuntimeError):
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "image/webp")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self._served_frame = True
+                self.end_headers()
+                self.wfile.write(body)
+                return
 
             if path == "/landing":
                 self.send_response(302)

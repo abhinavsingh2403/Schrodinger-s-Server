@@ -13,7 +13,9 @@ def request(path, tmp_path):
     status, headers = [], {}
     handler.send_response = status.append
     handler.send_header = headers.__setitem__
-    handler.end_headers = lambda: None
+    handler.request_version = "HTTP/1.1"
+    handler._headers_buffer = []
+    handler.flush_headers = lambda: None
     handler.do_GET()
     return status[0], headers, handler.wfile.getvalue()
 
@@ -57,3 +59,35 @@ def test_browser_disconnect_closes_only_that_request(tmp_path):
     handler.handle()
     assert handler.close_connection
     assert request("/landing/", tmp_path)[0] == 200
+
+
+def test_webp_cache_and_strict_frame_names(tmp_path, monkeypatch):
+    from dashboard import app
+
+    root = tmp_path / "story"
+    monkeypatch.setattr(app, "_STORY_ROOT", root)
+    for folder in ("seq", "seq-m"):
+        directory = root / "assets" / folder
+        directory.mkdir(parents=True)
+        for name in ("0001.webp", "001.webp", "00001.webp", "0001.jpg", "0001.webp.bak"):
+            (directory / name).write_bytes(b"fixture")
+        status, headers, body = request(f"/landing/assets/{folder}/0001.webp", tmp_path)
+        assert status == 200 and body == b"fixture"
+        assert headers["Content-Type"] == "image/webp"
+        assert headers["Cache-Control"] == "public, max-age=3600"
+        assert headers["X-Content-Type-Options"] == "nosniff"
+
+    for name in ("001.webp", "00001.webp", "0001.jpg", "0001.webp.bak", "0002.webp",
+                 "../seq/0001.webp", "%2e%2e/seq/0001.webp", "..%2Fseq%2F0001.webp",
+                 "0001.webp;extra", "0001.webp/../0001.webp", "0001%2ewebp"):
+        status, headers, _ = request("/landing/assets/seq/" + name, tmp_path)
+        assert status == 404, name
+        assert headers["Cache-Control"] == "no-store"
+
+
+def test_non_frame_routes_are_not_cached(tmp_path):
+    for path in ("/", "/landing/", "/landing/main.js", "/landing/assets/gsap.min.js",
+                 "/landing/style.css", "/api/sessions"):
+        status, headers, _ = request(path, tmp_path)
+        assert status == 200
+        assert headers["Cache-Control"] == "no-store"
