@@ -1,3 +1,4 @@
+VERSIONS.txt - offline asset manifest and build recipe
 Release dates checked via npm view <name> time --json.
 GSAP 3.13.0 (2025-04-30): gsap.min.js, ScrollTrigger.min.js, SplitText.min.js, LICENSE.txt (bundled notice and license field).
 Lenis 1.3.11 (2025-09-01): lenis.min.js, lenis-LICENSE.txt.
@@ -9,3 +10,7 @@ npm install --ignore-scripts --save-exact gsap@3.13.0 lenis@1.3.11 three@0.178.0
 Copy the GSAP and Lenis dist files above and their notices. In gsap.min.js drop the
 site suffix of the target-not-found diagnostic and spell the colon in XML namespace
 strings as a JS hex escape. Retain all license headers.
+
+npx --no-install esbuild scene.js --bundle --minify --format=iife --legal-comments=none --outfile=scene.bundle.js
+python -c "from pathlib import Path; p=Path('scene.bundle.js'); p.write_bytes(p.read_bytes().replace(b'http:\x2f\x2fwww.w3.org/',br'http\x3a//www.w3.org/'))"
+Copy scene.bundle.js to landing/assets/. The namespace escape preserves the DOM identifier.

@@ -1,0 +1,227 @@
+// One local renderer. The page drives the camera and asks for frames only on change.
+import {
+  AmbientLight, BoxGeometry, BufferGeometry, Color, DirectionalLight, EdgesGeometry,
+  Float32BufferAttribute, Group, Line, LineBasicMaterial, LineSegments, Mesh,
+  MeshBasicMaterial, MeshStandardMaterial, OrthographicCamera, Points, PointsMaterial,
+  Raycaster, Scene, Vector3, WebGLRenderer
+} from 'three';
+
+const mint = 0x78f5d2, brass = 0xffce85, steel = 0x295964, dark = 0x102837;
+const clamp = n => Math.max(0, Math.min(n, 1));
+const smooth = n => clamp(n) ** 2 * (3 - 2 * clamp(n));
+
+window.createStory = (canvas, focusLayer) => {
+  const low = navigator.hardwareConcurrency <= 4;
+  const mobile = innerWidth < 850;
+  const context = canvas.getContext('webgl2', {alpha: true, antialias: !low});
+  if (!context) return null;
+  const renderer = new WebGLRenderer({canvas, context, alpha: true});
+  const scene = new Scene();
+  const camera = new OrthographicCamera(-4.6, 4.6, 4.6, -4.6, .1, 80);
+  const sun = new DirectionalLight(0xc9ffff, 2.6);
+  sun.position.set(4, 8, 6);
+  scene.add(sun, new AmbientLight(0xd2eeff, 1.2));
+  const cube = new BoxGeometry(), outline = new EdgesGeometry(cube);
+  const materials = new Map();
+  function material(type, color) {
+    const key = type.name + color;
+    if (!materials.has(key)) materials.set(key, new type({color}));
+    return materials.get(key);
+  }
+  function place(root, item, x=0, y=0, z=0) {
+    root.add(item);
+    item.position.set(x, y, z);
+    return item;
+  }
+  function box(root, x, y, z, w, h, d, color=dark, edge=steel) {
+    const item = place(root, new Mesh(cube, material(edge ? MeshStandardMaterial : MeshBasicMaterial, color)), x,y,z);
+    item.scale.set(w,h,d);
+    if (edge) item.add(new LineSegments(outline, material(LineBasicMaterial, edge)));
+    return item;
+  }
+  function wire(root, coords, color=steel) {
+    const geometry = new BufferGeometry().setFromPoints(coords.map(v => new Vector3(...v)));
+    return place(root, new Line(geometry, material(LineBasicMaterial, color)));
+  }
+  function tray(root, y, width=4.4, depth=3, edge=steel) {
+    const group = place(root, new Group(),0,y);
+    group.userData.body = box(group,0,0,0,width,.42,depth,dark,edge);
+    box(group,0,-.26,0,width-.26,.1,depth-.26,0x071923,null);
+    for(let i=0;i<6;i++) box(group,-width/2+.28+i*.15,0,depth/2+.01,.065,.17,.025,i<2?mint:steel,null);
+    box(group,width/2-.55,0,depth/2+.01,.66,.08,.025,brass,null);
+    for(let i=0;i<4;i++) {
+      const x = i*.18-width*.38;
+      wire(group,[[x,.22,depth*.46],[x,.22,.45],[x+.45,.22,0],[width*.32,.22,0]],steel);
+    }
+    return group;
+  }
+  const groups = Array.from({length:7},()=>place(scene,new Group()));
+  const [terminal, lanes, stack, route, personas, ledger, end] = groups;
+
+  // Terminal bezel with a drawn cat insignia and a stream entering from the left.
+  tray(terminal,-1.65,5.5,3.5);
+  const screen = place(terminal,new Group(),0,.35,-.48);
+  screen.rotation.x = -.14;
+  box(screen,0,0,0,5.4,3.4,.42,dark,mint);
+  box(screen,0,0,.23,5.02,3.02,.08,0x06151e,steel);
+  for(let i=0;i<3;i++) box(screen,-2.2+i*.2,1.26,.28,.1,.1,.02,i===0?brass:mint,null);
+  wire(screen,[[-2.5,1,.29],[2.5,1,.29]]);
+  const cat = [[-1,.78],[-.45,.42],[.45,.42],[1,.78],[1.07,-.27],[.84,-.72],[.36,-.94],[-.36,-.94],[-.84,-.72],[-1.07,-.27],[-1,.78]];
+  wire(screen,cat.map(([x,y])=>[x,y,.29]),mint);
+  for(const side of [-1,1]) {
+    wire(screen,[[side*.64,-.08,.3],[side*.34,-.21,.3]],brass);
+    for(const y of [-.4,-.58]) wire(screen,[[side*.55,y,.3],[side*1.62,y-.1,.3]],mint);
+  }
+  wire(screen,[[-.12,-.39,.3],[0,-.5,.3],[.12,-.39,.3]],mint);
+  for(let i=0;i<4;i++) box(terminal,.18,-1.4,.1+i*.28,3.6,.04,.15,steel,null);
+
+  // Deterministic packet field, shared across the opening and budget views.
+  function cloud(root, count, color) {
+    const pos = new Float32BufferAttribute(new Float32Array(count*3),3);
+    const geo = new BufferGeometry();
+    geo.setAttribute('position',pos);
+    const points = place(root,new Points(geo,new PointsMaterial({color,size:.055})));
+    points.frustumCulled=false;
+    return pos;
+  }
+  const count = low || mobile ? 280 : 1100;
+  const stream = cloud(terminal,count,mint);
+  const regular = cloud(lanes,count*.9,mint), upgraded = cloud(lanes,count*.1,brass);
+  function packets(field, t, branch) {
+    for(let i=0;i<field.count;i++) {
+      const u=(i*.61803399+t)%1, a=i*2.4, r=(.1+(i%19)/19)*.42;
+      if(!branch) field.setXYZ(i, -4.5+u*4, Math.sin(a+u*5)*r*(2-u)-.95, 3-u*2+Math.cos(a)*r);
+      else field.setXYZ(i,-3.8+u*6,branch*smooth((u-.32)*2.4)+Math.sin(a)*r*.65,Math.cos(a)*r);
+    }
+    field.needsUpdate=true;
+  }
+  for(const side of [-1,1]) {
+    const group=tray(lanes,side*1.55,1.8,1.8,side>0?brass:mint);
+    group.position.x=2.75;
+    if(side>0) tray(group,.6,1.6,1.6,brass);
+  }
+
+  const layers = Array.from({length:4},(_,i)=>tray(stack,(1.5-i)*1.25,4.6,3.2));
+  const pick = new Raycaster();
+  const targets = layers.map(l=>l.userData.body);
+  for(const x of [-1.9,1.9]) wire(stack,[[x,-2,-1.25],[x,2,-1.25]],mint);
+
+  const path = [[-2.6,1.7,0],[0,0,0],[2.6,-1.7,0]];
+  path.forEach(([x,y],i)=>{
+    const g=tray(route,y,2.1,1.6,i===1?brass:mint);
+    g.position.x=x;
+    return g;
+  });
+  wire(route,path,mint);
+  wire(route,[path[0],[-2.6,-1.7,0],path[2]],brass);
+  const packet=box(route,0,0,0,.29,.29,.29,brass,null);
+
+  const base=tray(personas,-.85,5,3.5,mint);
+  const enhanced=tray(personas,.65,4.7,3.3,brass);
+  for(let i=0;i<5;i++) box(enhanced,-1.5+i*.75,.48,0,.48,.55,1.4,steel,brass);
+  const rows=Array.from({length:5},(_,i)=>{
+    const row=place(ledger,new Group(),0,(2-i)*.88);
+    box(row,0,0,0,5.4,.66,.2,dark,steel);
+    box(row,-2.28,0,.11,.22,.22,.02,mint,null);
+    for(let j=0;j<6;j++) box(row,-1.7+j*.26,0,.11,.13,.12,.02,steel,null);
+    box(row,1.67,0,.11,1.3,.09,.02,brass,null);
+    return row;
+  });
+  for(let i=0;i<3;i++) {
+    const ring=wire(end,Array.from({length:97},(_,j)=>{
+      const a=j*Math.PI/48;
+      return [3*Math.cos(a),1.35*Math.sin(a),0];
+    }),i===1?brass:mint);
+    ring.rotation.z=i*Math.PI/3;
+  }
+  box(end,0,0,0,1.1,1.1,1.1,dark,mint).rotation.set(.5,.5,.2);
+
+  let viewport, visible=true, frame=0, disposed=false;
+  const state={progress:0, x:0, y:0, layer:0, tier:0, intro:0, still:false};
+  function resize() {
+    const w=innerWidth,h=innerHeight, small=w<850;
+    renderer.setPixelRatio(Math.min(devicePixelRatio,low || small ? 1 : 1.5));
+    renderer.setSize(w,h,false);
+    const size=Math.min(small ? w : w*.52, small ? h*.39 : h*.88);
+    viewport={x:(small?w*.5:w*.741)-size/2,y:(small?h*.245:h*.49)-size/2,size};
+    renderer.setViewport(viewport.x,viewport.y,size,size);
+    renderer.setScissor(viewport.x,viewport.y,size,size);
+    renderer.setScissorTest(true);
+    invalidate();
+  }
+  function draw() {
+    frame=0;
+    if(disposed || document.hidden || !visible) return;
+    const p=state.progress;
+    groups.forEach((g,i)=>{
+      const gap=p-i;
+      const scale=1-smooth((Math.abs(gap)-.16)/.69);
+      g.visible=scale>.001;
+      if(!g.visible)return;
+      g.scale.setScalar(scale);
+      g.position.y=gap*4;
+      g.rotation.y=.46+gap*.55;
+      g.rotation.x=.29+state.y*.09;
+    });
+    const orbit = -.29*Math.sin((p-2)*Math.PI) - state.x*.12;
+    camera.position.set(11*Math.sin(orbit),1,11*Math.cos(orbit));
+    camera.lookAt(0,0,0);
+    if(terminal.visible)packets(stream,p*.7+state.intro,0);
+    if(lanes.visible) {
+      packets(regular,p*1.4,-1.55);
+      packets(upgraded,p*1.4,1.55);
+    }
+    if(stack.visible) layers.forEach((l,i)=>{
+      l.position.z=state.layer === i ? .48 : 0;
+      l.userData.body.material=material(MeshStandardMaterial,state.layer===i?0x327c76:dark);
+      l.userData.body.children[0].material=material(LineBasicMaterial,state.layer===i?brass:steel);
+    });
+    const travel=state.still?1:clamp((p-2.57)/.76);
+    packet.position.set(-2.6+5.2*travel,1.7-3.4*travel,.94);
+    base.position.y=-.25-state.tier*.6;
+    enhanced.scale.setScalar(.54+state.tier*.46);
+    enhanced.position.y=.45+state.tier*.5;
+    enhanced.position.x=1.9*(1-state.tier);
+    if(ledger.visible)rows.forEach((row,i)=>{ row.position.x=4*(1-smooth((p-4.42-i*.055)*3)); });
+    renderer.render(scene,camera);
+  }
+  function invalidate() {
+    if(!frame && !disposed && !document.hidden && visible) frame=requestAnimationFrame(draw);
+  }
+  function hover(e) {
+    if(Math.abs(state.progress-2)>.35 || e.pointerType!=='mouse')return;
+    const {x,y,size}=viewport;
+    pick.setFromCamera({x:(e.clientX-x)*2/size-1,y:(innerHeight-e.clientY-y)*2/size-1},camera);
+    const hit=pick.intersectObjects(targets,false)[0];
+    if(hit)focusLayer(targets.indexOf(hit.object));
+  }
+  function visibility() {
+    if(document.hidden || !visible){cancelAnimationFrame(frame);frame=0;}
+    else invalidate();
+  }
+  const observer=new IntersectionObserver(entries=>{
+    visible=entries[0].isIntersecting;
+    visibility();
+  });
+  observer.observe(canvas);
+  document.addEventListener('visibilitychange',visibility);
+  window.addEventListener('resize',resize);
+  window.addEventListener('pointermove',hover);
+  resize();
+  return {
+    update(values){Object.assign(state,values);invalidate();},
+    dispose(){
+      disposed=true;
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      document.removeEventListener('visibilitychange',visibility);
+      window.removeEventListener('resize',resize);
+      window.removeEventListener('pointermove',hover);
+      const resources=new Set(materials.values());
+      scene.traverse(o=>{if(o.geometry)resources.add(o.geometry);if(o.material)resources.add(o.material);});
+      resources.forEach(r=>r.dispose());
+      renderer.dispose();
+    }
+  };
+};
+
