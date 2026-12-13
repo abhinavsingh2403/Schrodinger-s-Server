@@ -179,7 +179,7 @@ async function decode(n, version){
     }
     cache.set(n,bitmap);
     film.dataset.decodedBytes=String(bitmap.width*bitmap.height*4*cache.size);
-    schedule();
+    if(painted!==wanted)schedule();
   } catch {
     if(version===generation)missing.add(n);
   } finally {
@@ -190,14 +190,15 @@ async function decode(n, version){
   }
 }
 function fill(){
-  if(document.hidden || !active)return;
+  if(document.hidden || !active || loadingFrames.size>=(lightFrames?1:4))return;
   if(lightFrames && canvas.dataset.quality==="STATIC"){
     if(!loadingFrames.size && !cache.has(wanted) && !missing.has(wanted))decode(wanted,generation);
     return;
   }
+  if(cache.has(wanted) && reduce.matches)return;
   const candidates=[wanted];
   if(!reduce.matches && film.classList.contains("ready")){
-    if(!lightFrames && wanted<=12) for(let i=1;i<=12;i++)candidates.push(i);
+    if(!lightFrames && wanted===1) for(let i=2;i<=12;i++)candidates.push(i);
     for(let i=1;i<=(lightFrames?2:18);i++){
       candidates.push(wanted+direction*i);
       if(i<=6)candidates.push(wanted-direction*i);
@@ -421,7 +422,7 @@ if (reduce.matches) {
     }
   }
   document.fonts.ready.then(()=>ScrollTrigger.refresh());
-  scroll = new Lenis({autoRaf:false, duration:.95});
+  scroll = new Lenis({autoRaf:false, duration:.8});
   scroll.on("scroll", ScrollTrigger.update);
   // Stop feeding the scroll integrator at rest. Native scrolling still drives ScrollTrigger.
   const tick = t => {
@@ -436,10 +437,15 @@ if (reduce.matches) {
   gsap.ticker.lagSmoothing(0);
   gsap.ticker.add(tick);
   const playhead = {y:scrollY};
-  const end = () => document.documentElement.scrollHeight-innerHeight;
-  gsap.fromTo(playhead,{y:0},{y:end,ease:"none",onUpdate:() => position(playhead.y),
-    scrollTrigger:{start:0,end, scrub:.32,invalidateOnRefresh:true,onRefreshInit:measure}});
-  gsap.to("#progress",{scaleX:1,ease:"none",scrollTrigger:{start:0,end,scrub:true}});
+  const progress=select("#progress");
+  let scrollRange=1;
+  const end = () => (scrollRange=Math.max(1,document.documentElement.scrollHeight-innerHeight));
+  gsap.fromTo(playhead,{y:0},{y:end,ease:"none",onUpdate:() => {
+    position(playhead.y);
+    progress.style.transform=`scaleX(${playhead.y/scrollRange})`;
+  },
+    scrollTrigger:{start:0,end, scrub:.14,invalidateOnRefresh:true,onRefreshInit:measure}});
+
   const line = select("#command"), text = line.textContent;
   const typing = {n:0};
   line.textContent = "";
