@@ -244,10 +244,11 @@ if (!reduce.matches) {
   requestAnimationFrame(function sample(t){
     if(last && !document.hidden) samples.push(t-last);
     last=t;
-    if(samples.length<60) requestAnimationFrame(sample);
+    if(samples.length<12) requestAnimationFrame(sample);
     else {
       samples.sort((a,b)=>a-b);
-      measuredMedian=(samples[29]+samples[30])*.5;
+      measuredMedian=(samples[5]+samples[6])*.5;
+      position(scrollY);
     }
   });
 }
@@ -276,11 +277,12 @@ function position(y) {
   const chapter = Math.round(p);
   // Align exact chapter stops after ScrollTrigger rounds the document position.
   seek(reduce.matches || Math.abs(p-chapter)<.002 ? chapter : p);
-  const inspecting = chapter===2 || chapter===4;
+  const inspecting = (chapter===0 && (reduce.matches || measuredMedian!==Infinity)) || chapter===2 || chapter===4;
   if(inspecting) inspect();
+  const entering=inspecting && !canvas.classList.contains("inspect");
   canvas.classList.toggle("inspect",inspecting);
   select("#fallback").style.visibility=inspecting?"visible":"hidden";
-  if (chapter !== current) {
+  if (chapter !== current || entering) {
     current = chapter;
     if (canvas.hidden) diagram(chapter);
     ticks.forEach((tick,i) => tick.classList.toggle("current", i === current));
@@ -362,7 +364,8 @@ if (reduce.matches) {
   const typing = {n:0};
   line.textContent = "";
   gsap.to(typing,{n:text.length,duration:1.65,ease:"none",onUpdate:()=>{
-    line.textContent=text.slice(0,Math.round(typing.n));
+    const next=text.slice(0,Math.round(typing.n));
+    if(line.textContent!==next){line.textContent=next;if(current===0)scene?.update({});}
 
   },scrollTrigger:{trigger:"#arrival",start:"top bottom",end:"bottom top",toggleActions:"play pause resume pause"}});
   sections.forEach(section => {

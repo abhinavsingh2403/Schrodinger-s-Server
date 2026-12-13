@@ -1,6 +1,7 @@
-// Two interactive inserts against the Cycles hall. Static shots stay on the film canvas.
+// Interactive inserts against the Cycles hall. Static shots stay on the film canvas.
 import {
-  ACESFilmicToneMapping, AmbientLight, BoxGeometry, CatmullRomCurve3, Color,
+  AdditiveBlending, CanvasTexture, CapsuleGeometry, LinearFilter, MeshBasicMaterial,
+  OctahedronGeometry, SRGBColorSpace, TubeGeometry, ACESFilmicToneMapping, AmbientLight, BoxGeometry, CatmullRomCurve3, Color,
   DirectionalLight, Group, InstancedMesh, Matrix4, Mesh,
   MeshPhysicalMaterial, MeshStandardMaterial, PCFSoftShadowMap, PerspectiveCamera,
   PlaneGeometry, PMREMGenerator, Raycaster, Scene, Vector2, Vector3, WebGLRenderer
@@ -143,6 +144,99 @@ window.createStory = (canvas, focusLayer, medianMs) => {
     }
     block(cabinet,satin,.72,0,1.09,.045,.65,.085,true);
   }
+  // Each insert shares the rack camera, lights, finish and floor.
+  const compact=innerWidth<850;
+  const cheaper=new MeshStandardMaterial({color:glass.color,transparent:true,opacity:.34,roughness:.2});
+  const panes=[];
+  function pane(group,x,y,z,w,h,d,bevel=false){
+    const panel=block(group,cheaper,x,y,z,w,h,d,bevel);
+    panes.push(panel);
+    return panel;
+  }
+  function insert(){
+    const group=new Group();
+    scene.add(group);
+    return group;
+  }
+  function cable(group,points,core=teal){
+    const curve=new CatmullRomCurve3(points.map(v=>new Vector3(...v)));
+    const segments=compact?9:20;
+    part(group,new TubeGeometry(curve,segments,.048,5,false),dark,0,0,0);
+    part(group,new TubeGeometry(curve,segments,.012,4,false),core,0,.038,.022);
+    return curve;
+  }
+  const bead=new OctahedronGeometry(.072);
+  const axis=new Vector3(0,1,0), point=new Vector3(), tangent=new Vector3();
+  function messenger(group,mat){
+    const head=part(group,new CapsuleGeometry(.072,.11,2,6),mat,0,0,0);
+    return (curve,t)=>{
+      curve.getPointAt(t,head.position);
+      head.quaternion.setFromUnitVectors(axis,curve.getTangentAt(t,tangent));
+    };
+  }
+
+  const arrival=insert();
+  block(arrival,graphite,.25,-1.12,0,3.5,.78,1.8,true);
+  block(arrival,dark,.25,-1.12,.91,3.32,.63,.04);
+  pane(arrival,.25,-1.12,.978,3.31,.6,.025);
+  block(arrival,dark,-.25,-1.12,.999,2.17,.46,.002);
+  const vents=compact?16:48;
+  repeat(arrival,new PlaneGeometry(1.85/vents,.34),satin,vents,i=>[-1.22+2*i/vents,-1.12,1.014]);
+  for(const side of [-1.41,1.91])block(arrival,satin,side,-1.12,.99,.066,.57,.09);
+  repeat(arrival,new BoxGeometry(.088,.064,.018),steel,6,i=>[.99+i*.127,-1.09,1.006]);
+  const lamps=repeat(arrival,new BoxGeometry(.072,.045,.04),teal,6,i=>[.99+i*.127,-1.09,1.02]);
+  block(arrival,satin,0,-.65,0,1.48,.095,.7);
+  block(arrival,steel,0,-.34,0,.28,.67,.22);
+  block(arrival,graphite,0,.79,0,4.34,1.84,.16,true);
+  const terminal="$ ssh -tt -p 2222 root@127.0.0.1";
+  const panel=document.createElement("canvas");
+  panel.width=1024;
+  panel.height=400;
+  const ink=panel.getContext("2d"), display=new CanvasTexture(panel);
+  display.colorSpace=SRGBColorSpace;
+  display.generateMipmaps=false;
+  display.minFilter=LinearFilter;
+  part(arrival,new PlaneGeometry(4.04,1.56),new MeshBasicMaterial({map:display}),0,.79,.121);
+  pane(arrival,0,.79,.105,4.16,1.66,.014);
+  let written="";
+  function typeLine(still){
+    const message=still ? terminal : terminal.slice(0,2+document.getElementById("command").textContent.length);
+    const line=message+(still || message===terminal || Math.floor(performance.now()/400)%2 ? "" : "|");
+    if(line===written)return;
+    written=line;
+    ink.fillStyle="#040e16";
+    ink.fillRect(0,0,1024,400);
+    ink.fillStyle="#a3eece";
+    ink.font="46px monospace";
+    ink.fillText(line,34,214,962);
+    display.needsUpdate=true;
+  }
+  const ingress=cable(arrival,[[-2.22,-1.35,.4],[-2,-1.84,1.1],[-1.35,-1.79,1.64],[-1.17,-1.12,1]]);
+  const travel=messenger(arrival,teal);
+  const tail=repeat(arrival,bead,new MeshBasicMaterial({color:0x87eeda,blending:AdditiveBlending,
+    transparent:true,opacity:.44,depthWrite:false}),16,()=>[0,0,0]);
+  tail.frustumCulled=false;
+  const pose=new Matrix4();
+  function visit(t,still){
+    typeLine(still);
+    travel(ingress,t);
+    lamps.count=Math.round(6*Math.max(0,(t-.8)*5));
+    for(let i=0;i<tail.count;i++){
+      const size=(1-i/tail.count)*.86;
+      ingress.getPointAt(Math.max(0,t-.016*(i+1)),point);
+      tail.setMatrixAt(i,pose.makeScale(size,size,size).setPosition(point));
+    }
+    tail.instanceMatrix.needsUpdate=true;
+  }
+  const inserts=[arrival,null,layers,null,pair];
+  // Count instanced geometry as rendered, including every copy.
+  for(const group of inserts){
+    if(!group || group===layers || group===pair)continue;
+    group.userData.faces=0;
+    group.traverse(({geometry:g,count=1})=>{
+      if(g)group.userData.faces+=(g.index||g.attributes.position).count*count/3;
+    });
+  }
   const pick=new Raycaster();
   const post=!low && context.getExtension("EXT_color_buffer_float") ? effects(renderer,scene,camera) : null;
   const state={progress:2,layer:0,tier:0,still:false,enabled:false,x:0,y:0};
@@ -192,9 +286,17 @@ window.createStory = (canvas, focusLayer, medianMs) => {
     if(!monitor)measure(now);
     const fixed=state.still||quality===3;
     const p=state.progress;
-    layers.visible=p<3;
-    pair.visible=!layers.visible;
-    rail.getPoint(fixed ? .5 : Math.min(1,Math.max(0,.5+p-Math.round(p))),camera.position);
+    const chapter=Math.round(p);
+    const group=inserts[chapter];
+    inserts.forEach(item=>{if(item)item.visible=item===group;});
+    if(!group)return;
+    const t=fixed?1:Math.max(0,Math.min(1,chapter===0?p*2:p-chapter+.5));
+    if(group.userData.faces){
+      canvas.dataset.faces=group.userData.faces;
+      for(const panel of panes)panel.material=quality===0 ? glass : cheaper;
+    }
+    if(group===arrival)visit(t,fixed);
+    rail.getPoint(fixed ? .5 : chapter===0 ? .23+.24*t : Math.min(1,Math.max(0,.5+p-Math.round(p))),camera.position);
     if(!fixed){camera.position.x+=state.x;camera.position.y+=state.y*.65;}
     camera.lookAt(0,0,0);
     layers.children.forEach((row,i)=>{
@@ -253,6 +355,8 @@ window.createStory = (canvas, focusLayer, medianMs) => {
       });
       resources.forEach(r=>r.dispose());
       key.shadow.dispose();
+      display.dispose();
+      cheaper.dispose();
       post?.dispose();
       renderer.dispose();
     }

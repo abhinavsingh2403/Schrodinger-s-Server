@@ -176,6 +176,15 @@ class TestStory(unittest.TestCase):
         self.assertIn("SIL OPEN FONT LICENSE", (HERE / "assets/manrope-LICENSE.txt").read_text().upper())
         self.assertIn("manrope.woff2", (HERE / "style.css").read_text())
 
+    def test_gateway_line(self):
+        source = (HERE / "src/scene.js").read_text(encoding="utf8")
+        prompt = re.search(r'<code><b>(.*?)</b> <span id="command">(.*?)</span>', HTML)
+        self.assertEqual(re.search(r'const terminal="(.*?)";', source)[1],
+                         " ".join(prompt.groups()))
+        for piece in ("new CanvasTexture", "new TubeGeometry", "new CapsuleGeometry",
+                      "display.dispose()", "display.needsUpdate"):
+            self.assertIn(piece, source)
+
     def test_procedural_camera_and_streams(self):
         source = (HERE / "src/scene.js").read_text(encoding="utf8")
         self.assertIn("new CatmullRomCurve3", source)
