@@ -21,9 +21,13 @@
   <div id="progress"></div>
 </header>
 <button id="loading" hidden>Skip intro ↗</button>
-<div id="cursor" hidden></div>
-<div class="scope" aria-hidden="true"><span></span></div>
-<canvas id="world" role="img" aria-label="Illustration of an SSH connection, the session budget, system layers, tier decisions and the decision log"></canvas>
+<canvas id="film" role="img" aria-label="A camera moves between server racks along optical fibres toward the session ledger."></canvas>
+<div class="veil" aria-hidden="true"></div>
+<svg class="grain" aria-hidden="true" width="100%" height="100%">
+ <filter id="stock"><feTurbulence type="fractalNoise" baseFrequency=".76" numOctaves="2" stitchTiles="stitch"/></filter>
+ <rect width="100%" height="100%" filter="url(#stock)"/>
+</svg>
+<canvas id="world" role="img" aria-label="Interactive server hardware for the architecture and persona comparisons"></canvas>
 <svg id="fallback" hidden viewBox="0 0 320 280" role="img" aria-label="SSH session story diagram">
  <defs>
    <g id="slab"><path d="M40 0 160 -36 280 0 160 36Z M40 0V14L160 50 280 14V0" fill="#123139"/><path d="M164 42 180 37" stroke="#ffce85"/></g>
@@ -38,7 +42,7 @@
  <rect x="58" y="27" width="144" height="40" rx="6"/><text x="130" y="52">Sensor</text><rect x="58" y="117" width="144" height="40" rx="6"/><text x="130" y="142">Gatekeeper</text><rect x="58" y="207" width="144" height="40" rx="6"/><text x="130" y="232">Tier</text><text transform="translate(289 141) rotate(90)">Fallback</text></g>
  <g class="drawing"><use href="#slab" y="167"/><use class="overlay" href="#slab" y="96"/></g>
  <g class="drawing"><g transform="translate(0 42)"><rect x="34" width="252" height="40" rx="4"/><text x="125" y="25">Masked visitor</text><path class="branch" d="M215 20h45"/></g><g transform="translate(0 94)"><rect x="34" width="252" height="40" rx="4"/><text x="125" y="25">Stage</text><path class="branch" d="M215 20h45"/></g><g transform="translate(0 146)"><rect x="34" width="252" height="40" rx="4"/><text x="125" y="25">Tier</text><path class="branch" d="M215 20h45"/></g><g transform="translate(0 198)"><rect x="34" width="252" height="40" rx="4"/><text x="125" y="25">Provenance</text><path class="branch" d="M215 20h45"/></g></g>
- <g class="drawing"><ellipse cx="160" cy="140" rx="128" ry="52" transform="rotate(0 160 140)"/><ellipse cx="160" cy="140" rx="128" ry="52" transform="rotate(60 160 140)"/><ellipse cx="160" cy="140" rx="128" ry="52" transform="rotate(120 160 140)"/></g>
+ <g class="drawing"><path d="M48 212H274M80 200V101H116V200M144 200V58H180V200M208 200V145H244V200"/></g>
 </svg>
 <main>
 <section id="arrival">
@@ -47,7 +51,7 @@
   <h1>An unknown <em>visitor</em></h1>
   <p>A visitor opens an SSH connection. What should the server show them?</p>
   <small>Source: SPEC.md</small>
-  <div class="terminal"><div><i></i><i></i><i></i> Simulated terminal</div><code><b>$</b> <span id="command">ssh -tt -p 2222 root@127.0.0.1</span><b aria-hidden="true">▍</b></code></div>
+  <div class="terminal"><div> Simulated terminal</div><code><b>$</b> <span id="command">ssh -tt -p 2222 root@127.0.0.1</span><b aria-hidden="true">▍</b></code></div>
   <small>Source: docs/STUDY_PROTOCOL.md</small>
  </div>
 </section>
@@ -66,6 +70,7 @@
    <button aria-pressed="false" data-note="The policy checks the upgrade budget and keeps existing tiers.">Policy &amp; budget</button>
    <button aria-pressed="false" data-note="Visitor memory links past decisions to a derived visitor identifier.">Visitor memory</button>
  </div>
+ <div id="plate" aria-hidden="true">Sensor</div>
  <p id="note" aria-live="polite">Cowrie presents an emulated Debian shell and reports session events.</p>
  <small>Source: docs/ARCHITECTURE.md · gatekeeper/policy.py</small>
 </div></section>

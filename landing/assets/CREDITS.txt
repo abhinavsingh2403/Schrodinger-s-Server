@@ -4,3 +4,4 @@ Lenis MIT (lenis-LICENSE.txt): lenis.min.js.
 Three.js MIT (three-LICENSE.txt): bundled in scene.bundle.js with original procedural scene code.
 Manrope variable Latin (SIL OFL 1.1, manrope-LICENSE.txt): manrope.woff2.
 Original diagrams, shaders and page code. No tutorial code or third-party artwork incorporated.
+seq/ and seq-m/ - Original procedural Blender 4.5.3 Cycles CPU renders, encoded with Pillow. No third-party models, textures or HDRIs.

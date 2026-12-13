@@ -103,17 +103,44 @@ class TestStory(unittest.TestCase):
             for value in number.findall(text):
                 self.assertIn(value, number.findall(evidence), (value, paths))
 
+    def test_film(self):
+        js = (HERE / "main.js").read_text(encoding="utf8")
+        count = int(re.search(r"const FRAME_COUNT = (\d+);", js)[1])
+        self.assertGreater(count, 12)
+        self.assertIn("cache.size>=36", js)
+        for folder, budget, dimensions in [("seq", 12_000_000, (1280,720)),
+                                           ("seq-m", 4_000_000, (640,360))]:
+            frames = sorted((HERE / "assets" / folder).iterdir())
+            self.assertEqual([p.name for p in frames], [f"{i:04d}.webp" for i in range(1,count+1)])
+            self.assertLessEqual(sum(p.stat().st_size for p in frames), budget)
+            for frame in frames:
+                data = frame.read_bytes()
+                self.assertEqual(data[:4], b"RIFF")
+                self.assertEqual(data[8:16], b"WEBPVP8 ")
+                self.assertEqual(int.from_bytes(data[4:8],"little")+8, len(data))
+                self.assertEqual(tuple(int.from_bytes(data[i:i+2],"little") for i in (26,28)), dimensions)
+        self.assertIn("createImageBitmap", js)
+        self.assertIn("new Image()", js)
+
+    def test_no_build_artifacts(self):
+        import subprocess
+        tracked = subprocess.check_output(["git","ls-files","--","."], cwd=HERE, text=True)
+        self.assertNotRegex(tracked, r"__pycache__|\.blend|\.pyc|node_modules|\.cache")
+
     def test_distribution(self):
         assets = HERE / "assets"
         versions = (assets / "VERSIONS.txt").read_text(encoding="utf8")
         credits = (assets / "CREDITS.txt").read_text(encoding="utf8")
         self.assertLess((assets / "manrope.woff2").stat().st_size, 120_000)
         for asset in assets.iterdir():
+            if asset.is_dir():
+                self.assertIn(asset.name, ("seq","seq-m"))
+                continue
             self.assertIn(asset.name, credits)
             self.assertIn(asset.name, versions)
         files = [f for f in HERE.rglob("*") if f.is_file() and "__pycache__" not in f.parts]
-        self.assertLess(sum(f.stat().st_size for f in files), 2_000_000)
-        self.assertLess(sum(f.stat().st_size for f in files if f.parent != assets), 300_000)
+        self.assertLess(sum(f.stat().st_size for f in files), 20_000_000)
+        self.assertLess(sum(f.stat().st_size for f in files if assets not in f.parents), 300_000)
         bundle = assets / "scene.bundle.js"
         self.assertLess(bundle.stat().st_size, 800_000)
         code = bundle.read_text(encoding="utf8")
@@ -122,7 +149,7 @@ class TestStory(unittest.TestCase):
         self.assertNotIn('type="module"', HTML)
 
     def test_story_structure(self):
-        self.assertEqual(HTML.count("<canvas "), 1)
+        self.assertEqual(HTML.count("<canvas "), 2)
         self.assertIn('id="fallback"', HTML)
         self.assertEqual(HTML.count("<section "), 7)
         self.assertEqual(HTML.count("<h1>"), 1)

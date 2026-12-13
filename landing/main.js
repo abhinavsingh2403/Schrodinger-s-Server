@@ -7,6 +7,177 @@ const tiers = [...document.querySelectorAll(".tabs button")];
 const canvas = select("#world");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 let scene, scroll, current = -1;
+// The still sequence also works on file: origins. Decode a bounded moving window.
+const FRAME_COUNT = 190;
+const film = select("#film");
+const ctx = film.getContext("2d", {alpha:false});
+const narrow = matchMedia("(max-width: 849px)");
+const cache = new Map(), loadingFrames = new Set(), missing = new Set();
+let wanted = 1, painted = 0, direction = 1, drawRequest = 0, generation = 0, active = true;
+const pathFor = n => "assets/" + (narrow.matches ? "seq-m" : "seq") + "/" + String(n).padStart(4,"0") + ".webp";
+
+// Project the moving optical signals through the exact dolly in build_scene.py.
+// Drawing these after WebP decoding preserves sub-pixel light trails in both sets.
+const lensKeys = [
+  [-.45,-1.9,.78,.25,2,1.15,30],[.15,1,.57,.12,5,1.14,26],
+  [-.55,3.7,1.25,.37,6.6,1.33,30],[-.28,6.55,1.14,1,9,1.2,32],
+  [-.72,8.46,1.25,1.38,9.36,1.28,27],[.08,11.65,1.55,.04,14.42,1.55,30],
+  [-.18,.9,1.28,0,8,1.45,21]
+];
+
+function signals(t,w,h){
+  if(t>3.5 || (t>1.5 && t<2.55))return;
+  const i=Math.floor(t), u=t-i;
+  const [a,b,c,d]=[-1,0,1,2].map(k=>lensKeys[Math.max(0,i+k)]);
+  const [x,y,z,tx,ty,tz,mm]=b.map((q,j)=>{
+    const p=a[j],r=c[j],s=d[j];
+    return q+.5*u*(r-p+u*(2*p-5*q+4*r-s+u*(3*q-3*r+s-p)));
+  });
+  const az=Math.atan2(tx-x,ty-y), pitch=Math.atan2(tz-z,Math.hypot(tx-x,ty-y));
+  function project([px,py,pz]){
+    const along=(px-x)*Math.sin(az)+(py-y)*Math.cos(az);
+    const depth=along*Math.cos(pitch)+(pz-z)*Math.sin(pitch);
+    const scale=w*mm/(36*Math.max(.1,depth));
+    return [w/2+scale*((px-x)*Math.cos(az)-(py-y)*Math.sin(az)),
+      h/2-scale*((pz-z)*Math.cos(pitch)-along*Math.sin(pitch))];
+  }
+  const fibre=(distance,side)=>[side*.78+.05*Math.sin(2*distance),distance,.14+.06*Math.cos(1.4*distance)];
+  ctx.save();
+  ctx.translate((film.width-w)/2,(film.height-h)/2);
+  ctx.globalCompositeOperation="lighter";
+  const unit=w/1280;
+  function light(point, amber=false, strength=1){
+    const [cx,cy]=project(point);
+    const radius=unit*(amber?18:13);
+    const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,radius);
+    glow.addColorStop(0,"#fff");
+    glow.addColorStop(.14,amber?"#ffad52c9":"#88fff1cb");
+    glow.addColorStop(1,amber?"#ff923100":"#59e2e000");
+    ctx.globalAlpha=strength;
+    ctx.fillStyle=glow;
+    ctx.fillRect(cx-radius,cy-radius,2*radius,2*radius);
+  }
+  if(t<.55){
+    for(let j=0;j<8;j++)light(fibre(1+t*2.53-j*.042,1),false,.85-j*.1);
+  }else{
+    const rack=t<2?3.6:9;
+    const k=Math.min(1, Math.max(0, (t-(t<2 ? .55 : 2.55))/.82));
+    const origin=fibre(rack-.7,1), port=[1.3,rack,t<2 ? .29 : 2.21];
+    const path=f=>[origin[0]+(port[0]-origin[0])*f,origin[1]+.7*Math.sin(f*Math.PI/2),
+      origin[2]+(port[2]-origin[2])*f*f];
+    ctx.globalAlpha=.65;
+    ctx.strokeStyle="#e8b471";
+    ctx.lineWidth=unit;
+    ctx.beginPath();
+    for(let j=0;j<=24;j++)ctx.lineTo(...project(path(j/24)));
+    ctx.stroke();
+    light(path(k),true);
+    if(t<2)for(let j=0;j<9;j++)light(fibre(3.1+j*.58+1.8*k,j%2?1:-1),false,.42);
+  }
+  ctx.restore();
+}
+
+function paint(){
+  drawRequest = 0;
+  if (!active || document.hidden || !cache.size) return;
+  let nearest = wanted;
+  if (!cache.has(nearest)) {
+    if (reduce.matches) return;
+    for (const n of cache.keys()) {
+      if (!cache.has(nearest) || Math.abs(wanted-n)<Math.abs(wanted-nearest)) nearest=n;
+    }
+  }
+  if (nearest === painted) return;
+  const bitmap=cache.get(nearest);
+  const k=Math.max(film.width/bitmap.width,film.height/bitmap.height);
+  const w=bitmap.width*k, h=bitmap.height*k;
+  ctx.drawImage(bitmap,(film.width-w)*.5,(film.height-h)*.5,w,h);
+  signals((nearest-1)*6/(FRAME_COUNT-1),w,h);
+  painted=nearest;
+  film.dataset.frame=String(nearest);
+  if (!film.classList.contains("ready")) {
+    film.classList.add("ready");
+    performance.mark("story-frame");
+  }
+}
+
+function schedule(){
+  if (!drawRequest && active && !document.hidden) drawRequest=requestAnimationFrame(paint);
+}
+
+async function decode(n, version){
+  loadingFrames.add(n);
+  try {
+    const image=new Image();
+    image.decoding="async";
+    image.src=pathFor(n);
+    await image.decode();
+    const bitmap=window.createImageBitmap ? await createImageBitmap(image).catch(()=>image) : image;
+    if(version!==generation){bitmap.close?.();return;}
+    if(cache.size>=36) {
+      let farthest;
+      for(const id of cache.keys())
+        if(farthest===undefined || Math.abs(id-wanted)>Math.abs(farthest-wanted)) farthest=id;
+      cache.get(farthest).close?.();
+      cache.delete(farthest);
+    }
+    cache.set(n,bitmap);
+    film.dataset.decodedBytes=String(bitmap.width*bitmap.height*4*cache.size);
+    schedule();
+  } catch {
+    if(version===generation)missing.add(n);
+  } finally {
+    if(version===generation){
+      loadingFrames.delete(n);
+      fill();
+    }
+  }
+}
+function fill(){
+  if(document.hidden || !active)return;
+  const candidates=[wanted];
+  if(!reduce.matches){
+    if(wanted<=12) for(let i=1;i<=12;i++)candidates.push(i);
+    for(let i=1;i<=18;i++){
+      candidates.push(wanted+direction*i);
+      if(i<=6)candidates.push(wanted-direction*i);
+    }
+  }
+  for(const n of candidates){
+    if(loadingFrames.size>=4)break;
+    if(n>0 && n<=FRAME_COUNT && !cache.has(n) && !loadingFrames.has(n) && !missing.has(n))
+      decode(n,generation);
+  }
+}
+function seek(p) {
+  const next=1+Math.round((FRAME_COUNT-1)*Math.min(1,Math.max(0,p/(sections.length-1))));
+  if(next!==wanted){
+    direction=Math.sign(next-wanted);
+    wanted=next;
+    schedule();
+    fill();
+  }
+}
+function clearFrames(){
+  generation++;
+  cache.forEach(b=>b.close?.());
+  cache.clear();loadingFrames.clear();missing.clear();
+  painted=0;
+}
+function fit(){
+  const dpr=Math.min(1.5,devicePixelRatio);
+  film.width=Math.round(innerWidth*dpr);
+  film.height=Math.round(innerHeight*dpr);
+  painted=0;
+  schedule();
+  fill();
+}
+narrow.addEventListener("change",()=>{clearFrames();fit();});
+window.addEventListener("resize",fit);
+document.addEventListener("visibilitychange",()=>{schedule();fill();});
+window.addEventListener("pagehide",e=>{if(!e.persisted){active=false;clearFrames();}});
+fit();
+
 const ticks = sections.map(() => select("#track").appendChild(document.createElement("span")));
 
 const diagrams = [...document.querySelectorAll(".drawing")];
@@ -21,6 +192,8 @@ function diagram(index) {
 function highlight(index) {
   document.querySelectorAll(".slice").forEach((s,i)=>s.classList.toggle("selected", i===index));
   controls.forEach((b,i) => b.setAttribute("aria-pressed", String(index === i)));
+  select("#plate").textContent=controls[index].textContent;
+  select("#plate").style.setProperty("--rack",index);
   select("#note").textContent = controls[index].dataset.note;
   scene?.update({layer:index});
 }
@@ -47,10 +220,32 @@ function fallback() {
   select("#fallback").removeAttribute("hidden");
   diagram(Math.max(0,current));
 }
-try {
-  scene = window.createStory(canvas, highlight);
-  if (!scene) fallback();
-} catch { fallback(); }
+// Defer WebGL until the interaction approaches the viewport.
+let measuredMedian = Infinity;
+if (!reduce.matches) {
+  const samples=[];
+  let last;
+  requestAnimationFrame(function sample(t){
+    if(last && !document.hidden) samples.push(t-last);
+    last=t;
+    if(samples.length<60) requestAnimationFrame(sample);
+    else {
+      samples.sort((a,b)=>a-b);
+      measuredMedian=(samples[29]+samples[30])*.5;
+    }
+  });
+}
+function inspect() {
+  if(scene || canvas.hidden)return;
+  try {
+    scene = window.createStory(canvas, highlight, measuredMedian);
+    if (!scene) fallback();
+    else scene.update({
+      layer:controls.findIndex(b=>b.getAttribute("aria-pressed")==="true"),
+      tier:Number(tiers[1].getAttribute("aria-pressed")==="true")
+    });
+  } catch { fallback(); }
+}
 canvas.addEventListener("webglcontextlost", fallback);
 
 let stops, lastPosition=0;
@@ -63,6 +258,12 @@ function position(y) {
   const fraction = index === stops.length-1 ? 0 : (y-stops[index])/(stops[index+1]-stops[index]);
   const p = index + Math.max(0,fraction);
   const chapter = Math.round(p);
+  // Align exact chapter stops after ScrollTrigger rounds the document position.
+  seek(reduce.matches || Math.abs(p-chapter)<.002 ? chapter : p);
+  const inspecting = chapter===2 || chapter===4;
+  if(inspecting) inspect();
+  canvas.classList.toggle("inspect",inspecting);
+  select("#fallback").style.visibility=inspecting?"visible":"hidden";
   if (chapter !== current) {
     current = chapter;
     if (canvas.hidden) diagram(chapter);
@@ -70,9 +271,10 @@ function position(y) {
     const next = select(".next");
     next.href = "#" + sections[(chapter+1)%sections.length].id;
     next.textContent = chapter === sections.length-1 ? "↑  Back to start" : "↓  Follow the session";
-    if (reduce.matches) scene?.update({progress:chapter,still:true});
+    scene?.update({enabled:inspecting});
+    if (reduce.matches && inspecting) scene?.update({progress:chapter,still:true});
   }
-  if (!reduce.matches) {
+  if (!reduce.matches && inspecting) {
     const velocity = Math.max(-1,Math.min(1,(p-lastPosition)*16));
     scene?.update({progress:p,velocity});
     lastPosition=p;
@@ -106,17 +308,10 @@ if (reduce.matches) {
   };
   loading.addEventListener("click",complete);
   select(".skip").addEventListener("click",complete);
-  const intro = gsap.from(".scope",{scale:.78,opacity:0,duration:.8,ease:"expo.out",
+  const intro = gsap.from(".veil",{opacity:0,duration:.8,ease:"expo.out",
     onComplete:()=>{loading.hidden=true;}});
   setTimeout(()=>{loading.hidden=true;},1000);
   if (matchMedia("(hover:hover) and (pointer:fine)").matches) {
-    const ring = select("#cursor");
-    window.addEventListener("pointermove", e=>{
-      if (e.pointerType!=="mouse") return;
-      ring.hidden=false;
-      gsap.to(ring,{x:e.clientX,y:e.clientY,duration:.13,overwrite:true});
-    });
-    document.documentElement.addEventListener("pointerleave",()=>{ring.hidden=true;});
     for(const button of document.querySelectorAll(".open,.tabs button,.layers button")){
       button.addEventListener("pointermove", e=>{
         if(e.pointerType!=="mouse")return;
@@ -152,7 +347,7 @@ if (reduce.matches) {
   line.textContent = "";
   gsap.to(typing,{n:text.length,duration:1.65,ease:"none",onUpdate:()=>{
     line.textContent=text.slice(0,Math.round(typing.n));
-    scene?.update({intro:typing.n/text.length});
+
   },scrollTrigger:{trigger:"#arrival",start:"top bottom",end:"bottom top",toggleActions:"play pause resume pause"}});
   sections.forEach(section => {
     const heading = section.querySelector("h1,h2");
@@ -163,7 +358,7 @@ if (reduce.matches) {
   gsap.from(".meter div",{scaleX:0,scrollTrigger:{trigger:"#decision",start:"top 62%",end:"top 12%",scrub:true}});
   const pointer={x:0,y:0};
   window.addEventListener("pointermove", e => {
-    if(e.pointerType !== "mouse" || innerWidth<850 || !scene || canvas.dataset.quality==="STATIC")return;
+    if(!canvas.classList.contains("inspect") || e.pointerType !== "mouse" || innerWidth<850 || !scene || canvas.dataset.quality==="STATIC")return;
     gsap.to(pointer,{x:e.clientX/innerWidth-.5,y:e.clientY/innerHeight-.5,duration:.42,overwrite:true,
       onUpdate:()=>scene?.update({x:pointer.x,y:pointer.y})});
   });
