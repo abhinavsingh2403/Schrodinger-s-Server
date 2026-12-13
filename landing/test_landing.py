@@ -100,6 +100,13 @@ class TestStory(unittest.TestCase):
         self.assertFalse(number.findall(" ".join(story.pending)))
         for text, paths in story.groups:
             evidence = "\n".join((ROOT / p).read_text(encoding="utf8") for p in paths)
+            if "Illustration:" in text:
+                from fractions import Fraction
+                part, total = number.findall(text)
+                rate = re.search(r"max_escalation_fraction:\s*([\d.]+)", evidence)[1]
+                self.assertEqual(Fraction(int(part),int(total)), Fraction(rate))
+                self.assertEqual((part,total), ("1","10"))
+                continue
             for value in number.findall(text):
                 self.assertIn(value, number.findall(evidence), (value, paths))
 
@@ -175,6 +182,12 @@ class TestStory(unittest.TestCase):
         self.assertEqual(HTML.count('class="drawing"'), 7)
         self.assertIn("SIL OPEN FONT LICENSE", (HERE / "assets/manrope-LICENSE.txt").read_text().upper())
         self.assertIn("manrope.woff2", (HERE / "style.css").read_text())
+
+    def test_packet_budget(self):
+        code = (HERE / "src/scene.js").read_text(encoding="utf8")
+        self.assertIn("population=compact?16:40", code)
+        self.assertIn("lane=id%10===0?1:0", code)
+        self.assertIn("Illustration: 1 in 10 packets shown in the upgrade lane.", HTML)
 
     def test_gateway_line(self):
         source = (HERE / "src/scene.js").read_text(encoding="utf8")

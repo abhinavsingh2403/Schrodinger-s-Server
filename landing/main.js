@@ -277,7 +277,7 @@ function position(y) {
   const chapter = Math.round(p);
   // Align exact chapter stops after ScrollTrigger rounds the document position.
   seek(reduce.matches || Math.abs(p-chapter)<.002 ? chapter : p);
-  const inspecting = (chapter===0 && (reduce.matches || measuredMedian!==Infinity)) || chapter===2 || chapter===4;
+  const inspecting = (chapter===0 && (reduce.matches || measuredMedian!==Infinity)) || chapter===1 || chapter===2 || chapter===4;
   if(inspecting) inspect();
   const entering=inspecting && !canvas.classList.contains("inspect");
   canvas.classList.toggle("inspect",inspecting);

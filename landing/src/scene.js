@@ -228,7 +228,60 @@ window.createStory = (canvas, focusLayer, medianMs) => {
     }
     tail.instanceMatrix.needsUpdate=true;
   }
-  const inserts=[arrival,null,layers,null,pair];
+  // Shallow versions of the two cabinet skins keep the small inserts cheap.
+  function cabinetFace(parent,x,y,z,w,h,rich,rows){
+    const unit=insertUnit(parent,x,y,z);
+    block(unit,graphite,0,0,0,w,h,.72,true);
+    block(unit,dark,0,0,.365,w-.1,h-.14,.025);
+    const pitch=(h-.22)/rows;
+    repeat(unit,new BoxGeometry(w-.19,pitch*.73,.078),steel,rows,
+      i=>[0,(rows-1-2*i)*pitch/2,.399]);
+    repeat(unit,diode,rich?amber:teal,rows,i=>[w*.34,(rows-1-2*i)*pitch/2,.47]);
+    if(rich){
+      pane(unit,0,0,.485,w-.13,h-.19,.022);
+      block(unit,amber,0,h/2-.06,.51,w*.71,.027,.03);
+      for(const side of [-1,1])block(unit,satin,side*(w-.08)/2,0,.46,.075,h-.08,.08);
+    }
+    return unit;
+  }
+  function insertUnit(parent,x,y,z){
+    const unit=new Group();
+    unit.position.set(x,y,z);
+    parent.add(unit);
+    return unit;
+  }
+  const budget=insert();
+  cabinetFace(budget,-.91,.39,-.42,1.51,3.12,false,10);
+  const upgrade=cabinetFace(budget,1,.39,-.42,1.51,3.12,true,10);
+  const bank=repeat(upgrade,new BoxGeometry(.048,.058,.04),amber,5,i=>[-.45+i*.135,1.29,.54]);
+  for(const y of [-1.54,-.96])pane(budget,0,y,1.38,1.26,.42,.24);
+  for(const side of [-1,1])block(budget,satin,side*.62,-1.25,1.38,.07,1.04,.25);
+  const routes=[-1,1].map((side,i)=>cable(budget,[
+    [0,-1.25,2.36],[0,-1.25,1.38],[side*.68,-1.31,.87],
+    [side*1.32,-1.13,.45],[side*1.32,-.79,.14]],i?amber:teal));
+  const population=compact?16:40;
+  const cloud=repeat(budget,bead,teal,population,()=>[0,0,0]);
+  const premium=repeat(budget,bead,amber,Math.ceil(population/10),()=>[0,0,0]);
+  cloud.frustumCulled=premium.frustumCulled=false;
+  function stream(t){
+    const advance=t*20+population-.05;
+    let near=0;
+    cloud.count=premium.count=0;
+    for(let i=0;i<population;i++){
+      // Index by launch order, even across a mobile window of sixteen.
+      const id=Math.floor(advance)-i;
+      const lane=id%10===0?1:0;
+      const progress=(advance-id)/population;
+      const batch=lane?premium:cloud;
+      routes[lane].getPointAt(progress,point);
+      point.y+=.064;
+      batch.setMatrixAt(batch.count++,pose.makeScale(.62,.62,.62).setPosition(point));
+      if(lane)near=Math.max(near,progress);
+    }
+    bank.count=Math.round(5*Math.max(0,(near-.85)/.15));
+    cloud.instanceMatrix.needsUpdate=premium.instanceMatrix.needsUpdate=true;
+  }
+  const inserts=[arrival,budget,layers,null,pair];
   // Count instanced geometry as rendered, including every copy.
   for(const group of inserts){
     if(!group || group===layers || group===pair)continue;
@@ -296,6 +349,7 @@ window.createStory = (canvas, focusLayer, medianMs) => {
       for(const panel of panes)panel.material=quality===0 ? glass : cheaper;
     }
     if(group===arrival)visit(t,fixed);
+    if(group===budget)stream(t);
     rail.getPoint(fixed ? .5 : chapter===0 ? .23+.24*t : Math.min(1,Math.max(0,.5+p-Math.round(p))),camera.position);
     if(!fixed){camera.position.x+=state.x;camera.position.y+=state.y*.65;}
     camera.lookAt(0,0,0);
