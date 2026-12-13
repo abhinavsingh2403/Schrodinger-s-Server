@@ -163,13 +163,20 @@ if (reduce.matches) {
   gsap.from(".meter div",{scaleX:0,scrollTrigger:{trigger:"#decision",start:"top 62%",end:"top 12%",scrub:true}});
   const pointer={x:0,y:0};
   window.addEventListener("pointermove", e => {
-    if(e.pointerType !== "mouse" || innerWidth<850 || !scene)return;
+    if(e.pointerType !== "mouse" || innerWidth<850 || !scene || canvas.dataset.quality==="STATIC")return;
     gsap.to(pointer,{x:e.clientX/innerWidth-.5,y:e.clientY/innerHeight-.5,duration:.42,overwrite:true,
       onUpdate:()=>scene?.update({x:pointer.x,y:pointer.y})});
   });
   document.addEventListener("visibilitychange",()=>{
-    if(document.hidden) gsap.ticker.remove(tick);
-    else gsap.ticker.add(tick);
+    if(document.hidden) {
+      gsap.ticker.remove(tick);
+      scroll.stop();
+    } else {
+      scroll.start();
+      scroll.scrollTo(scrollY,{immediate:true});
+      position(scrollY);
+      wake();
+    }
   });
   window.addEventListener("pagehide",e=>{
     if(!e.persisted){gsap.ticker.remove(tick);scroll.destroy();ScrollTrigger.killAll();}

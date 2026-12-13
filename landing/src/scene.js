@@ -98,7 +98,8 @@ function effects(renderer, scene, camera) {
   passes.forEach(pass=>composer.addPass(pass));
   return {
     resize:size=>composer.setSize(size,size),
-    draw(state){
+    draw(state,quality){
+      bloom.enabled=quality===0;
       finish.uniforms.velocity.value=state.velocity;
       finish.uniforms.phase.value=state.progress*3;
       composer.render();
@@ -249,6 +250,36 @@ window.createStory = (canvas, focusLayer) => {
 
   let viewport, visible=true, frame=0, disposed=false;
   const state={progress:0, velocity:0, x:0, y:0, layer:0, tier:0, intro:0, still:false};
+  // Sample only consecutive rendered frames. Idle time must not look like GPU load.
+  const tiers = ['HIGH','MEDIUM','LOW','STATIC'];
+  let quality = post ? 0 : 2;
+  let previous = null, changed = -Infinity, phase = 0;
+  const intervals = [];
+  function applyQuality() {
+    canvas.dataset.quality = tiers[quality];
+    const factor = quality >= 2 ? .5 : 1;
+    for(const field of [stream, regular, upgraded]) {
+      field.count = Math.floor(field.instanceMatrix.count * factor);
+    }
+  }
+  applyQuality();
+  function sample(now) {
+    const elapsed = previous === null ? 0 : now-previous;
+    previous = now;
+    if(elapsed <= 0 || elapsed>250 || quality===3) return;
+    phase = (phase + Math.min(50,elapsed)*.00013)%1;
+    intervals.push(elapsed);
+    if(intervals.length > 60) intervals.shift();
+    if(intervals.length < 60 || now-changed < 3000) return;
+    const sorted = intervals.slice().sort((a,b)=>a-b);
+    const median = (sorted[29]+sorted[30])/2;
+    if(median > 22) {
+      quality++;
+      changed=now;
+      intervals.length=0;
+      applyQuality();
+    }
+  }
   function resize() {
     const w=innerWidth,h=innerHeight, small=w<850;
     renderer.setPixelRatio(Math.min(devicePixelRatio,low || small ? 1 : 1.5));
@@ -261,10 +292,13 @@ window.createStory = (canvas, focusLayer) => {
     renderer.setScissorTest(true);
     invalidate();
   }
-  function draw() {
+  function draw(now) {
     frame=0;
     if(disposed || document.hidden || !visible) return;
-    const p=state.progress;
+    if (!state.still) sample(now);
+    const staticView=state.still || quality===3;
+    const p=staticView?Math.round(state.progress):state.progress;
+    const drift=staticView?0:phase;
     groups.forEach((g,i)=>{
       const gap=p-i;
       const scale=1-smooth((Math.abs(gap)-.16)/.69);
@@ -278,25 +312,27 @@ window.createStory = (canvas, focusLayer) => {
     rail.getPoint(clamp(p/6),camera.position);
     camera.position.x-=state.x*1.3;
     camera.lookAt(0,0,0);
-    if(terminal.visible)packets(stream,p*.7+state.intro,0);
+    if(terminal.visible)packets(stream,p*.7+state.intro+drift,0);
     if(lanes.visible) {
-      packets(regular,p*1.4,-1.55);
-      packets(upgraded,p*1.4,1.55);
+      packets(regular,p*1.4+drift,-1.55);
+      packets(upgraded,p*1.4+drift,1.55);
     }
     if(stack.visible) layers.forEach((l,i)=>{
       l.position.z=state.layer === i ? .48 : 0;
       l.userData.body.material.uniforms.selected.value=Number(state.layer===i);
       l.userData.body.children[0].material=material(LineBasicMaterial,state.layer===i?brass:steel);
     });
-    const travel=state.still?1:clamp((p-2.57)/.76);
+    const travel=staticView?1:clamp((p-2.57)/.76);
     packet.position.set(-2.6+5.2*travel,1.7-3.4*travel,.94);
     base.position.y=-.25-state.tier*.6;
     enhanced.scale.setScalar(.36+state.tier*.64);
     enhanced.position.y=.45+state.tier*.5;
     enhanced.position.x=1.9*(1-state.tier);
     if(ledger.visible)rows.forEach((row,i)=>{ row.position.x=4*(1-smooth((p-4.42-i*.055)*3)); });
-    if(post && !state.still) post.draw(state);
+    if(post && quality<2 && !staticView) post.draw(state,quality);
     else renderer.render(scene,camera);
+    if(!staticView && (terminal.visible || lanes.visible)) invalidate();
+    else if(staticView) previous=null;
   }
   function invalidate() {
     if(!frame && !disposed && !document.hidden && visible) frame=requestAnimationFrame(draw);
@@ -309,7 +345,7 @@ window.createStory = (canvas, focusLayer) => {
     if(hit)focusLayer(targets.indexOf(hit.object));
   }
   function visibility() {
-    if(document.hidden || !visible){cancelAnimationFrame(frame);frame=0;}
+    if(document.hidden || !visible){cancelAnimationFrame(frame);frame=0;previous=null;}
     else invalidate();
   }
   const observer=new IntersectionObserver(entries=>{
@@ -322,7 +358,14 @@ window.createStory = (canvas, focusLayer) => {
   window.addEventListener('pointermove',hover);
   resize();
   return {
-    update(values){Object.assign(state,values);invalidate();},
+    update(values){
+      if(quality===3) {
+        if('progress' in values && Math.round(values.progress)===Math.round(state.progress))return;
+        if('x' in values || 'intro' in values)return;
+      }
+      Object.assign(state,values);
+      invalidate();
+    },
     dispose(){
       disposed=true;
       cancelAnimationFrame(frame);

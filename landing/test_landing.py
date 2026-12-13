@@ -152,3 +152,9 @@ class TestStory(unittest.TestCase):
         self.assertIn("clamp(velocity,-1.,1.)", code)
         self.assertIn("post?.dispose()", code)
         self.assertIn("EXT_color_buffer_float", code)
+
+    def test_quality_and_visibility_guards(self):
+        code = (HERE / "src/scene.js").read_text(encoding="utf8")
+        for guard in ("intervals.length < 60", "now-changed < 3000", "median > 22",
+                      "IntersectionObserver", "document.hidden", "quality===3"):
+            self.assertIn(guard, code)
