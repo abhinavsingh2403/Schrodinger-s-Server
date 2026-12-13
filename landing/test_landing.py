@@ -172,11 +172,14 @@ class TestStory(unittest.TestCase):
         source = (HERE / "src/scene.js").read_text(encoding="utf8")
         self.assertIn("new CatmullRomCurve3", source)
         self.assertIn("new InstancedMesh", source)
-        self.assertIn("count*.1,brass", source)
+        self.assertIn("new MeshPhysicalMaterial", source)
+        self.assertIn("PMREMGenerator", source)
+        self.assertIn("RoomEnvironment", source)
 
     def test_post_chain_is_bounded(self):
         code = (HERE / "src/scene.js").read_text(encoding="utf8")
-        self.assertIn("clamp(velocity,-1.,1.)", code)
+        self.assertIn("medianMs>22", code)
+        self.assertIn("occlusion.enabled=focus.enabled=bloom.enabled=quality===0", code)
         self.assertIn("post?.dispose()", code)
         self.assertIn("EXT_color_buffer_float", code)
 
