@@ -9,7 +9,17 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 let scene, scroll, current = -1;
 const ticks = sections.map(() => select("#track").appendChild(document.createElement("span")));
 
+const diagrams = [...document.querySelectorAll(".drawing")];
+function diagram(index) {
+  diagrams.forEach((group,i) => group.classList.toggle("active",i===index));
+  if (!reduce.matches && canvas.hidden) {
+    gsap.fromTo(diagrams[index].querySelectorAll("path,rect,ellipse"),{drawSVG:"0%"},
+      {drawSVG:"100%",duration:.72,ease:"power3.out",overwrite:true});
+  }
+}
+
 function highlight(index) {
+  document.querySelectorAll(".slice").forEach((s,i)=>s.classList.toggle("selected", i===index));
   controls.forEach((b,i) => b.setAttribute("aria-pressed", String(index === i)));
   select("#note").textContent = controls[index].dataset.note;
   scene?.update({layer:index});
@@ -17,12 +27,14 @@ function highlight(index) {
 controls.forEach((b,i) => {
   for (const event of ["focus","mouseenter","click"]) b.addEventListener(event, () => highlight(i));
 });
+highlight(0);
 const morph = {tier:0};
 tiers.forEach((button,index) => button.addEventListener("click", () => {
   tiers.forEach(b => {
     b.setAttribute("aria-pressed", String(b === button));
     document.getElementById(b.getAttribute("aria-controls")).hidden = b !== button;
   });
+  select(".overlay").classList.toggle("selected",index===1);
   if (reduce.matches) scene?.update({tier:index});
   else gsap.to(morph, {tier:index, duration:.55, overwrite:true,
     onUpdate: () => scene?.update({tier:morph.tier})});
@@ -33,6 +45,7 @@ function fallback() {
   scene = null;
   canvas.hidden = true;
   select("#fallback").removeAttribute("hidden");
+  diagram(Math.max(0,current));
 }
 try {
   scene = window.createStory(canvas, highlight);
@@ -52,6 +65,7 @@ function position(y) {
   const chapter = Math.round(p);
   if (chapter !== current) {
     current = chapter;
+    if (canvas.hidden) diagram(chapter);
     ticks.forEach((tick,i) => tick.classList.toggle("current", i === current));
     const next = select(".next");
     next.href = "#" + sections[(chapter+1)%sections.length].id;
@@ -79,7 +93,37 @@ for (const link of document.querySelectorAll('a[href^="#"]')) {
 if (reduce.matches) {
   window.addEventListener("scroll", () => position(scrollY), {passive:true});
 } else {
-  gsap.registerPlugin(ScrollTrigger, SplitText);
+  gsap.registerPlugin(ScrollTrigger, SplitText, DrawSVGPlugin);
+  const loading = select("#loading");
+  loading.hidden = false;
+  const complete = () => {
+    loading.hidden = true;
+    intro.progress(1);
+  };
+  loading.addEventListener("click",complete);
+  select(".skip").addEventListener("click",complete);
+  const intro = gsap.from(".scope",{scale:.78,opacity:0,duration:.8,ease:"expo.out",
+    onComplete:()=>{loading.hidden=true;}});
+  setTimeout(()=>{loading.hidden=true;},1000);
+  if (matchMedia("(hover:hover) and (pointer:fine)").matches) {
+    const ring = select("#cursor");
+    window.addEventListener("pointermove", e=>{
+      if (e.pointerType!=="mouse") return;
+      ring.hidden=false;
+      gsap.to(ring,{x:e.clientX,y:e.clientY,duration:.13,overwrite:true});
+    });
+    document.documentElement.addEventListener("pointerleave",()=>{ring.hidden=true;});
+    for(const button of document.querySelectorAll(".open,.tabs button,.layers button")){
+      button.addEventListener("pointermove", e=>{
+        if(e.pointerType!=="mouse")return;
+        const r=button.getBoundingClientRect();
+        gsap.to(button,{x:(e.clientX-r.left-r.width/2)*.08,y:(e.clientY-r.top-r.height/2)*.13,
+          duration:.25,overwrite:true,ease:"power3.out"});
+      });
+      button.addEventListener("pointerleave",()=>gsap.to(button,{x:0,y:0,duration:.3,overwrite:true}));
+    }
+  }
+  document.fonts.ready.then(()=>ScrollTrigger.refresh());
   scroll = new Lenis({autoRaf:false, duration:.95});
   scroll.on("scroll", ScrollTrigger.update);
   // Stop feeding the scroll integrator at rest. Native scrolling still drives ScrollTrigger.
@@ -108,7 +152,7 @@ if (reduce.matches) {
   },scrollTrigger:{trigger:"#arrival",start:"top bottom",end:"bottom top",toggleActions:"play pause resume pause"}});
   sections.forEach(section => {
     const heading = section.querySelector("h1,h2");
-    const split = SplitText.create(heading,{type:"words"});
+    const split = SplitText.create(heading,{type:"lines,words",linesClass:"headline-line"});
     gsap.from(split.words,{y:18,stagger:.07,duration:.7,ease:"power3.out",
       scrollTrigger:{trigger:section,start:"top 80%",once:true}});
   });

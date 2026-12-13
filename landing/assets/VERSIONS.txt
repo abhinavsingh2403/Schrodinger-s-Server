@@ -14,3 +14,8 @@ strings as a JS hex escape. Retain all license headers.
 npx --no-install esbuild scene.js --bundle --minify --format=iife --legal-comments=none --outfile=scene.bundle.js
 python -c "from pathlib import Path; p=Path('scene.bundle.js'); p.write_bytes(p.read_bytes().replace(b'http:\x2f\x2fwww.w3.org/',br'http\x3a//www.w3.org/'))"
 Copy scene.bundle.js to landing/assets/. The namespace escape preserves the DOM identifier.
+
+DrawSVGPlugin.min.js from gsap/dist, GSAP 3.13.0, standard license.
+npm install --ignore-scripts --save-exact @fontsource-variable/manrope@5.2.5
+Manrope 5.2.5 (2025-03-02) files/manrope-latin-wght-normal.woff2 as manrope.woff2, SIL OFL 1.1 (manrope-LICENSE.txt).
+Licenses: GSAP standard, Three.js and Lenis MIT, esbuild MIT. See CREDITS.txt.

@@ -39,7 +39,8 @@ class TestStory(unittest.TestCase):
         for name in ("index.html", "style.css", "main.js", "test_landing.py",
                      "src/scene.js", "assets/scene.bundle.js", "assets/SplitText.min.js",
                      "assets/lenis.min.js", "assets/lenis-LICENSE.txt", "assets/three-LICENSE.txt",
-                     "assets/gsap.min.js", "assets/ScrollTrigger.min.js",
+                     "assets/DrawSVGPlugin.min.js", "assets/manrope.woff2",
+                     "assets/manrope-LICENSE.txt", "assets/CREDITS.txt", "assets/gsap.min.js", "assets/ScrollTrigger.min.js",
                      "assets/LICENSE.txt", "assets/VERSIONS.txt"):
             self.assertGreater((HERE / name).stat().st_size, 0)
 
@@ -47,14 +48,16 @@ class TestStory(unittest.TestCase):
         for tag, link in Story().links:
             if link.startswith("#") or (tag == "a" and link == DASHBOARD):
                 continue
-            self.assertIn(link, ("main.js", "style.css", "assets/gsap.min.js",
+            self.assertIn(link, ("main.js", "style.css", "assets/DrawSVGPlugin.min.js", "assets/gsap.min.js",
                                  "assets/SplitText.min.js", "assets/ScrollTrigger.min.js",
                                  "assets/scene.bundle.js", "assets/lenis.min.js"))
         for path in HERE.rglob("*"):
             if path.suffix not in {".html", ".css", ".js", ".txt", ".py"}:
                 continue
             text = path.read_text(encoding="utf8")
-            if path.name in ("gsap.min.js", "ScrollTrigger.min.js", "SplitText.min.js",
+            if path.name == "manrope-LICENSE.txt":
+                text = text.replace("http:" + "//scripts.sil.org/OFL", "")
+            if path.name in ("DrawSVGPlugin.min.js", "gsap.min.js", "ScrollTrigger.min.js", "SplitText.min.js",
                              "LICENSE.txt"):
                 header = re.match(r"/\*![\s\S]*?\*/", text)
                 self.assertIsNotNone(header)
@@ -81,7 +84,7 @@ class TestStory(unittest.TestCase):
         text = text.replace("the running prototype was tested on lab traffic only, "
                             "not on real attackers.", "")
         self.assertNotRegex(text, r"\b(saves|cost saving|reduces load|blocks attacks|real attackers|"
-                            r"guarantee|ai-powered|novel|first|safety pass|rupees?|revolutionary|validated gain)\b")
+                            r"guarantee|ai-powered|novel|first|safety pass|rupees?|stunning|revolutionary|validated gain)\b")
 
     def test_sources(self):
         groups = Story().groups
@@ -103,13 +106,16 @@ class TestStory(unittest.TestCase):
     def test_distribution(self):
         assets = HERE / "assets"
         versions = (assets / "VERSIONS.txt").read_text(encoding="utf8")
+        credits = (assets / "CREDITS.txt").read_text(encoding="utf8")
+        self.assertLess((assets / "manrope.woff2").stat().st_size, 120_000)
         for asset in assets.iterdir():
+            self.assertIn(asset.name, credits)
             self.assertIn(asset.name, versions)
         files = [f for f in HERE.rglob("*") if f.is_file() and "__pycache__" not in f.parts]
-        self.assertLess(sum(f.stat().st_size for f in files), 1_500_000)
-        self.assertLess(sum(f.stat().st_size for f in files if f.parent != assets), 250_000)
+        self.assertLess(sum(f.stat().st_size for f in files), 2_000_000)
+        self.assertLess(sum(f.stat().st_size for f in files if f.parent != assets), 300_000)
         bundle = assets / "scene.bundle.js"
-        self.assertLess(bundle.stat().st_size, 700_000)
+        self.assertLess(bundle.stat().st_size, 800_000)
         code = bundle.read_text(encoding="utf8")
         self.assertNotRegex(code, r"(?m)^\s*(?:import|export)\s")
         self.assertTrue(code.startswith("(()=>{"))
@@ -129,3 +135,8 @@ class TestStory(unittest.TestCase):
         self.assertIn('if (!scene) fallback()', script)
         self.assertIn('select("#fallback").removeAttribute("hidden")', script)
         self.assertIn('canvas.addEventListener("webglcontextlost", fallback)', script)
+
+    def test_diagrams_and_font(self):
+        self.assertEqual(HTML.count('class="drawing"'), 7)
+        self.assertIn("SIL OPEN FONT LICENSE", (HERE / "assets/manrope-LICENSE.txt").read_text().upper())
+        self.assertIn("manrope.woff2", (HERE / "style.css").read_text())

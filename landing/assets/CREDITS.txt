@@ -1,0 +1,6 @@
+CREDITS.txt / VERSIONS.txt
+GSAP standard license (LICENSE.txt): gsap.min.js, ScrollTrigger.min.js, SplitText.min.js, DrawSVGPlugin.min.js.
+Lenis MIT (lenis-LICENSE.txt): lenis.min.js.
+Three.js MIT (three-LICENSE.txt): bundled in scene.bundle.js with original procedural scene code.
+Manrope variable Latin (SIL OFL 1.1, manrope-LICENSE.txt): manrope.woff2.
+Original diagrams, shaders and page code. No tutorial code or third-party artwork incorporated.
