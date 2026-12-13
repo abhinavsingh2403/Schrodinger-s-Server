@@ -17,6 +17,17 @@ let wanted = 1, painted = 0, direction = 1, drawRequest = 0, generation = 0, act
 // Detect pressure during actual scrubbing, not just on an idle display.
 // Stay on the lighter set until reload to avoid repeatedly discarding the cache.
 let lastScroll=scrollY, lightFrames=false, previousSeek=0, slowTicks=0;
+const entrances=[];
+function lighten(){
+  lightFrames=true;
+  if(!narrow.matches)clearFrames();
+  // Under pressure spend the frame budget on the story instead of word tweens.
+  for(const animation of entrances){
+    animation.scrollTrigger?.kill(false,true);
+    animation.progress(1).kill();
+  }
+  entrances.length=0;
+}
 function watchScrub(){
   if(lightFrames || reduce.matches || document.hidden)return;
   const now=performance.now(), delta=now-previousSeek;
@@ -25,12 +36,11 @@ function watchScrub(){
   else if(delta>26)slowTicks+=delta>80?3:1;
   else slowTicks=Math.max(0,slowTicks-1);
   if(slowTicks>=5){
-    lightFrames=true;
-    if(!narrow.matches)clearFrames();
+    lighten();
     fill();
   }
 }
-const pathFor = n => "assets/" + (narrow.matches || lightFrames ? "seq-m" : "seq") + "/" + String(n).padStart(4,"0") + ".webp";
+const pathFor = (n,small=narrow.matches || lightFrames) => "assets/" + (small ? "seq-m" : "seq") + "/" + String(n).padStart(4,"0") + ".webp";
 
 // Project the moving optical signals through the exact dolly in build_scene.py.
 // Drawing these after WebP decoding preserves sub-pixel light trails in both sets.
@@ -104,7 +114,31 @@ function paint(){
     }
   }
   if (nearest === painted) return;
-  const bitmap=cache.get(nearest);
+  drawImage(cache.get(nearest),nearest);
+  if(lightFrames && !narrow.matches && nearest===wanted) {
+    clearTimeout(refine);
+    refine=setTimeout(()=>restoreDetail(nearest,generation),220);
+  }
+}
+
+// Keep the lighter stream under pressure but restore the full desktop still at rest.
+let refine=0;
+async function restoreDetail(n,version){
+  if(!active || document.hidden || n!==wanted || version!==generation)return;
+  const image=new Image();
+  image.src=pathFor(n,false);
+  try { await image.decode(); } catch { return; }
+  if(active && !document.hidden && n===wanted && version===generation)drawImage(image,n);
+}
+function drawImage(bitmap,nearest){
+  // Avoid resampling a small frame into a large backing buffer on every scroll tick.
+  // CSS handles the final upscale. The settled desktop still gets native pixels.
+  const dpr=Math.min(1.5,devicePixelRatio,Math.max(bitmap.width/innerWidth,bitmap.height/innerHeight));
+  const width=Math.round(innerWidth*dpr), height=Math.round(innerHeight*dpr);
+  if(film.width!==width || film.height!==height){
+    film.width=width;
+    film.height=height;
+  }
   const k=Math.max(film.width/bitmap.width,film.height/bitmap.height);
   const w=bitmap.width*k, h=bitmap.height*k;
   ctx.drawImage(bitmap,(film.width-w)*.5,(film.height-h)*.5,w,h);
@@ -116,9 +150,7 @@ function paint(){
     performance.mark("story-frame");
     // A stalled poster decode should not queue a full desktop window.
     if (!reduce.matches && performance.now()>1800 && !lightFrames) {
-      lightFrames=true;
-      // Keep the painted poster, but never mix resolutions in the cache.
-      if(!narrow.matches)clearFrames();
+      lighten();
     }
     fill();
     position(scrollY);
@@ -159,9 +191,13 @@ async function decode(n, version){
 }
 function fill(){
   if(document.hidden || !active)return;
+  if(lightFrames && canvas.dataset.quality==="STATIC"){
+    if(!loadingFrames.size && !cache.has(wanted) && !missing.has(wanted))decode(wanted,generation);
+    return;
+  }
   const candidates=[wanted];
   if(!reduce.matches && film.classList.contains("ready")){
-    if(wanted<=12) for(let i=1;i<=12;i++)candidates.push(i);
+    if(!lightFrames && wanted<=12) for(let i=1;i<=12;i++)candidates.push(i);
     for(let i=1;i<=(lightFrames?2:18);i++){
       candidates.push(wanted+direction*i);
       if(i<=6)candidates.push(wanted-direction*i);
@@ -178,6 +214,7 @@ function seek(p) {
   lastScroll=scrollY;
   const next=1+Math.round((FRAME_COUNT-1)*Math.min(1,Math.max(0,p/(sections.length-1))));
   if(next!==wanted){
+    clearTimeout(refine);
     direction=Math.sign(next-wanted);
     wanted=next;
     schedule();
@@ -185,15 +222,13 @@ function seek(p) {
   }
 }
 function clearFrames(){
+  clearTimeout(refine);
   generation++;
   cache.forEach(b=>b.close?.());
   cache.clear();loadingFrames.clear();missing.clear();
   painted=0;
 }
 function fit(){
-  const dpr=Math.min(1.5,devicePixelRatio);
-  film.width=Math.round(innerWidth*dpr);
-  film.height=Math.round(innerHeight*dpr);
   painted=0;
   schedule();
   fill();
@@ -301,11 +336,11 @@ function position(y) {
   // Align exact chapter stops after ScrollTrigger rounds the document position.
   seek(reduce.matches || Math.abs(p-chapter)<.002 ? chapter : p);
   const inspecting = chapter<5 && (reduce.matches || (measuredMedian!==Infinity && (film.classList.contains("ready") || missing.size)));
-  if(inspecting) inspect();
-  const entering=inspecting && !canvas.classList.contains("inspect");
-  canvas.classList.toggle("inspect",inspecting);
-  select("#fallback").style.visibility=inspecting?"visible":"hidden";
-  if (chapter !== current || entering) {
+  const chapterChanged=chapter !== current || (inspecting && !canvas.classList.contains("inspect"));
+  if (chapterChanged) {
+    if(inspecting) inspect();
+    canvas.classList.toggle("inspect",inspecting);
+    select("#fallback").style.visibility=inspecting?"visible":"hidden";
     current = chapter;
     if (canvas.hidden) diagram(chapter);
     ticks.forEach((tick,i) => tick.classList.toggle("current", i === current));
@@ -315,7 +350,7 @@ function position(y) {
     scene?.update({enabled:inspecting});
     if (reduce.matches && inspecting) scene?.update({progress:chapter,still:true});
   }
-  if (!reduce.matches && inspecting) {
+  if (!reduce.matches && inspecting && (canvas.dataset.quality!=="STATIC" || chapterChanged)) {
     scene?.update({progress:p,pressure:lightFrames && p>0 && p<4.5});
   }
 }
@@ -392,8 +427,8 @@ if (reduce.matches) {
   sections.forEach(section => {
     const heading = section.querySelector("h1,h2");
     const split = SplitText.create(heading,{type:"lines,words",linesClass:"headline-line"});
-    gsap.from(split.words,{y:18,stagger:.07,duration:.7,ease:"power3.out",
-      scrollTrigger:{trigger:section,start:"top 80%",once:true}});
+    entrances.push(gsap.from(split.words,{y:18,stagger:.07,duration:.7,ease:"power3.out",
+      scrollTrigger:{trigger:section,start:"top 80%",once:true}}));
   });
   gsap.from(".meter div",{scaleX:0,scrollTrigger:{trigger:"#decision",start:"top 62%",end:"top 12%",scrub:true}});
   const pointer={x:0,y:0};

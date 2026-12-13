@@ -221,6 +221,20 @@ class TestStory(unittest.TestCase):
         self.assertIn("PMREMGenerator", source)
         self.assertIn("RoomEnvironment", source)
 
+    def test_native_insert_and_scroll_rendering(self):
+        code = (HERE / "src/scene.js").read_text(encoding="utf8")
+        self.assertIn("renderer.setSize(pixels,pixels,false)", code)
+        self.assertIn("post?.resize(pixels)", code)
+        player = (HERE / "main.js").read_text(encoding="utf8")
+        self.assertIn("image.src=pathFor(n,false)", player)
+        self.assertIn("Math.max(bitmap.width/innerWidth,bitmap.height/innerHeight)", player)
+        self.assertIn('canvas.dataset.quality!=="STATIC" || chapterChanged', player)
+        self.assertIn("n===wanted && version===generation", player)
+        self.assertIn("Math.min(low?720:1024", code)
+        self.assertIn("post.draw(settling ? 1 : quality)", code)
+        self.assertIn("y:1-(e.clientY-y)*2/size", code)
+        self.assertIn("clearTimeout(settling)", code)
+
     def test_post_chain_is_bounded(self):
         code = (HERE / "src/scene.js").read_text(encoding="utf8")
         self.assertIn("medianMs>22", code)

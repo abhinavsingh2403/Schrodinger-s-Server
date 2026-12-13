@@ -136,8 +136,5 @@ footer{display:flex;position:fixed;inset:auto 0 0;align-items:center;justify-con
 
 .grain{position:fixed;inset:0;opacity:.035;pointer-events:none}
 
-#world{mask-image:radial-gradient(circle min(25vw,42vh) at 74.5% 51%,black 69%,transparent 100%)}
+#world{mask-image:radial-gradient(circle closest-side,black 74%,transparent 100%)}
 #plate{pointer-events:none}
-@media(max-width:849px){
- #world{mask-image:radial-gradient(circle min(50vw,20vh) at 50% 75.5%,black 69%,transparent 100%)}
-}

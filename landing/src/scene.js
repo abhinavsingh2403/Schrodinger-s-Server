@@ -1,6 +1,6 @@
 // Interactive inserts against the Cycles hall. Static shots stay on the film canvas.
 import {
-  AdditiveBlending, CanvasTexture, CapsuleGeometry, LinearFilter, MeshBasicMaterial,
+  AdditiveBlending, CanvasTexture, CapsuleGeometry, MeshBasicMaterial,
   OctahedronGeometry, SRGBColorSpace, TubeGeometry, ACESFilmicToneMapping, AmbientLight, BoxGeometry, CatmullRomCurve3, Color, CylinderGeometry,
   DirectionalLight, Group, InstancedMesh, Matrix4, Mesh,
   MeshPhysicalMaterial, MeshStandardMaterial, PCFSoftShadowMap, PerspectiveCamera,
@@ -21,8 +21,8 @@ function effects(renderer, scene, camera) {
   composer.setPixelRatio(1);
   const occlusion = new GTAOPass(scene,camera,320,320);
   occlusion.blendIntensity=.38;
-  const focus = new BokehPass(scene,camera,{focus:9,aperture:.0009,maxblur:.003});
-  const bloom = new UnrealBloomPass(new Vector2(320,320),.18,.26,1.2);
+  const focus = new BokehPass(scene,camera,{focus:9.45,aperture:.00009,maxblur:.0005});
+  const bloom = new UnrealBloomPass(new Vector2(320,320),.105,.17,1.45);
   const passes=[new RenderPass(scene,camera),occlusion,focus,bloom,new OutputPass()];
   passes.forEach(pass=>composer.addPass(pass));
   return {
@@ -74,8 +74,8 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
 
   const graphite = new MeshPhysicalMaterial({color:0x293846,metalness:.81,roughness:.36,clearcoat:.16});
   const satin = new MeshPhysicalMaterial({color:0x677486,metalness:.87,roughness:.27,clearcoat:.24});
-  const glass = new MeshPhysicalMaterial({color:0x81969e,metalness:.06,roughness:.16,
-    transmission:low?0:.76,thickness:.045,ior:1.45,clearcoat:.68,transparent:low,opacity:low ? .32 : 1});
+  const glass = new MeshPhysicalMaterial({color:0x91a7b6,metalness:.04,roughness:.058,
+    transmission:low?0:.86,thickness:.032,ior:1.45,clearcoat:.42,transparent:true,opacity:low ? .25 : .52});
   const dark = new MeshStandardMaterial({color:0x03070c,roughness:.78});
   const steel = new MeshStandardMaterial({color:0x14212c,metalness:.7,roughness:.22});
   function led(color){
@@ -108,7 +108,8 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
   const floor=part(scene,new PlaneGeometry(40,40),steel,0,-2.52,0);
   floor.rotation.x=-Math.PI/2;
   floor.receiveShadow=true;
-  const slots=new BoxGeometry(.047,.018,.018);
+  // The vents only show their front faces, even at the ends of the rail.
+  const slots=new PlaneGeometry(.047,.025);
   const diode=new BoxGeometry(.025,.038,.02);
   const layers=new Group(), pair=new Group();
   scene.add(layers,pair);
@@ -194,8 +195,7 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
   panel.height=400;
   const ink=panel.getContext("2d"), display=new CanvasTexture(panel);
   display.colorSpace=SRGBColorSpace;
-  display.generateMipmaps=false;
-  display.minFilter=LinearFilter;
+  display.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   part(arrival,new PlaneGeometry(4.04,1.56),new MeshBasicMaterial({map:display}),0,.79,.121);
   pane(arrival,0,.79,.105,4.16,1.66,.014);
   let written="";
@@ -207,7 +207,7 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
     ink.fillStyle="#040e16";
     ink.fillRect(0,0,1024,400);
     ink.fillStyle="#a3eece";
-    ink.font="46px monospace";
+    ink.font="600 48px monospace";
     ink.fillText(line,34,214,962);
     display.needsUpdate=true;
   }
@@ -376,15 +376,17 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
     }
   }
   function resize(){
+    // Allocate pixels only for the visible insert, including on high-DPI phones.
     const w=innerWidth,h=innerHeight,small=w<850;
-    renderer.setPixelRatio(Math.min(devicePixelRatio,small||low?1:1.5));
-    renderer.setSize(w,h,false);
-    const size=Math.min(small?w:w*.51,small?h*.4:h*.86);
-    viewport={x:w*(small ? .5 : .745)-size/2,y:h*(small ? .245 : .49)-size/2,size};
-    post?.resize(Math.min(520,Math.round(size)));
-    renderer.setViewport(viewport.x,viewport.y,size,size);
-    renderer.setScissor(viewport.x,viewport.y,size,size);
-    renderer.setScissorTest(true);
+    const size=Math.round(Math.min(small?w:w*.51,small?h*.4:h*.86));
+    const x=Math.round(w*(small ? .5 : .745)-size/2);
+    const y=Math.round(h*(small ? .755 : .51)-size/2);
+    viewport={x,y,size};
+    Object.assign(canvas.style,{left:x+"px",top:y+"px",width:size+"px",height:size+"px"});
+    const scale=Math.min(2,Math.max(low?1:1.25,devicePixelRatio));
+    const pixels=Math.min(low?720:1024,Math.round(size*scale));
+    renderer.setSize(pixels,pixels,false);
+    post?.resize(pixels);
     invalidate();
   }
   // When even LOW misses consecutive frames, keep a still per chapter.
@@ -393,6 +395,13 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
     const elapsed=performance.now()-lastDraw;
     stalls=elapsed>78 && elapsed<1100 ? stalls+1 : 0;
     return stalls>=3 || elapsed>220 && elapsed<1800;
+  }
+  // Keep the normal depth-tested material pass while moving. Finish just
+  // one frame with occlusion and lens effects when the camera comes to rest.
+  let settling=0;
+  function finish(){
+    settling=0;
+    invalidate();
   }
   function draw(now){
     frame=0;
@@ -406,8 +415,10 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
     inserts.forEach(item=>{if(item)item.visible=item===group;});
     if(!group)return;
     const t=fixed?1:Math.max(0,Math.min(1,chapter===0?p*2:p-chapter+.5));
-    if(group.userData.faces){
+    if(group.userData.faces && canvas.dataset.faces!==String(group.userData.faces)){
       canvas.dataset.faces=group.userData.faces;
+    }
+    if(group.userData.faces){
       for(const panel of panes)panel.material=quality===0 ? glass : cheaper;
     }
     if(group===arrival)visit(t,fixed);
@@ -416,16 +427,16 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
     rail.getPoint(fixed ? .5 : chapter===0 ? .23+.24*t : Math.min(1,Math.max(0,.5+p-Math.round(p))),camera.position);
     if(!fixed){camera.position.x+=state.x;camera.position.y+=state.y*.65;}
     camera.lookAt(0,0,0);
-    layers.children.forEach((row,i)=>{
+    if(layers.visible)layers.children.forEach((row,i)=>{
       row.position.z=state.layer===i ? .64 : 0;
       trims[i].material=i===state.layer?amber:teal;
     });
-    cabinets.forEach((cabinet,i)=>{
+    if(pair.visible)cabinets.forEach((cabinet,i)=>{
       const front=1-Math.abs(i-state.tier);
       cabinet.position.set((i-.5)*2.48,-.25,.9*front-1.1);
       cabinet.rotation.y=(.5-i)*(.6-.45*front);
     });
-    if(post && quality<2 && !fixed)post.draw(quality);
+    if(post && quality<2 && !fixed)post.draw(settling ? 1 : quality);
     else renderer.render(scene,camera);
   }
   function invalidate(){
@@ -434,7 +445,7 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
   function hover(e){
     if(!state.enabled || (!layers.visible && !decision.visible) || e.pointerType!=="mouse")return;
     const {x,y,size}=viewport;
-    pick.setFromCamera({x:(e.clientX-x)*2/size-1,y:(innerHeight-e.clientY-y)*2/size-1},camera);
+    pick.setFromCamera({x:(e.clientX-x)*2/size-1,y:1-(e.clientY-y)*2/size},camera);
     if(decision.visible){
       const hit=pick.intersectObjects(units,true)[0];
       if(hit)focusUnit(units.indexOf(hit.object.parent));
@@ -445,6 +456,8 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
   }
   function visibility(){
     if(!visible || document.hidden){
+      clearTimeout(settling);
+      settling=0;
       cancelAnimationFrame(frame);cancelAnimationFrame(monitor);
       frame=monitor=previous=0;
     }else invalidate();
@@ -462,11 +475,16 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
         invalidate();
       }
       if(quality===3 && ("x" in values || ("progress" in values && Math.round(values.progress)===Math.round(state.progress))))return;
+      if(post && quality<2 && !state.still && "progress" in values && values.progress!==state.progress){
+        clearTimeout(settling);
+        settling=setTimeout(finish,145);
+      }
       Object.assign(state,values);
       invalidate();
     },
     dispose(){
       disposed=true;
+      clearTimeout(settling);
       cancelAnimationFrame(frame);
       cancelAnimationFrame(monitor);
       observer.disconnect();
