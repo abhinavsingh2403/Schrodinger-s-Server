@@ -240,3 +240,21 @@ def test_report_reader_preserves_source_and_uses_text_nodes():
     assert "reportView(body.data.text)" in html
     assert "el('pre',text)" in html
     assert "el(header ? 'th' : 'td',value)" in html
+
+
+def test_replay_and_stage_breakdown_use_observed_decisions():
+    _, html = render_route("/mission")
+    assert "t2[d.stage]" in html and "t1[d.stage]" in html
+    assert "t2Total / sumTiers" not in html
+    assert "devicePixelRatio" in html and "flight-replay" in html
+    assert 'id="activity-empty" hidden' in html
+    assert 'Number.isFinite(d.latency_ms)' in html
+
+
+def test_decision_replay_guards_session_switches():
+    _, html = render_route("/session")
+    assert "if (request !== loadNumber) return" in html
+    assert "setScrubberIndex(escalationEvent ? escalationEvent.idx : 0)" in html
+    assert "Inspect score, rule and timestamp" in html
+    assert "bindMark(whisker,cpuDetail,tip)" in html
+    assert "bindMark(circle,readout,tipText)" in html

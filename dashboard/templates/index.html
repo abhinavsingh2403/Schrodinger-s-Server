@@ -188,7 +188,14 @@
     #trace-steps strong{display:block;font-size:18px}
     #trace-steps button[data-tier="T2"]{color:#ffd396;background:#2a211a;transform:translateY(-20px)}
     #trace-steps button[aria-pressed=true]{border-color:currentColor;box-shadow:0 0 0 3px #a2dbd624}
-    #trace-steps button{margin-top:30px}
+    #trace-steps button{margin-top:30px;height:auto;min-height:95px;display:grid;justify-items:center;gap:4px}
+    #trace-steps small{font:12px monospace;color:#cedfe5}
+    #trace-steps b{display:block;width:var(--measure);height:4px;border-radius:4px;background:currentColor}
+    #trace-next{margin-left:auto}
+    .trace-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#cee2e7;font-size:14px}
+    .trace-controls button:disabled{opacity:.5}
+    #trace-steps button[aria-pressed=true] strong{color:white}
+    @media(prefers-reduced-motion:no-preference){#trace-steps b{transform-origin:left;animation:connect .4s ease-out}}
     #trace-steps i{flex:1;min-width:14px;height:2px;background:#72baac;margin-top:30px}
     #trace-steps i.rise{height:22px;background:linear-gradient(to bottom right,transparent 47%,#ebbf89 48% 52%,transparent 53%);margin-top:10px}
     #trace-steps i.high{margin-top:-10px;background:#ebbf89}
@@ -234,6 +241,10 @@
         <a id="trace-open" hidden>Open session forensics →</a>
       </div>
       <div class="trace-plot" hidden>
+        <div class="trace-controls">
+          <span>Engine time by stage · ms</span>
+          <button id="trace-next">Next stage →</button>
+        </div>
         <div id="trace-steps" aria-label="Select a decision"></div>
         <div role="status" id="trace-detail"></div>
       </div>
@@ -370,7 +381,7 @@
             <span class="badge" id="decisionsPolicyBadge" aria-live="polite">Policy: UNKNOWN</span>
           </h2>
           <p style="font-size: 11px; color: var(--subtle-gray); margin: 4px 0 0 0;">
-            Real-time session classification, HMAC-SHA256 privacy visitor masking, and tier routing
+            Recorded stages, masked visitors and tier decisions
           </p>
         </div>
 
@@ -469,7 +480,17 @@
       source.textContent = 'NO DATA';
       if (!rows.length) return;
       link.href = '/session?id=' + encodeURIComponent(pickSession.value);
+      const next = document.getElementById('trace-next');
+      next.disabled = rows.length < 2;
+      const peak = Math.max(0,...rows.map(row=>Number.isFinite(row.latency_ms) ? row.latency_ms : 0));
       function selectStep(row, button) {
+        const index = rows.indexOf(row);
+        next.textContent = index === rows.length-1 ? '↺ Start over' : 'Next stage →';
+        next.onclick = () => {
+          const node = steps.querySelectorAll('button')[(index+1)%rows.length];
+          node.click();
+          steps.scrollLeft = node.offsetLeft - steps.offsetLeft - (steps.clientWidth-node.offsetWidth)/2;
+        };
         for (const node of steps.querySelectorAll('button')) node.setAttribute('aria-pressed',String(node === button));
         source.textContent = [row.provenance || 'UNKNOWN', row.policy_profile === 'LAB_DEMO' ? 'LAB_DEMO_NOT_ML' : row.policy_profile || 'UNKNOWN'].join(' · ');
         const latency = Number.isFinite(row.latency_ms) ? row.latency_ms.toFixed(2) + ' ms engine time' : 'NO DATA';
@@ -487,11 +508,16 @@
         node.textContent = row.stage || '—';
         const tier = document.createElement('strong');
         tier.textContent = row.tier || '—';
-        node.append(tier);
+        const value = document.createElement('small');
+        value.textContent = Number.isFinite(row.latency_ms) ? row.latency_ms.toFixed(2) : 'NO DATA';
+        const bar = document.createElement('b');
+        bar.style.setProperty('--measure', (peak && Number.isFinite(row.latency_ms) ? row.latency_ms/peak*100 : 0)+'%');
+        node.append(tier, value, bar);
         node.onclick = () => selectStep(row,node);
         steps.append(node);
       });
       selectStep(rows.at(-1),steps.lastElementChild);
+      steps.scrollLeft=steps.scrollWidth;
     }
     pickSession.onchange = drawTrace;
     function updateTrace(rows) {
@@ -634,31 +660,18 @@
                 cardDiv.style.padding = "12px";
                 cardDiv.style.marginBottom = "8px";
 
-                const topRow = document.createElement('div');
-                topRow.style.display = "flex";
-                topRow.style.justifyContent = "space-between";
-                topRow.style.fontSize = "12px";
-                topRow.style.marginBottom = "6px";
-
-                const nameSpan = document.createElement('span');
-                nameSpan.textContent = k;
-                nameSpan.style.fontWeight = "700";
-                if (isAdaptive) nameSpan.style.color = "var(--neon-green)";
-
-                const metricSpan = document.createElement('span');
-                metricSpan.textContent = "Simulated Evaluation";
-                metricSpan.className = "font-mono";
-                metricSpan.style.color = "var(--subtle-gray)";
-
-                topRow.append(nameSpan, metricSpan);
-
                 const descRow = document.createElement('div');
                 descRow.style.fontSize = "11px";
                 descRow.style.color = "var(--subtle-gray)";
                 descRow.className = "font-mono";
                 descRow.textContent = arm.policy_description || 'Cost Model Evaluation';
 
-                cardDiv.append(topRow, descRow);
+                const info = document.createElement('details');
+                const title = document.createElement('summary');
+                title.style.cursor = 'pointer';
+                title.textContent = k + ' · Simulation';
+                info.append(title,descRow);
+                cardDiv.append(info);
                 container.appendChild(cardDiv);
               }
             } else {

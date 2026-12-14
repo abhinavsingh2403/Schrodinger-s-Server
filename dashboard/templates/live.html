@@ -614,7 +614,39 @@
     body.presentation-mode .pipeline-svg { max-height: 200px; }
     body.presentation-mode .galaxy-canvas { height: 240px; }
 
-  </style>
+      #sec-galaxy .galaxy-canvas{height:232px;cursor:pointer}
+    .flight-tools,.flow-nodes{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0}
+    .flight-tools>*{max-width:100%}
+    .flight-tools a{margin-left:auto;color:var(--sea-glass)}
+    .flight-tools button,.flight-tools select,.flow-nodes button{font:700 14px Manrope,system-ui;color:#e5f4f5;padding:10px 14px;border:1px solid #375565;border-radius:9px;background:#0c1c27;cursor:pointer}
+    .flight-tools button:enabled,.flow-nodes button[aria-pressed=true]{color:var(--sea-glass);border-color:currentColor;background:#163336}
+    .flow-nodes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:32px}
+    .flow-nodes button{position:relative;display:grid;justify-items:center;gap:10px;min-height:102px;align-content:center}
+    .flow-nodes button:not(:last-child)::after{content:'→';position:absolute;left:calc(100% + 8px);top:36%;font-size:20px;color:#82bbbe}
+    .flow-nodes svg{width:30px;height:30px;stroke:currentColor;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    #flow-note{line-height:1.6;border-left:3px solid var(--sea-glass);padding-left:14px}
+    .sparkline-box{flex-wrap:wrap;gap:10px}
+    .sparkline-box [hidden]{display:none}
+    #activity-empty{flex:1;min-width:160px;font:14px Manrope,system-ui}
+    #latency-chart{display:flex;gap:5px;height:144px;align-items:end;overflow:auto;margin:12px 0}
+    #latency-chart a{flex:1;min-width:20px;height:100%;display:flex;align-items:center;flex-direction:column;justify-content:end;font:12px monospace;color:#d8e4e6;gap:5px}
+    #latency-chart i{width:80%;max-width:85px;border-radius:5px 5px 0 0;background:linear-gradient(#84e2ce,#306773)}
+    #latency-chart [data-tier=T2] i{background:linear-gradient(#ffc88a,#9c5935)}
+    #latency-chart a:is(:hover,:focus) i{outline:2px solid white}
+    #latency-info{overflow-wrap:anywhere}
+    @media(prefers-reduced-motion:no-preference){
+      .flow-nodes button[aria-pressed=true] svg{animation:sketch .55s ease-out;stroke-dasharray:140}
+      @keyframes sketch{from{stroke-dashoffset:140}}
+    }
+    @media(max-width:700px){
+      .funnel-label{min-width:54px}
+      .flow-nodes{grid-template-columns:1fr;gap:8px}
+      .flow-nodes button{display:flex;min-height:42px;gap:16px}
+      .flow-nodes button:not(:last-child)::after{content:none}
+      .flight-tools a{margin:0}
+      .galaxy-card>div:first-child{flex-wrap:wrap}
+    }
+</style>
 </head>
 <body>
 <nav class="topnav" aria-label="Dashboard">{{primary}} <button id="btn-presentation-mode" class="btn-sm" style="margin-left: auto;" aria-label="Toggle presentation mode">Presentation Mode</button></nav>
@@ -637,19 +669,25 @@
 <section id="sec-galaxy" class="galaxy-card" aria-label="Decision Galaxy Particle Replay">
   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
     <div>
-      <h2>Decision Galaxy: Multi-Stage Telemetry Track</h2>
-      <div class="muted">Replay of recorded decisions across stages S1 to S5. Particles represent recorded sessions.</div>
+      <h2>Session replay</h2>
+      <div class="muted">Each line follows a session. A vertical step marks the recorded switch to T2.</div>
     </div>
     <span class="badge">Replay of recorded decisions</span>
+  </div>
+  <div class="flight-tools">
+    <label for="flight-session">Highlight session</label>
+    <select id="flight-session" disabled></select>
+    <button id="flight-replay" disabled>↻ Replay</button>
+    <a id="flight-link" hidden>Inspect selected session →</a>
   </div>
   <canvas id="galaxy-canvas" class="galaxy-canvas" width="860" height="180" role="img" aria-label="Animated particle track showing recorded sessions moving through stages S1 to S5"></canvas>
   <div class="galaxy-legend">
     <span><span class="status-dot" style="background: var(--sea-glass);"></span> <strong style="color: var(--t1);">T1 Lite Persona</strong></span>
     <span><span class="status-dot warm" style="background: var(--soft-brass);"></span> <strong style="color: var(--t2);">T2 Hardened (Escalated)</strong></span>
-    <span class="muted mono" style="margin-left: auto;">Click particle or use list below to open Session Forensics</span>
+    <span class="muted mono" style="margin-left: auto;">Select a dot to open Session Forensics</span>
   </div>
   <details style="margin-top: 10px;">
-    <summary class="muted mono">Keyboard-accessible session list alternative</summary>
+    <summary class="muted mono">Browse recorded session paths</summary>
     <ul id="galaxy-alt-list" class="galaxy-alt-list" tabindex="0" aria-label="Recorded sessions list alternative">
       <li class="muted">NO DATA · Loading recorded sessions...</li>
     </ul>
@@ -704,46 +742,17 @@
 <!-- Hero Pipeline Illustration -->
 <section id="sec-pipeline" class="pipeline-card" aria-label="Pipeline Architecture Illustration">
   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-    <h2>Deception Architecture Pipeline</h2>
+    <h2>How a session gets its tier</h2>
     <span class="badge">Illustration</span>
   </div>
-  <svg class="pipeline-svg" viewBox="0 0 860 110" role="img" aria-label="Adaptive honeypot deception pipeline architecture illustration">
-    <!-- Connector paths -->
-    <path d="M 140 55 L 230 55" stroke="var(--border-strong)" stroke-width="2" stroke-dasharray="4,3" fill="none"/>
-    <path d="M 370 55 L 460 55" stroke="var(--border-strong)" stroke-width="2" fill="none"/>
-    <path d="M 570 55 C 620 55, 620 30, 670 30" stroke="var(--border-strong)" stroke-width="2" fill="none"/>
-    <path d="M 570 55 C 620 55, 620 80, 670 80" stroke="var(--border-strong)" stroke-width="2" fill="none"/>
-    <path d="M 770 30 C 795 30, 800 55, 810 55" stroke="var(--border-strong)" stroke-width="2" fill="none"/>
-    <path d="M 770 80 C 795 80, 800 55, 810 55" stroke="var(--border-strong)" stroke-width="2" fill="none"/>
-
-    <!-- Node 1: Lab Visitor -->
-    <rect x="10" y="25" width="130" height="60" rx="8" fill="var(--surface-elevated)" stroke="var(--border-subtle)" stroke-width="1.5"/>
-    <text x="75" y="50" fill="var(--text-primary)" font-size="12" font-weight="600" text-anchor="middle">Lab Visitor</text>
-    <text x="75" y="68" fill="var(--text-tertiary)" font-size="10" font-family="monospace" text-anchor="middle">Kali Harness</text>
-
-    <!-- Node 2: Cowrie Sensor -->
-    <rect x="230" y="25" width="140" height="60" rx="8" fill="var(--surface-elevated)" stroke="var(--border-subtle)" stroke-width="1.5"/>
-    <text x="300" y="50" fill="var(--text-primary)" font-size="12" font-weight="600" text-anchor="middle">Cowrie Sensor</text>
-    <text x="300" y="68" fill="var(--text-tertiary)" font-size="10" font-family="monospace" text-anchor="middle">SSH Event Logger</text>
-
-    <!-- Node 3: Gatekeeper (with pulse) -->
-    <circle cx="515" cy="55" r="22" fill="none" stroke="var(--sea-glass)" stroke-width="1.5" class="gk-pulse-circle"/>
-    <rect x="460" y="25" width="110" height="60" rx="8" fill="var(--t1-surface)" stroke="var(--sea-glass)" stroke-width="1.5"/>
-    <text x="515" y="50" fill="var(--sea-glass)" font-size="12" font-weight="700" text-anchor="middle">Gatekeeper</text>
-    <text x="515" y="68" fill="var(--text-secondary)" font-size="10" font-family="monospace" text-anchor="middle">Stages S1..S5</text>
-
-    <!-- Node 4: T1 Lite Persona -->
-    <rect x="670" y="10" width="100" height="40" rx="6" fill="var(--t1-surface)" stroke="var(--t1-border)" stroke-width="1.5"/>
-    <text x="720" y="34" fill="var(--t1)" font-size="11" font-weight="700" text-anchor="middle">T1 Lite</text>
-
-    <!-- Node 5: T2 Hardened Persona -->
-    <rect x="670" y="60" width="100" height="40" rx="6" fill="var(--t2-surface)" stroke="var(--t2-border)" stroke-width="1.5"/>
-    <text x="720" y="84" fill="var(--t2)" font-size="11" font-weight="700" text-anchor="middle">T2 Hardened</text>
-
-    <!-- Node 6: Evidence & Store -->
-    <circle cx="820" cy="55" r="16" fill="var(--surface-elevated)" stroke="var(--border-strong)" stroke-width="1.5"/>
-    <text x="820" y="59" fill="var(--sea-glass)" font-size="11" font-weight="700" text-anchor="middle">DB</text>
-  </svg>
+  <div class="flow-nodes" aria-label="Explore the SSH decision process">
+    <button aria-pressed="true" data-note="The lab client opens an SSH session. This illustration does not initiate a connection."><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="5" width="28" height="22" rx="3"/><path d="m8 12 5 4-5 4m9 0h6"/></svg>Lab client</button>
+    <button data-note="Cowrie handles SSH and records session events. The adapter forwards decision requests to the gatekeeper."><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="7"/><path d="M16 16 28 4M2 16h5m9 9v5"/></svg>Cowrie sensor</button>
+    <button data-note="The gatekeeper evaluates the current stage and budget. In LAB_DEMO a deterministic rule can select T2."><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m16 2 12 5v9q0 8-12 14Q4 24 4 16V7ZM10 15l4 4 8-8"/></svg>Gatekeeper</button>
+    <button data-note="T1 uses the basic shell. T2 changes the emulated files and responses on the same connection."><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 16h8Q16 16 16 7H29M16 16v9h13M25 3l4 4-4 4m0 10 4 4-4 4"/></svg>T1 or T2</button>
+    <button data-note="The decision log records the stage, assigned tier and compute time. The replay above uses those records."><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="7" rx="12" ry="5"/><path d="M4 7v18c0 6 24 6 24 0V7M4 16c0 6 24 6 24 0"/></svg>Decision log</button>
+  </div>
+  <p id="flow-note" role="status"></p>
 </section>
 
 <!-- Decision Galaxy Replay Card -->
@@ -783,7 +792,7 @@
 
 <!-- Latency Strip & Activity Sparkline Card -->
 <section class="card" style="margin-bottom: 18px;">
-  <h2>Engine Compute Latency &amp; Activity Cadence</h2>
+  <h2>Decision time</h2>
   <div class="muted">Isolated engine calculation duration across decisions (excluding socket and network transit).</div>
   <div class="latency-strip" aria-label="Engine Compute Latency Statistics">
     <span>Min: <strong id="lat-min">NO DATA</strong></span>
@@ -792,8 +801,12 @@
     <span>Max: <strong id="lat-max">NO DATA</strong></span>
     <span class="muted" style="margin-left: auto;">Engine compute time, not end-to-end</span>
   </div>
+  <h3>Recent decisions · select a bar to inspect its session</h3>
+  <div id="latency-chart"></div>
+  <div id="latency-info" class="mono"></div>
   <div class="sparkline-box">
     <span class="muted mono" style="font-size: 11px; min-width: 130px;">Decisions / Hour:</span>
+    <span id="activity-empty" hidden>Not enough time spread to draw a trend</span>
     <svg id="activity-sparkline" class="sparkline-svg" viewBox="0 0 300 36" preserveAspectRatio="none" role="img" aria-label="Decisions per time bucket sparkline"></svg>
     <span id="sparkline-source" class="muted mono" style="font-size: 10px;">Source: decision_log</span>
   </div>
@@ -801,7 +814,7 @@
 
 <!-- Demo Readiness Checklist Card -->
 <section class="card" id="readiness-card" style="margin-bottom: 18px;">
-  <h2>Demonstration Readiness Posture</h2>
+  <h2>Service checks</h2>
   <div class="muted">Verified operational readiness checks evaluated from local services and audit storage.</div>
   <div class="checklist-grid">
     <div class="check-item">
@@ -825,12 +838,12 @@
 
 <!-- Stage Funnel & Breakdown Bars Card -->
 <section class="card" id="breakdown-card" style="margin-bottom: 18px;">
-  <h2>Decisions Distribution Breakdown</h2>
+  <h2>Decision breakdown</h2>
   <div class="muted">Live distribution of policy engine assignments across stored decision events.</div>
 
   <!-- Stage Funnel -->
   <div style="margin-top: 14px;">
-    <h3 class="muted">Stage Progression Funnel (S1 → S5)</h3>
+    <h3 class="muted">Recorded decisions by stage · T1 and T2</h3>
     <div id="funnel-track" class="funnel-container" aria-label="Stage progression funnel">
       <div class="muted mono">NO DATA · Waiting for decisions summary</div>
     </div>
@@ -984,148 +997,166 @@ document.addEventListener('keydown', e => {
 });
 
 // Decision Galaxy Canvas Implementation
-function initGalaxyParticles(sessions) {
-  galaxyParticles = [];
-  const listEl = el('galaxy-alt-list');
-  if (listEl) listEl.replaceChildren();
+const flowButtons = document.querySelectorAll('.flow-nodes button');
+flowButtons.forEach(button => {
+  button.onclick = () => {
+    for(const item of flowButtons) item.setAttribute('aria-pressed',String(item===button));
+    el('flow-note').textContent=button.dataset.note;
+  };
+});
+flowButtons[0].click();
 
-  const subset = (sessions || []).slice(0, MAX_GALAXY_PARTICLES);
-  const stages = ['S1', 'S2', 'S3', 'S4', 'S5'];
-
-  subset.forEach((s, idx) => {
-    const reachedT2 = s.reached_t2 || Object.values(s.stages || {}).includes('T2');
-    const stageKeys = Object.keys(s.stages || {});
-    const maxStage = stageKeys.length ? stageKeys[stageKeys.length - 1] : 'S1';
-    const targetStageIndex = Math.max(0, stages.indexOf(maxStage));
-
-    const transition = (s.transitions || []).find(t => t.to === 'T2');
-    const switchStage = transition ? stages.indexOf(transition.stage) : -1;
-    galaxyParticles.push({
-      sessionId: s.session_id,
-      visitorId: s.visitor_id,
-      reachedT2: reachedT2,
-      tier: reachedT2 ? 'T2' : 'T1',
-      x: 40,
-      y: 40 + (idx % 8) * 6,
-      switchX: switchStage < 0 ? null : 80 + switchStage * 160,
-      targetX: 80 + targetStageIndex * 160 + (idx % 5) * 12,
-      speed: 1.2 + (idx % 3) * 0.4,
-      jumped: false,
-      escalationStage: s.transitions && s.transitions.length ? s.transitions[0].stage : null
-    });
-
-    if (listEl) {
-      const li = document.createElement('li');
-      li.tabIndex = 0;
-      const a = document.createElement('a');
-      a.href = `/session?id=${encodeURIComponent(s.session_id)}`;
-      a.textContent = `${s.session_id} (${reachedT2 ? 'T2 Hardened' : 'T1 Lite'}) - Stages: ${stageKeys.join('→')}`;
-      li.appendChild(a);
-      listEl.appendChild(li);
-    }
-  });
-
-  if (!subset.length && listEl) {
-    listEl.replaceChildren(text('li', 'NO DATA · No sessions recorded in database.', 'muted'));
-  }
-}
-
-function runGalaxyLoop() {
-  const canvas = el('galaxy-canvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-
-  const w = canvas.width;
-  const h = canvas.height;
-  const stages = ['S1', 'S2', 'S3', 'S4', 'S5'];
-
-  function draw() {
-    if (document.hidden && !reduceMotion.matches) {
-      galaxyAnimationId = requestAnimationFrame(draw);
-      return;
-    }
-
-    ctx.clearRect(0, 0, w, h);
-
-    // Draw Stage Lanes
-    ctx.strokeStyle = '#2B4048';
-    ctx.lineWidth = 1;
-    stages.forEach((st, i) => {
-      const sx = 80 + i * 160;
-      ctx.beginPath();
-      ctx.setLineDash([3, 3]);
-      ctx.moveTo(sx, 24);
-      ctx.lineTo(sx, h - 20);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = '#7C9297';
-      ctx.font = '11px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(st, sx, 16);
-    });
-
-    // Lane divider: T1 (top) vs T2 (bottom)
-    ctx.strokeStyle = '#1B2D35';
-    ctx.beginPath();
-    ctx.moveTo(30, 95);
-    ctx.lineTo(w - 30, 95);
-    ctx.stroke();
-
-    ctx.font = '9px sans-serif';
-    ctx.fillStyle = '#3E5B66';
-    ctx.textAlign = 'left';
-    ctx.fillText('T1 LITE LANE', 35, 90);
-    ctx.fillText('T2 HARDENED LANE (ESCALATED)', 35, 108);
-
-    // Update & Draw Particles
-    for (const p of galaxyParticles) {
-      if (reduceMotion.matches) p.x = p.targetX;
-      if (p.x < p.targetX) {
-        p.x += p.speed;
-      }
-      // Vertical transition when escalating
-      if (p.switchX !== null && p.x >= p.switchX && !p.jumped) {
-        p.y += 75;
-        p.jumped = true;
-      }
-
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.reachedT2 ? 4.5 : 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = p.reachedT2 ? '#D6B48D' : '#87C6B9';
-      ctx.shadowColor = p.reachedT2 ? '#D6B48D' : '#87C6B9';
-      ctx.shadowBlur = 4;
-      ctx.fill();
-      ctx.shadowBlur = 0;
-    }
-
-    galaxyAnimationId = reduceMotion.matches ? null : requestAnimationFrame(draw);
-  }
-
-  if (galaxyAnimationId) cancelAnimationFrame(galaxyAnimationId);
-  draw();
-}
-
-// Click on canvas navigates to nearest particle's session
 const galaxyCanvas = el('galaxy-canvas');
-if (galaxyCanvas) {
-  galaxyCanvas.addEventListener('click', e => {
-    const rect = galaxyCanvas.getBoundingClientRect();
-    const clickX = (e.clientX - rect.left) * (galaxyCanvas.width / rect.width);
-    const clickY = (e.clientY - rect.top) * (galaxyCanvas.height / rect.height);
-
-    for (const p of galaxyParticles) {
-      const dist = Math.hypot(p.x - clickX, p.y - clickY);
-      if (dist < 15) {
-        window.location.href = `/session?id=${encodeURIComponent(p.sessionId)}`;
-        return;
-      }
-    }
+const choose = el('flight-session');
+const replay = el('flight-replay');
+const stages = ['S1','S2','S3','S4','S5'];
+let flightStart = null;
+function initGalaxyParticles(sessions) {
+  const previous = choose.value;
+  const list = el('galaxy-alt-list');
+  list.replaceChildren();
+  choose.replaceChildren();
+  galaxyParticles = [];
+  sessions.forEach(s => {
+    const points = stages.flatMap((stage,i) => {
+      const tier = s.stages?.[stage];
+      return tier === 'T1' || tier === 'T2' ? [{i,tier}] : [];
+    });
+    if(!points.length) return;
+    const transition = (s.transitions || []).find(t => t.to === 'T2');
+    const switchIndex = transition ? stages.indexOf(transition.stage) : -1;
+    const label = '…' + s.session_id.slice(-8) + ' · ' + (transition ? 'T2 at ' + transition.stage : points.at(-1).tier);
+    choose.add(new Option(label,s.session_id));
+    const link = text('a',label + ' · ' + points.map(pt=>stages[pt.i]+' '+pt.tier).join(' → '));
+    link.href = '/session?id='+encodeURIComponent(s.session_id);
+    const li = text('li','');
+    li.append(link);
+    list.append(li);
+    galaxyParticles.push({sessionId:s.session_id, points, switchIndex, link});
   });
+  const active = galaxyParticles.find(p=>p.sessionId===previous) || galaxyParticles.find(p=>p.switchIndex>=0) || galaxyParticles[0];
+  if(active) choose.value = active.sessionId;
+  choose.disabled = !active;
+  replay.disabled = !active || reduceMotion.matches;
+  el('flight-link').hidden = !active;
+  if(!active) list.append(text('li','NO DATA'));
+  choose.onchange();
 }
+choose.onchange = () => {
+  flightStart = null;
+  const selected = galaxyParticles[choose.selectedIndex];
+  if(selected) el('flight-link').href = selected.link.href;
+  runGalaxyLoop();
+};
+replay.onclick = () => {
+  flightStart = flightStart === null ? performance.now() : null;
+  runGalaxyLoop();
+};
+function runGalaxyLoop() {
+  cancelAnimationFrame(galaxyAnimationId);
+  if(reduceMotion.matches) flightStart = null;
+  replay.disabled = reduceMotion.matches || !galaxyParticles.length;
+  const w = galaxyCanvas.clientWidth, h = galaxyCanvas.clientHeight;
+  if(!w || !h) return;
+  const ctx = galaxyCanvas.getContext('2d');
+  const scale = Math.min(3,devicePixelRatio || 1);
+  galaxyCanvas.width = Math.round(w*scale);
+  galaxyCanvas.height = Math.round(h*scale);
+  ctx.scale(scale,scale);
+  const x = i => 55+i*(w-86)/4;
+  const y = tier => h * (tier === 'T2' ? .76 : .34);
+  const colour = tier => tier==='T2'?'#ffbe72':'#83e7d2';
+  function draw(now) {
+    ctx.clearRect(0,0,w,h);
+    ctx.textAlign='center';
+    ctx.font='bold 13px system-ui';
+    for(const tier of ['T1','T2']){
+      ctx.fillStyle=colour(tier)+'0b';
+      ctx.fillRect(0,y(tier)-34,w,68);
+      ctx.fillStyle=colour(tier);
+      ctx.fillText(tier,19,y(tier)+4);
+    }
+    stages.forEach((stage,i)=>{
+      ctx.fillStyle='#c3d5db';
+      ctx.fillText(stage,x(i),22);
+      ctx.fillStyle='#91bdd32e';
+      ctx.fillRect(x(i),30,1,h-40);
+    });
+    if(!galaxyParticles.length){
+      ctx.fillStyle='#ccdde8';ctx.fillText('NO DATA',w/2,h/2);return;
+    }
+    const selected = galaxyParticles[choose.selectedIndex];
+    const progress = flightStart===null ? 1 : Math.max(0,Math.min(1,(now-flightStart)/2600));
+    const last = Math.max(...galaxyParticles.map(p=>p.points.at(-1).i));
+    const cursor = x(last*progress);
+    for(const p of [...galaxyParticles.filter(p=>p!==selected),selected]){
+      const focus = p===selected;
+      const offset = focus ? 0 : ((galaxyParticles.indexOf(p)%6)-2.5)*10;
+      const first = p.points[0];
+      p.targetX = x(p.points.at(-1).i);
+      p.switchX = p.switchIndex<0 ? null : x(p.switchIndex);
+      p.x = Math.min(cursor,p.targetX);
+      if (reduceMotion.matches) p.x = p.targetX;
+      p.dots = [];
+      p.y = null;
+      if(p.x < x(first.i)) continue;
+      const reached = p.switchX !== null && p.x >= p.switchX;
+      const tier = reached ? 'T2' : first.tier;
+      p.y = y(tier)+offset;
+      ctx.globalAlpha = focus ? 1 : .45;
+      ctx.strokeStyle=colour(first.tier);
+      ctx.lineWidth=focus ? 3 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x(first.i), y(first.tier)+offset);
+      if(reached){
+        ctx.lineTo(p.switchX,y(first.tier)+offset);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.strokeStyle=colour(tier);
+        ctx.moveTo(p.switchX,y(first.tier)+offset);
+        ctx.lineTo(p.switchX,p.y);
+      }
+      ctx.lineTo(p.x,p.y);
+      ctx.stroke();
+      for(const pt of p.points){
+        if(x(pt.i)>p.x) continue;
+        ctx.beginPath();
+        p.dots.push({x:x(pt.i),y:y(pt.tier)+offset});
+        ctx.arc(x(pt.i),y(pt.tier)+offset,focus?6:3,0,2*Math.PI);
+        ctx.fillStyle=colour(pt.tier);ctx.fill();
+      }
+      ctx.beginPath();ctx.arc(p.x,p.y,focus?10:5,0,2*Math.PI);
+      ctx.fillStyle=colour(tier);ctx.fill();
+      if(focus){
+        ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();
+        ctx.fillStyle='#08131a';ctx.beginPath();ctx.arc(p.x,p.y,4,0,2*Math.PI);ctx.fill();
+      }
+      ctx.globalAlpha=1;
+    }
+    if(progress<1) galaxyAnimationId = reduceMotion.matches ? null : requestAnimationFrame(draw);
+    else {flightStart=null;galaxyAnimationId=null;replay.textContent='↻ Replay'}
+  }
+  replay.textContent = flightStart===null?'↻ Replay':'Show final';
+  draw(performance.now());
+}
+new ResizeObserver(runGalaxyLoop).observe(galaxyCanvas);
+galaxyCanvas.addEventListener('click', e=>{
+  const box=galaxyCanvas.getBoundingClientRect();
+  const distance=p=>Math.min(...[p,...p.dots].map(dot=>Math.hypot(dot.x-e.clientX+box.left,dot.y-e.clientY+box.top)));
+  const near=galaxyParticles.filter(p=>p.dots && p.y!==null).sort((a,b)=>distance(a)-distance(b))[0];
+  if(near && distance(near)<17) location.href=near.link.href;
+});
 
-function renderStageFunnel(stageCounts, tierCounts) {
+function renderStageFunnel(sessions) {
+  const stageCounts = {}, t2 = {}, t1 = {};
+  for (const session of sessions || []) {
+    for (const d of session.decisions || []) {
+      if (!stages.includes(d.stage)) continue;
+      stageCounts[d.stage] = (stageCounts[d.stage] || 0) + 1;
+      if(d.tier==='T2') t2[d.stage] = (t2[d.stage] || 0) + 1;
+      if(d.tier==='T1') t1[d.stage] = (t1[d.stage] || 0) + 1;
+    }
+  }
   const container = el('funnel-track');
   if (!container) return;
   if (!stageCounts || !Object.keys(stageCounts).length) {
@@ -1134,12 +1165,7 @@ function renderStageFunnel(stageCounts, tierCounts) {
   }
   container.replaceChildren();
 
-  const stages = ['S1', 'S2', 'S3', 'S4', 'S5'];
   const maxCount = Math.max(...Object.values(stageCounts), 1);
-  const t1Total = (tierCounts && tierCounts.T1) || 0;
-  const t2Total = (tierCounts && tierCounts.T2) || 0;
-  const sumTiers = t1Total + t2Total || 1;
-
   for (const st of stages) {
     const count = stageCounts[st] || 0;
     const row = document.createElement('div');
@@ -1150,27 +1176,50 @@ function renderStageFunnel(stageCounts, tierCounts) {
     const track = document.createElement('div');
     track.className = 'funnel-bar-track';
 
-    const barWidth = Math.min(100, Math.round((count / maxCount) * 100));
-    const t2Share = Math.round((t2Total / sumTiers) * barWidth);
-    const t1Share = barWidth - t2Share;
-
+    const t2Share = (t2[st] || 0) * 100 / maxCount;
+    const t1Share = (t1[st] || 0) * 100 / maxCount;
     const fillT1 = document.createElement('div');
     fillT1.className = 'funnel-bar-t1';
     fillT1.style.width = `${t1Share}%`;
-    fillT1.title = `T1 share: ${t1Share}%`;
+    fillT1.title = `T1: ${t1[st] || 0}`;
 
     const fillT2 = document.createElement('div');
     fillT2.className = 'funnel-bar-t2';
     fillT2.style.width = `${t2Share}%`;
-    fillT2.title = `T2 share: ${t2Share}%`;
+    fillT2.title = `T2: ${t2[st] || 0}`;
 
     track.append(fillT1, fillT2);
-    row.appendChild(track);
+    row.append(track,text("span",fillT1.title+" · "+fillT2.title));
     container.appendChild(row);
   }
 }
 
+let lastLatency;
 function renderActivitySparkline(sessions) {
+  const measured = (sessions || []).flatMap(s => (s.decisions || []).filter(d => Number.isFinite(d.latency_ms))
+    .map(d => ({...d,id:s.session_id}))).sort((a,b)=>Date.parse(a.timestamp)-Date.parse(b.timestamp)).slice(-24);
+  const chart = el('latency-chart'), info = el('latency-info');
+  const peak = Math.max(...measured.map(d=>d.latency_ms),0);
+  const key = JSON.stringify(measured);
+  if(key !== lastLatency){
+    lastLatency = key;
+    chart.replaceChildren();
+    info.textContent = 'NO DATA';
+    measured.forEach(d=>{
+      const link = text('a','');
+      link.href='/session?id='+encodeURIComponent(d.id);
+      link.dataset.tier=d.tier;
+      const bar=text('i','');
+      bar.style.height=(peak ? d.latency_ms/peak*80 : 0)+'%';
+      const caption = [d.stage,d.tier,d.latency_ms.toFixed(2)+' ms','…'+d.id.slice(-8),d.provenance || 'UNKNOWN',d.policy_profile==='LAB_DEMO'?'LAB_DEMO_NOT_ML':d.policy_profile].join(' · ');
+      link.setAttribute('aria-label',caption);
+      link.onfocus=link.onpointerenter=()=>{info.textContent=caption};
+      link.append(bar,text('span',d.stage));
+      chart.append(link);
+      if(d.latency_ms===peak) info.textContent=caption;
+    });
+  }
+
   const svg = el('activity-sparkline');
   if (!svg) return;
   svg.replaceChildren();
@@ -1187,17 +1236,10 @@ function renderActivitySparkline(sessions) {
 
   const bucketMs = TIME_BUCKET_MINUTES * 60 * 1000;
   const hours = timestamps.map(ts => Math.floor(ts / bucketMs)).sort((a, b) => a - b);
-  if (!hours.length || hours[0] === hours[hours.length - 1]) {
-    const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    txt.setAttribute('x', '150');
-    txt.setAttribute('y', '20');
-    txt.setAttribute('fill', 'var(--text-tertiary)');
-    txt.setAttribute('font-size', '10');
-    txt.setAttribute('text-anchor', 'middle');
-    txt.textContent = 'Not enough time spread to draw a trend';
-    svg.appendChild(txt);
-    return;
-  }
+  const sparse = !hours.length || hours[0] === hours[hours.length-1];
+  el('activity-empty').hidden = !sparse;
+  svg.style.display = sparse ? 'none' : '';
+  if(sparse) return;
 
   const firstHour = Math.max(hours[0], hours[hours.length - 1] - 19);
   const counts = new Array(hours[hours.length - 1] - firstHour + 1).fill(0);
@@ -1502,7 +1544,7 @@ async function poll() {
       initGalaxyParticles(galaxySessions);
       galaxySignature = nextGalaxy;
     }
-    if (!galaxyAnimationId) runGalaxyLoop();
+
 
     // Update Sparkline
     renderActivitySparkline(data.sessions || []);
@@ -1584,7 +1626,7 @@ function renderSummary(sum) {
   el('lat-p95').textContent = (p95Val !== undefined && p95Val !== null) ? `${Number(p95Val).toFixed(2)} ms` : 'NO DATA';
   el('lat-max').textContent = (latObj.max !== undefined && latObj.max !== null) ? `${Number(latObj.max).toFixed(2)} ms` : 'NO DATA';
 
-  renderStageFunnel(stages, tiers);
+  renderStageFunnel(data.sessions);
   renderBars('bars-tier', tiers, 'var(--soft-brass)');
   renderBars('bars-stage', stages, 'var(--sea-glass)');
   renderBars('bars-rule', rules, 'var(--sea-glass)');
