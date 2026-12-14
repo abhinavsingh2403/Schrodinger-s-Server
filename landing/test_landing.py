@@ -221,6 +221,13 @@ class TestStory(unittest.TestCase):
         self.assertEqual(controls.count("<button"), 5)
         self.assertIn("focusUnit(i)", (HERE / "main.js").read_text(encoding="utf8"))
 
+    def test_studio_textures_are_scoped_to_the_renderer(self):
+        source = (HERE / "src/scene.js").read_text(encoding="utf8")
+        for texture in ("display", "ventMap", "scene.background"):
+            self.assertIn(texture + ".dispose()", source)
+        self.assertIn("map:display,toneMapped:false", source)
+        self.assertIn("if(line===written)return;", source)
+
     def test_packet_budget(self):
         code = (HERE / "src/scene.js").read_text(encoding="utf8")
         self.assertIn("population=compact?16:40", code)

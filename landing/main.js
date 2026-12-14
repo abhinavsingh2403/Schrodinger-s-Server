@@ -1,6 +1,15 @@
 "use strict";
 
 const select = s => document.querySelector(s);
+// Reuse the inline project mark without a separate favicon request.
+const mark = select(".brand svg").cloneNode(true);
+mark.setAttribute("fill","none");
+mark.setAttribute("stroke","#7ce1cc");
+mark.setAttribute("stroke-width","3");
+const icon = document.createElement("link");
+icon.rel = "icon";
+icon.href = "data:image/svg+xml," + encodeURIComponent(new XMLSerializer().serializeToString(mark));
+document.head.append(icon);
 const sections = [...document.querySelectorAll("section")];
 const controls = [...document.querySelectorAll(".layers button")];
 const tiers = [...document.querySelectorAll(".tabs button")];

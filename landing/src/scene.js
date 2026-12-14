@@ -50,7 +50,18 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
   renderer.shadowMap.enabled=!low;
   renderer.shadowMap.type=PCFSoftShadowMap;
   const scene=new Scene();
-  scene.background=new Color(0x0a131d);
+  // One studio gradient across the camera rail, with no hard horizon behind the device.
+  const backdrop=document.createElement("canvas");
+  backdrop.width=backdrop.height=512;
+  const studioInk=backdrop.getContext("2d");
+  const wash=studioInk.createRadialGradient(227,208,18,246,244,274);
+  wash.addColorStop(0,"#297081");
+  wash.addColorStop(.55,"#143746");
+  wash.addColorStop(1,"#081420");
+  studioInk.fillStyle=wash;
+  studioInk.fillRect(0,0,512,512);
+  scene.background=new CanvasTexture(backdrop);
+  scene.background.colorSpace=SRGBColorSpace;
   const camera=new PerspectiveCamera(38,1,.2,40);
   const rail = new CatmullRomCurve3([
     new Vector3(-3,2.7,9),new Vector3(2.5,2,9.4),new Vector3(4,1.4,8.5)
@@ -59,25 +70,27 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
   const generator = new PMREMGenerator(renderer);
   const environment = generator.fromScene(studio,.045);
   scene.environment=environment.texture;
-  scene.environmentIntensity=.42;
+  scene.environmentIntensity=.78;
   studio.dispose();
   generator.dispose();
-  const key=new DirectionalLight(0xc7e1ff,3);
+  const key=new DirectionalLight(0xc5e5ff,3.5);
   key.position.set(-4,7,4);
   key.castShadow=true;
   key.shadow.mapSize.set(1024,1024);
   key.shadow.normalBias=.012;
   key.shadow.radius=3;
-  const rim=new DirectionalLight(0xffbc7c,2);
+  const rim=new DirectionalLight(0xffb575,3.5);
   rim.position.set(4,3,-1);
-  scene.add(key,rim,new AmbientLight(0xd4edff,.24));
+  const fill=new DirectionalLight(0x5cddff,1.8);
+  fill.position.set(5,1,4);
+  scene.add(key,rim,fill,new AmbientLight(0xd4edff,.36));
 
-  const graphite = new MeshPhysicalMaterial({color:0x293846,metalness:.81,roughness:.36,clearcoat:.16});
+  const graphite = new MeshPhysicalMaterial({color:0x344d64,metalness:.68,roughness:.29,clearcoat:.16});
   const satin = new MeshPhysicalMaterial({color:0x677486,metalness:.87,roughness:.27,clearcoat:.24});
   const glass = new MeshPhysicalMaterial({color:0x91a7b6,metalness:.04,roughness:.058,
     transmission:low?0:.86,thickness:.032,ior:1.45,clearcoat:.42,transparent:true,opacity:low ? .25 : .52});
   const dark = new MeshStandardMaterial({color:0x03070c,roughness:.78});
-  const steel = new MeshStandardMaterial({color:0x14212c,metalness:.7,roughness:.22});
+  const steel = new MeshStandardMaterial({color:0x233748,metalness:.65,roughness:.31});
   function led(color){
     return new MeshStandardMaterial({color,emissive:color,emissiveIntensity:4.1});
   }
@@ -105,12 +118,36 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
     parent.add(batch);
     return batch;
   }
-  const floor=part(scene,new PlaneGeometry(40,40),steel,0,-2.52,0);
-  floor.rotation.x=-Math.PI/2;
-  floor.receiveShadow=true;
   // The vents only show their front faces, even at the ends of the rail.
   const slots=new PlaneGeometry(.047,.025);
   const diode=new BoxGeometry(.025,.038,.02);
+  // A single shared perforated faceplate keeps small ventilation details off the geometry budget.
+  const grille=document.createElement("canvas");
+  grille.width=1024;
+  grille.height=192;
+  const pen=grille.getContext("2d");
+  const metal=pen.createLinearGradient(0,0,0,192);
+  metal.addColorStop(0,"#7d9ab3");
+  metal.addColorStop(.2,"#41586b");
+  metal.addColorStop(1,"#1d3143");
+  pen.fillStyle=metal;
+  pen.fillRect(0,0,1024,192);
+  for(let i=0;i<8;i++){
+    for(let j=0;j<43;j++){
+      pen.fillStyle="#08131c";
+      pen.beginPath();
+      pen.arc(22+j*23+(i%2)*11,16+23*i,8,0,Math.PI*2);
+      pen.fill();
+    }
+  }
+  const ventMap=new CanvasTexture(grille);
+  ventMap.colorSpace=SRGBColorSpace;
+  const ventFinish=new MeshBasicMaterial({map:ventMap,toneMapped:false});
+  const grillePlane=new PlaneGeometry(1,1);
+  function vent(parent,x,y,z,w,h){
+    const cover=part(parent,grillePlane,ventFinish,x,y,z);
+    cover.scale.set(w,h,1);
+  }
   const layers=new Group(), pair=new Group();
   scene.add(layers,pair);
   const picks=[], trims=[];
@@ -122,7 +159,9 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
     picks.push(block(row,graphite,0,0,0,4.1,.6,1.8,true));
     block(row,satin,0,.294,0,3.99,.025,1.73);
     block(row,dark,0,0,.31,3.8,.39,1.24);
-    repeat(row,slots,steel,240,k=>[-1.78+(k%48)*.063,-.12+Math.floor(k/48)*.06,.94]);
+    vent(row,-.49,0,.943,2.7,.33);
+    repeat(row,new BoxGeometry(.065,.14,.018),satin,4,k=>[.97+.1*k,0,.947]);
+    block(row,teal,-1.85,0,.95,.025,.3,.012);
     repeat(row,diode,teal,5,k=>[1.42+k*.074,.07,.95]);
     trims.push(block(row,teal,1.58,-.08,.94,.34,.025,.03));
     for(const x of [-1.97,1.97])block(row,satin,x,0,.96,.075,.46,.15,true);
@@ -136,7 +175,8 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
     block(cabinet,graphite,0,0,0,1.83,4.5,1.68,true);
     block(cabinet,dark,0,0,.85,1.68,4.25,.05);
     repeat(cabinet,new BoxGeometry(1.54,.18,.09),graphite,18,i=>[0,1.91-i*.224,.9]);
-    repeat(cabinet,slots,dark,360,i=>[-.53+i%20*.059,1.91-Math.floor(i/20)*.224,.954]);
+    repeat(cabinet,new PlaneGeometry(1.12,.135),ventFinish,18,i=>[0,1.91-i*.224,.955]);
+    for(const edge of [-1,1])block(cabinet,side>0?amber:teal,edge*.866,0,.89,.014,4.16,.02);
     repeat(cabinet,diode,teal,18,i=>[-.68,1.91-i*.224,.96]);
     if(side>0){
       block(cabinet,glass,0,0,1,1.6,4.14,.026);
@@ -145,7 +185,7 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
     }
     block(cabinet,satin,.72,0,1.09,.045,.65,.085,true);
   }
-  // Each insert shares the rack camera, lights, finish and floor.
+  // Each insert shares the rack camera, lights and finish.
   const compact=innerWidth<850;
   const cheaper=new MeshStandardMaterial({color:glass.color,transparent:true,opacity:.34,roughness:.2});
   const panes=[];
@@ -161,7 +201,7 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
   }
   function cable(group,points,core=teal){
     const curve=new CatmullRomCurve3(points.map(v=>new Vector3(...v)));
-    const segments=compact?6:20;
+    const segments=compact?12:32;
     part(group,new TubeGeometry(curve,segments,.048,5,false),dark,0,0,0);
     part(group,new TubeGeometry(curve,segments,.012,4,false),core,0,.038,.022);
     return curve;
@@ -177,18 +217,36 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
   }
 
   const arrival=insert();
+  const baseFinish=new MeshStandardMaterial({color:0x102737,metalness:.32,roughness:.57});
+  const platform=part(arrival,new CylinderGeometry(2.19,2.22,.12,72),baseFinish,.13,-1.62,0);
+  platform.receiveShadow=true;
+  part(arrival,new CylinderGeometry(2.18,2.18,.014,72),teal,.13,-1.69,0);
+  part(arrival,new CylinderGeometry(2.16,2.13,.085,72),steel,.13,-1.74,0);
+  for(const x of [-1.1,1.6])block(arrival,dark,x,-1.53,0,.29,.09,1.25);
   block(arrival,graphite,.25,-1.12,0,3.5,.78,1.8,true);
   block(arrival,dark,.25,-1.12,.91,3.32,.63,.04);
   pane(arrival,.25,-1.12,.978,3.31,.6,.025);
   block(arrival,dark,-.25,-1.12,.999,2.17,.46,.002);
-  const vents=compact?16:48;
-  repeat(arrival,new PlaneGeometry(1.85/vents,.34),satin,vents,i=>[-1.22+2*i/vents,-1.12,1.014]);
-  for(const side of [-1.41,1.91])block(arrival,satin,side,-1.12,.99,.066,.57,.09);
-  repeat(arrival,new BoxGeometry(.088,.064,.018),steel,6,i=>[.99+i*.127,-1.09,1.006]);
-  const lamps=repeat(arrival,new BoxGeometry(.072,.045,.04),teal,6,i=>[.99+i*.127,-1.09,1.02]);
-  block(arrival,satin,0,-.65,0,1.48,.095,.7);
+  vent(arrival,-.23,-1.12,1.018,2.08,.405);
+  for(const side of [-1.41,1.91]){
+    block(arrival,satin,side,-1.12,.99,.085,.59,.1,true);
+    for(const vertical of [-.2,.2])block(arrival,dark,side,-1.12+vertical,1.046,.042,.042,.012);
+  }
+  block(arrival,teal,.25,-.825,1.01,3.16,.016,.008);
+  block(arrival,satin,1.31,-1.12,1.004,.87,.43,.014);
+  repeat(arrival,new BoxGeometry(.1,.16,.04),dark,6,i=>[.99+i*.127,-1.09,1.028]);
+  repeat(arrival,new BoxGeometry(.07,.023,.01),teal,6,i=>[.99+i*.127,-1.253,1.028]);
+  block(arrival,dark,-1.17,-1.12,1.035,.22,.22,.052);
+  block(arrival,satin,-1.17,-1.12,1.076,.15,.145,.055);
+  const lamps=repeat(arrival,new BoxGeometry(.072,.045,.04),teal,6,i=>[.99+i*.127,-1.09,1.052]);
+  block(arrival,satin,0,-.679,0,1.48,.115,.72,true);
+  block(arrival,graphite,0,-.6,0,1.28,.05,.6,true);
+  block(arrival,satin,0,-.35,0,.37,.63,.21,true);
   block(arrival,steel,0,-.34,0,.28,.67,.22);
-  block(arrival,graphite,0,.79,0,4.34,1.84,.16,true);
+  block(arrival,satin,0,.79,-.03,4.27,1.86,.2,true);
+  block(arrival,dark,0,.79,.065,4.24,1.82,.09,true);
+  block(arrival,teal,1.88,-.053,.118,.11,.014,.012);
+  block(arrival,satin,0,-.056,.118,.32,.019,.012);
   const terminal="$ ssh -tt -p 2222 root@127.0.0.1";
   const panel=document.createElement("canvas");
   panel.width=1024;
@@ -196,22 +254,49 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
   const ink=panel.getContext("2d"), display=new CanvasTexture(panel);
   display.colorSpace=SRGBColorSpace;
   display.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  part(arrival,new PlaneGeometry(4.04,1.56),new MeshBasicMaterial({map:display}),0,.79,.121);
-  pane(arrival,0,.79,.105,4.16,1.66,.014);
+  part(arrival,new PlaneGeometry(4.04,1.56),new MeshBasicMaterial({map:display,toneMapped:false}),0,.79,.121);
+  arrival.rotation.y=-.12;
   let written="";
   function typeLine(still){
     const message=still ? terminal : terminal.slice(0,2+document.getElementById("command").textContent.length);
     const line=message+(still || message===terminal || Math.floor(performance.now()/400)%2 ? "" : "|");
     if(line===written)return;
     written=line;
-    ink.fillStyle="#040e16";
+    // Paint the illustration only when the prompt changes. No per-frame texture uploads.
+    const paint=ink.createLinearGradient(0,0,970,400);
+    paint.addColorStop(0,"#102b39");
+    paint.addColorStop(.58,"#071521");
+    paint.addColorStop(1,"#0b2134");
+    ink.fillStyle=paint;
     ink.fillRect(0,0,1024,400);
-    ink.fillStyle="#a3eece";
-    ink.font="600 48px monospace";
-    ink.fillText(line,34,214,962);
+    ink.fillStyle="#193748";
+    ink.fillRect(0,0,1024,72);
+    for(const [i,hue] of ["#ffb27c","#e8d590","#62efd4"].entries()){
+      ink.fillStyle=hue;
+      ink.beginPath();
+      ink.arc(40+i*32,36,9,0,Math.PI*2);
+      ink.fill();
+    }
+    ink.fillStyle="#e1f8ff";
+    ink.font="600 27px monospace";
+    ink.fillText("SSH  /  LAB TERMINAL",333,46);
+    ink.fillStyle="#6deed6";
+    ink.font="bold 45px monospace";
+    ink.fillText(line,38,201,950);
+    ink.fillStyle="#335664";
+    ink.fillRect(38,278,948,2);
+    ink.font="600 26px monospace";
+    ink.fillStyle="#b2d7df";
+    ink.fillText("CLIENT",38,350);
+    ink.fillText("SENSOR",888,350);
+    ink.fillStyle="#376574";
+    ink.fillRect(170,338,670,4);
+    ink.fillStyle="#63ebd0";
+    ink.fillRect(170,338,670*message.length/terminal.length,4);
+    ink.fillRect(164+670*message.length/terminal.length,332,16,16);
     display.needsUpdate=true;
   }
-  const ingress=cable(arrival,[[-2.22,-1.35,.4],[-2,-1.84,1.1],[-1.35,-1.79,1.64],[-1.17,-1.12,1]]);
+  const ingress=cable(arrival,[[-2.23,-1.32,.7],[-2.05,-1.73,1.23],[-1.46,-1.86,1.88],[-1.17,-1.12,1.08]]);
   const travel=messenger(arrival,teal);
   const tail=repeat(arrival,bead,new MeshBasicMaterial({color:0x87eeda,blending:AdditiveBlending,
     transparent:true,opacity:.44,depthWrite:false}),16,()=>[0,0,0]);
@@ -236,6 +321,9 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
     const pitch=(h-.22)/rows;
     repeat(unit,new BoxGeometry(w-.19,pitch*.73,.078),steel,rows,
       i=>[0,(rows-1-2*i)*pitch/2,.399]);
+    repeat(unit,new PlaneGeometry(w*.55,pitch*.52),ventFinish,rows,
+      i=>[-w*.045,(rows-1-2*i)*pitch/2,.442]);
+    block(unit,rich?amber:teal,-w*.43,0,.465,.018,h-.2,.017);
     repeat(unit,diode,rich?amber:teal,rows,i=>[w*.34,(rows-1-2*i)*pitch/2,.47]);
     if(rich){
       pane(unit,0,0,.485,w-.13,h-.19,.022);
@@ -383,7 +471,7 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
     const y=Math.round(h*(small ? .755 : .51)-size/2);
     viewport={x,y,size};
     Object.assign(canvas.style,{left:x+"px",top:y+"px",width:size+"px",height:size+"px"});
-    const scale=Math.min(2,Math.max(low?1:1.25,devicePixelRatio));
+    const scale=Math.min(2,Math.max(low?1.15:1.5,devicePixelRatio));
     const pixels=Math.min(low?720:1024,Math.round(size*scale));
     renderer.setSize(pixels,pixels,false);
     post?.resize(pixels);
@@ -424,7 +512,7 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
     if(group===arrival)visit(t,fixed);
     if(group===budget)stream(t);
     if(group===decision)decide(t);
-    rail.getPoint(fixed ? .5 : chapter===0 ? .23+.24*t : Math.min(1,Math.max(0,.5+p-Math.round(p))),camera.position);
+    rail.getPoint(fixed ? .5 : chapter===0 ? .34+.19*t : Math.min(1,Math.max(0,.5+p-Math.round(p))),camera.position);
     if(!fixed){camera.position.x+=state.x;camera.position.y+=state.y*.65;}
     camera.lookAt(0,0,0);
     if(layers.visible)layers.children.forEach((row,i)=>{
@@ -499,7 +587,9 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
       });
       resources.forEach(r=>r.dispose());
       key.shadow.dispose();
+      scene.background.dispose();
       display.dispose();
+      ventMap.dispose();
       cheaper.dispose();
       post?.dispose();
       renderer.dispose();
