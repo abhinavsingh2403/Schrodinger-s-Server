@@ -6,7 +6,7 @@ const controls = [...document.querySelectorAll(".layers button")];
 const tiers = [...document.querySelectorAll(".tabs button")];
 const canvas = select("#world");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-let scene, scroll, current = -1;
+let scene, current = -1;
 // The still sequence also works on file: origins. Decode a bounded moving window.
 const FRAME_COUNT = 190;
 const film = select("#film");
@@ -14,9 +14,12 @@ const ctx = film.getContext("2d", {alpha:false});
 const narrow = matchMedia("(max-width: 849px)");
 const cache = new Map(), loadingFrames = new Set(), missing = new Set();
 let wanted = 1, painted = 0, direction = 1, drawRequest = 0, generation = 0, active = true;
+let lastDrawnFrame = 0, lastDrawnWidth = 0, lastDrawnHeight = 0;
 // Detect pressure during actual scrubbing, not just on an idle display.
 // Stay on the lighter set until reload to avoid repeatedly discarding the cache.
 let lastScroll=scrollY, lightFrames=false, previousSeek=0, slowTicks=0;
+let scheduledAt=0, lastScrollAt=0, warmUntil=0;
+const decodeStart=performance.now();
 const entrances=[];
 function lighten(){
   lightFrames=true;
@@ -28,12 +31,18 @@ function lighten(){
   }
   entrances.length=0;
 }
-function watchScrub(){
+function watchScrub(cost=0){
   if(lightFrames || reduce.matches || document.hidden)return;
-  const now=performance.now(), delta=now-previousSeek;
+  const now=performance.now();
+  if(now<warmUntil){previousSeek=now;slowTicks=0;return;}
+  if(!cost || cost>500){
+    if(now-previousSeek>300)slowTicks=0;
+    return;
+  }
+  const gap=now-previousSeek;
   previousSeek=now;
-  if(delta>1800 || !delta)slowTicks=0;
-  else if(delta>26)slowTicks+=delta>80?3:1;
+  if(gap>300){slowTicks=0;return;}
+  if(cost>48)slowTicks+=cost>90?2:1;
   else slowTicks=Math.max(0,slowTicks-1);
   if(slowTicks>=5){
     lighten();
@@ -103,19 +112,40 @@ function signals(t,w,h){
   ctx.restore();
 }
 
+function targetCanvasSize(bitmap){
+  const sourceScale=bitmap
+    ? Math.max(bitmap.width/innerWidth,bitmap.height/innerHeight)
+    : 1;
+  // Cap backing buffer at 1x CSS pixels and never exceed the 1280x720 source ceiling.
+  const scale=Math.min(1,sourceScale,1280/innerWidth,720/innerHeight);
+  return [
+    Math.max(1,Math.round(innerWidth*scale)),
+    Math.max(1,Math.round(innerHeight*scale))
+  ];
+}
+
 function paint(){
-  drawRequest = 0;
-  if (!active || document.hidden || !cache.size) return;
-  let nearest = wanted;
-  if (!cache.has(nearest)) {
-    if (reduce.matches) return;
-    for (const n of cache.keys()) {
-      if (!cache.has(nearest) || Math.abs(wanted-n)<Math.abs(wanted-nearest)) nearest=n;
+  const start=performance.now();
+  const rafLag=scheduledAt?start-scheduledAt:0;
+  scheduledAt=0;
+  drawRequest=0;
+  if(!active || document.hidden || !cache.size)return;
+  let nearest=wanted;
+  if(!cache.has(nearest)){
+    if(reduce.matches)return;
+    for(const n of cache.keys()){
+      if(!cache.has(nearest) || Math.abs(wanted-n)<Math.abs(wanted-nearest))nearest=n;
     }
   }
-  if (nearest === painted) return;
-  drawImage(cache.get(nearest),nearest);
-  if(lightFrames && !narrow.matches && nearest===wanted) {
+  const bitmap=cache.get(nearest);
+  const [width,height]=targetCanvasSize(bitmap);
+  if(nearest===lastDrawnFrame && width===lastDrawnWidth && height===lastDrawnHeight)return;
+  drawImage(bitmap,nearest,width,height);
+  const drawCost=performance.now()-start;
+  if(start-lastScrollAt<200){
+    watchScrub(Math.max(rafLag,drawCost));
+  }
+  if(lightFrames && !narrow.matches && nearest===wanted){
     clearTimeout(refine);
     refine=setTimeout(()=>restoreDetail(nearest,generation),220);
   }
@@ -126,15 +156,16 @@ let refine=0;
 async function restoreDetail(n,version){
   if(!active || document.hidden || n!==wanted || version!==generation)return;
   const image=new Image();
+  image.decoding="async";
   image.src=pathFor(n,false);
   try { await image.decode(); } catch { return; }
-  if(active && !document.hidden && n===wanted && version===generation)drawImage(image,n);
+  if(active && !document.hidden && n===wanted && version===generation){
+    const [width,height]=targetCanvasSize(image);
+    drawImage(image,n,width,height);
+  }
 }
-function drawImage(bitmap,nearest){
-  // Avoid resampling a small frame into a large backing buffer on every scroll tick.
-  // CSS handles the final upscale. The settled desktop still gets native pixels.
-  const dpr=Math.min(1.5,devicePixelRatio,Math.max(bitmap.width/innerWidth,bitmap.height/innerHeight));
-  const width=Math.round(innerWidth*dpr), height=Math.round(innerHeight*dpr);
+function drawImage(bitmap,nearest,width,height){
+  if(width===undefined || height===undefined)[width,height]=targetCanvasSize(bitmap);
   if(film.width!==width || film.height!==height){
     film.width=width;
     film.height=height;
@@ -144,12 +175,16 @@ function drawImage(bitmap,nearest){
   ctx.drawImage(bitmap,(film.width-w)*.5,(film.height-h)*.5,w,h);
   signals((nearest-1)*6/(FRAME_COUNT-1),w,h);
   painted=nearest;
+  lastDrawnFrame=nearest;
+  lastDrawnWidth=width;
+  lastDrawnHeight=height;
   film.dataset.frame=String(nearest);
-  if (!film.classList.contains("ready")) {
+  if(!film.classList.contains("ready")){
     film.classList.add("ready");
     performance.mark("story-frame");
+    warmUntil=performance.now()+1800;
     // A stalled poster decode should not queue a full desktop window.
-    if (!reduce.matches && performance.now()>1800 && !lightFrames) {
+    if(!reduce.matches && !document.hidden && performance.now()-decodeStart>4500 && !lightFrames){
       lighten();
     }
     fill();
@@ -158,7 +193,10 @@ function drawImage(bitmap,nearest){
 }
 
 function schedule(){
-  if (!drawRequest && active && !document.hidden) drawRequest=requestAnimationFrame(paint);
+  if(!drawRequest && active && !document.hidden){
+    scheduledAt=performance.now();
+    drawRequest=requestAnimationFrame(paint);
+  }
 }
 
 async function decode(n, version){
@@ -198,11 +236,8 @@ function fill(){
   if(cache.has(wanted) && reduce.matches)return;
   const candidates=[wanted];
   if(!reduce.matches && film.classList.contains("ready")){
-    if(!lightFrames && wanted===1) for(let i=2;i<=12;i++)candidates.push(i);
-    for(let i=1;i<=(lightFrames?2:18);i++){
-      candidates.push(wanted+direction*i);
-      if(i<=6)candidates.push(wanted-direction*i);
-    }
+    for(let i=1;i<=(lightFrames?2:3);i++)candidates.push(wanted+direction*i);
+    candidates.push(wanted-direction);
   }
   for(const n of candidates){
     if(loadingFrames.size>=(lightFrames?1:4))break;
@@ -211,12 +246,12 @@ function fill(){
   }
 }
 function seek(p) {
-  if(scrollY!==lastScroll)watchScrub();
+  if(scrollY!==lastScroll)lastScrollAt=performance.now();
   lastScroll=scrollY;
   const next=1+Math.round((FRAME_COUNT-1)*Math.min(1,Math.max(0,p/(sections.length-1))));
   if(next!==wanted){
     clearTimeout(refine);
-    direction=Math.sign(next-wanted);
+    direction=Math.sign(next-wanted)||direction;
     wanted=next;
     schedule();
     fill();
@@ -228,15 +263,19 @@ function clearFrames(){
   cache.forEach(b=>b.close?.());
   cache.clear();loadingFrames.clear();missing.clear();
   painted=0;
+  lastDrawnFrame=0;
 }
 function fit(){
   painted=0;
+  lastDrawnFrame=0;
+  lastDrawnWidth=0;
+  lastDrawnHeight=0;
   schedule();
   fill();
 }
 narrow.addEventListener("change",()=>{clearFrames();fit();});
 window.addEventListener("resize",fit);
-document.addEventListener("visibilitychange",()=>{previousSeek=slowTicks=0;schedule();fill();});
+document.addEventListener("visibilitychange",()=>{previousSeek=slowTicks=scheduledAt=0;if(!document.hidden){schedule();fill();}});
 window.addEventListener("pagehide",e=>{if(!e.persisted){active=false;clearFrames();}});
 fit();
 
@@ -296,7 +335,8 @@ function disclosures(buttons,preview){
     }
     if(section.offsetHeight!==height){
       measure();
-      if(scroll)ScrollTrigger.refresh();
+      updateScrollRange();
+      if(!reduce.matches)ScrollTrigger.refresh();
     }
   }
   buttons.forEach((button,i)=>{
@@ -324,9 +364,24 @@ function fallback() {
 let measuredMedian = Infinity;
 if (!reduce.matches) {
   const samples=[];
-  let last;
+  let last=0, warmup=8, skips=0;
   requestAnimationFrame(function sample(t){
-    if(last && !document.hidden) samples.push(t-last);
+    if(document.hidden){
+      last=0;
+      requestAnimationFrame(sample);
+      return;
+    }
+    if(warmup>0){
+      warmup--;
+      last=t;
+      requestAnimationFrame(sample);
+      return;
+    }
+    if(last){
+      const dt=t-last;
+      if(dt<120 || skips>=6)samples.push(dt);
+      else skips++;
+    }
     last=t;
     if(samples.length<12) requestAnimationFrame(sample);
     else {
@@ -358,7 +413,6 @@ function position(y) {
   const fraction = index === stops.length-1 ? 0 : (y-stops[index])/(stops[index+1]-stops[index]);
   const p = index + Math.max(0,fraction);
   const chapter = Math.round(p);
-  // Align exact chapter stops after ScrollTrigger rounds the document position.
   seek(reduce.matches || Math.abs(p-chapter)<.002 ? chapter : p);
   const inspecting = chapter<5 && (reduce.matches || (measuredMedian!==Infinity && (film.classList.contains("ready") || missing.size)));
   const chapterChanged=chapter !== current || (inspecting && !canvas.classList.contains("inspect"));
@@ -379,9 +433,20 @@ function position(y) {
     scene?.update({progress:p,pressure:lightFrames && p>0 && p<4.5});
   }
 }
+
+const progress=select("#progress");
+let scrollRange=1;
+function updateScrollRange(){
+  scrollRange=Math.max(1,document.documentElement.scrollHeight-innerHeight);
+}
+function updateProgress(y){
+  if(progress)progress.style.transform=`scaleX(${Math.min(1,Math.max(0,y/scrollRange))})`;
+}
+
 measure();
+updateScrollRange();
 position(scrollY);
-window.addEventListener("resize", () => { measure(); position(scrollY); });
+updateProgress(scrollY);
 reduce.addEventListener("change", () => location.reload());
 
 for (const link of document.querySelectorAll('a[href^="#"]')) {
@@ -390,13 +455,20 @@ for (const link of document.querySelectorAll('a[href^="#"]')) {
     const destination = select(link.hash);
     destination.tabIndex = -1;
     destination.focus({preventScroll:true});
-    if (scroll) scroll.scrollTo(destination, {immediate:link.matches(".skip")});
-    else window.scrollTo(0,destination.offsetTop);
+    const behavior = (reduce.matches || link.matches(".skip")) ? "auto" : "smooth";
+    window.scrollTo({top: destination.offsetTop, behavior});
   });
 }
 
 if (reduce.matches) {
-  window.addEventListener("scroll", () => position(scrollY), {passive:true});
+  window.addEventListener("scroll", () => {
+    position(scrollY);
+  }, {passive:true});
+  window.addEventListener("resize", () => {
+    measure();
+    updateScrollRange();
+    position(scrollY);
+  });
 } else {
   gsap.registerPlugin(ScrollTrigger, SplitText, DrawSVGPlugin);
   const loading = select("#loading");
@@ -421,30 +493,35 @@ if (reduce.matches) {
       button.addEventListener("pointerleave",()=>gsap.to(button,{x:0,y:0,duration:.3,overwrite:true}));
     }
   }
-  document.fonts.ready.then(()=>ScrollTrigger.refresh());
-  scroll = new Lenis({autoRaf:false, duration:.8});
-  scroll.on("scroll", ScrollTrigger.update);
-  // Stop feeding the scroll integrator at rest. Native scrolling still drives ScrollTrigger.
-  const tick = t => {
-    scroll.raf(t*1000);
-    if (!scroll.isScrolling) gsap.ticker.remove(tick);
-  };
-  const wake = () => {
-    if (!document.hidden) gsap.ticker.add(tick);
-  };
-  scroll.on("virtual-scroll", wake);
-  document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener("click", wake));
-  gsap.ticker.lagSmoothing(0);
-  gsap.ticker.add(tick);
-  const playhead = {y:scrollY};
-  const progress=select("#progress");
-  let scrollRange=1;
-  const end = () => (scrollRange=Math.max(1,document.documentElement.scrollHeight-innerHeight));
-  gsap.fromTo(playhead,{y:0},{y:end,ease:"none",onUpdate:() => {
-    position(playhead.y);
-    progress.style.transform=`scaleX(${playhead.y/scrollRange})`;
-  },
-    scrollTrigger:{start:0,end, scrub:.14,invalidateOnRefresh:true,onRefreshInit:measure}});
+  document.fonts.ready.then(()=>{updateScrollRange();ScrollTrigger.refresh();});
+
+  // Single lightweight playhead loop driven strictly by native window.scrollY.
+  let currentY=scrollY, scrollRaf=0;
+  function stepScroll(){
+    scrollRaf=0;
+    if(document.hidden)return;
+    const targetY=scrollY;
+    const diff=targetY-currentY;
+    if(Math.abs(diff)<0.5){
+      currentY=targetY;
+    }else{
+      currentY+=diff*0.18;
+      scrollRaf=requestAnimationFrame(stepScroll);
+    }
+    position(currentY);
+    updateProgress(currentY);
+  }
+  function wakeScroll(){
+    if(!document.hidden && !scrollRaf){
+      scrollRaf=requestAnimationFrame(stepScroll);
+    }
+  }
+  window.addEventListener("scroll",wakeScroll,{passive:true});
+  window.addEventListener("resize",()=>{
+    measure();
+    updateScrollRange();
+    wakeScroll();
+  });
 
   const line = select("#command"), text = line.textContent;
   const typing = {n:0};
@@ -452,7 +529,6 @@ if (reduce.matches) {
   gsap.to(typing,{n:text.length,duration:1.65,ease:"none",onUpdate:()=>{
     const next=text.slice(0,Math.round(typing.n));
     if(line.textContent!==next){line.textContent=next;if(current===0 && canvas.dataset.quality!=="STATIC")scene?.update({});}
-
   },scrollTrigger:{trigger:"#arrival",start:"top bottom",end:"bottom top",toggleActions:"play pause resume pause"}});
   sections.forEach(section => {
     const heading = section.querySelector("h1,h2");
@@ -468,18 +544,19 @@ if (reduce.matches) {
       onUpdate:()=>scene?.update({x:pointer.x,y:pointer.y})});
   });
   document.addEventListener("visibilitychange",()=>{
-    if(document.hidden) {
-      gsap.ticker.remove(tick);
-      scroll.stop();
-    } else {
-      scroll.start();
-      scroll.scrollTo(scrollY,{immediate:true});
-      position(scrollY);
-      wake();
+    if(document.hidden){
+      if(scrollRaf){cancelAnimationFrame(scrollRaf);scrollRaf=0;}
+    }else{
+      currentY=scrollY;
+      position(currentY);
+      updateProgress(currentY);
     }
   });
   window.addEventListener("pagehide",e=>{
-    if(!e.persisted){gsap.ticker.remove(tick);scroll.destroy();ScrollTrigger.killAll();}
+    if(!e.persisted){
+      if(scrollRaf){cancelAnimationFrame(scrollRaf);scrollRaf=0;}
+      ScrollTrigger.killAll();
+    }
   });
 }
 window.addEventListener("pagehide",e=>{if(!e.persisted)scene?.dispose();});
