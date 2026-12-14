@@ -261,3 +261,16 @@ def test_decision_replay_guards_session_switches():
     assert "Inspect score, rule and timestamp" in html
     assert "bindMark(whisker,cpuDetail,tip)" in html
     assert "bindMark(circle,readout,tipText)" in html
+
+
+def test_deception_tree_preserves_repeated_decisions_and_raw_evidence():
+    status, html = render_route('/deception')
+    assert status == 200
+    tree = html.split('function demoTree(', 1)[1].split('async function initDeception', 1)[0]
+    assert 'leaves:decisions.map(' in tree
+    assert "decisions[i-1]?.tier==='T1'" in tree
+    assert 'leaves:visitors.map(' in tree and 'leaves:scenes.map(' in tree
+    assert 'raw.ontoggle' in tree and 'renderJsonTree(check.body.data)' in tree
+    assert 'makeBadgeRow(check.body)' in tree
+    assert "'/evidence?id='+check.id" in tree
+    assert 'items.find(item=>item.id===requested)' in html

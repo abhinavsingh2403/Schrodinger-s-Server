@@ -555,6 +555,49 @@ body .card:fullscreen{overflow:auto;max-height:none;padding:clamp(18px,5vw,96px)
 .card:fullscreen .report-reader{margin:auto;font-size:19px}
 .figure-source{display:none}
 .card:fullscreen>.figure-source{display:block;font:14px monospace;color:var(--accent);margin-bottom:20px;overflow-wrap:anywhere}
+/* A single trunk connects the archived checks. Only the chosen branch opens. */
+.proof-tree{--twig:#487080;--leaf:#8de3cf;clear:both;margin-top:20px;overflow-wrap:anywhere}
+.proof-root{display:table;margin:auto;padding:9px 20px;border:1px solid var(--twig);border-radius:24px;color:#d4f2ee;font-size:14px}
+.proof-branches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;position:relative;padding-top:44px}
+.proof-branches::before,.proof-branches::after,.proof-node::before,.proof-node[aria-pressed=true]::after{content:"";position:absolute;pointer-events:none}
+.proof-branches::before{top:0;left:50%;height:22px;border-left:2px solid var(--twig)}
+.proof-branches::after{top:21px;left:calc((100% - 32px)/6);right:calc((100% - 32px)/6);height:20px;border:2px solid var(--twig);border-bottom:0;border-radius:12px 12px 0 0}
+.proof-tree button{min-width:0;position:relative;cursor:pointer;text-align:left;font:inherit;color:#c1d4e0;background:#091720;border:1px solid #345363;border-radius:12px;padding:14px;white-space:normal}
+.proof-node::before{bottom:100%;height:23px;left:50%;border-left:2px solid var(--twig)}
+.proof-node:not(:nth-child(2))::before{height:6px}
+.proof-node[aria-pressed=true]::after{top:100%;height:23px;left:50%;border-left:2px solid var(--leaf)}
+.proof-tree button:hover{border-color:#93bfc8}
+.proof-tree button[aria-pressed=true]{border-color:var(--leaf);background:#123137;color:var(--leaf)}
+.proof-tree button strong,.proof-tree button small{display:block}
+.proof-tree button strong{font-size:17px;line-height:1.3;margin:4px 0;color:#edf7fb}
+.proof-tree button small{font:13px/1.5 ui-monospace,monospace}
+.proof-tree .proof-node>span{float:right;font-size:19px}
+.proof-panel{margin-top:22px;padding:clamp(12px,2vw,26px);border:1px solid var(--twig);border-radius:12px;background:#08151e}
+.proof-panel .tools{justify-content:space-between;margin-bottom:12px}
+.proof-panel h3{margin:0}
+.proof-leaves{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.proof-tree .proof-leaf{flex:1 1 80px;text-align:center;padding:12px 8px;border-radius:8px}
+.proof-tree .proof-leaf[data-tier=T2]{--leaf:#ffc380;color:#ffc380;background:#34261c}
+.proof-leaf[data-tier=T2] strong{color:inherit}
+.proof-tree .proof-leaf[aria-pressed=true]{background:var(--leaf);color:#071820;font-weight:700}
+.proof-tree .proof-leaf[aria-pressed=true] strong{color:inherit}
+.proof-tree .proof-leaf:focus-visible{outline-offset:3px}
+.proof-tree .proof-node[aria-pressed=true]>span{transform:rotate(90deg)}
+.proof-note{border-left:3px solid var(--leaf);padding:5px 14px;color:#e1eaf0;line-height:1.7}
+.proof-panel details{margin-top:18px;padding-top:14px;border-top:1px solid #24424e}
+.proof-panel summary{color:#b3d9da;cursor:pointer}
+.proof-panel .tree{margin-top:12px}
+@media(prefers-reduced-motion:no-preference){.proof-leaves{animation:proof-open .22s ease-out}
+@keyframes proof-open{from{opacity:0;transform:translateY(-5px)}}}
+@media(max-width:700px){
+ .proof-root{margin:0}
+ .proof-branches{display:flex;flex-direction:column;gap:9px;padding:12px 0 0 26px}
+ .proof-branches::before{left:9px;height:auto;bottom:0}
+ .proof-branches::after,.proof-node[aria-pressed=true]::after{display:none}
+ .proof-tree .proof-node::before{top:50%;left:-18px;width:18px;height:0;border-top:2px solid var(--twig)}
+ .proof-tree .proof-node{padding:9px 12px}
+ .proof-panel{margin-top:10px}
+}
 </style>
 </head>
 <body>
@@ -906,7 +949,8 @@ async function initEvidence() {
   content.replaceChildren(container);
 
   if (items.length > 0) {
-    inspectItem(items[0]);
+    const requested = new URLSearchParams(location.search).get('id');
+    inspectItem(items.find(item=>item.id===requested) || items[0]);
   }
 }
 
@@ -2320,6 +2364,96 @@ async function initVisitors() {
 // =============================================================
 // 6. Deception Studio (/deception)
 // =============================================================
+// Keep the three independent lab records separate. Repeated stages are distinct decisions.
+function demoTree(switchRes,multiRes,s3Res) {
+  const tree = el('div','','proof-tree');
+  const branches = el('div','','proof-branches');
+  const panel = el('div','','proof-panel');
+  tree.append(el('strong','Recorded lab checks','proof-root'),branches,panel);
+
+  const array = value => Array.isArray(value) ? value : [];
+  const result = value => value === true ? 'Passed' : value === false ? 'Failed' : 'NO DATA';
+  const decisions = array(switchRes?.body?.data?.decisions);
+  const change = decisions.findIndex((d,i) => i>0 && d?.tier==='T2' && decisions[i-1]?.tier==='T1');
+  const visitors = array(multiRes?.body?.data?.masked_visitor_ids);
+  const scenes = array(s3Res?.body?.data?.scenes);
+  const names = {bot:'Bot',interactive:'Interactive',switch:'Tier switch',returning:'Returning visitor'};
+  const checks = [
+    {title:'Session switch',id:'s2_mid_session_switch_proof',body:switchRes?.body,
+      caption:change>=0 ? 'T1 → T2 at '+decisions[change].stage : decisions.length ? 'Review decisions' : 'NO DATA',
+      heading:'Decisions in recorded order',index:Math.max(0,change),
+      leaves:decisions.map((d,i)=>({
+        label:d.stage || 'UNKNOWN',value:d.tier || 'UNKNOWN',tier:d.tier,
+        note:'Decision '+(i+1)+' of '+decisions.length+' · '+(i===change?'Switched from T1 to T2. ':'')+
+          (d.score_source==='LAB_DEMO_NOT_ML_s5_command_count'?'The command-count rule selected this tier.':
+          d.score_source==='lab_pty_mechanism'?'The lab rule checked for a terminal request.':'Rule · '+(d.score_source || 'UNKNOWN'))
+      }))},
+    {title:'Visitor tracking',id:'s1_multi_visitor_proof',body:multiRes?.body,
+      caption:visitors.length ? new Set(visitors).size+' distinct masked IDs' : 'NO DATA',
+      heading:'Masked visitor identities',
+      leaves:visitors.map((id,i)=>({label:'Visitor '+(i+1),value:id,
+        note:'Masked ID '+id+' · '+(visitors.filter(other=>other===id).length===1?'Appears once in this record.':'Appears more than once in this record.')}))},
+    {title:'Showcase',id:'s3_showcase',body:s3Res?.body,
+      caption:scenes.length ? scenes.filter(s=>s.passed===true).length+' of '+scenes.length+' scenes passed' : 'NO DATA',
+      heading:'Choose a scenario',
+      leaves:scenes.map(scene=>{
+        const rows = array(scene.decisions);
+        const counts = ['T1','T2'].map(tier=>tier+' · '+rows.filter(row=>row.tier===tier).length).join('    /    ');
+        return {label:result(scene.passed),value:names[scene.scene] || scene.scene,
+          note:(rows.length ? 'Recorded decisions   '+counts : 'NO DATA')+
+          (Number.isInteger(scene.prior_seen_sessions)?'   ·   Previously seen sessions · '+scene.prior_seen_sessions:'')};
+      })}
+  ];
+  function select(group,button) {
+    for(const b of group.children) b.setAttribute('aria-pressed',String(b===button));
+  }
+  function open(check,button) {
+    select(branches,button);
+    const head = el('div','','tools');
+    head.append(el('h3',check.heading),evidenceLink('Open in Evidence Vault ↗','/evidence?id='+check.id));
+    panel.replaceChildren(head);
+    if(check.body) panel.append(makeBadgeRow(check.body));
+    if(check.leaves.length){
+      const leaves = el('div','','proof-leaves');
+      const note = el('div','','proof-note');
+      note.setAttribute('role','status');
+      for(const leaf of check.leaves){
+        const item = el('button','','proof-leaf');
+        if(leaf.tier) item.dataset.tier=leaf.tier;
+        item.append(el('small',leaf.label),el('strong',leaf.value));
+        item.onclick = () => {
+          select(leaves,item);
+          note.textContent=leaf.note;
+        };
+        leaves.append(item);
+      }
+      panel.append(leaves,note);
+      leaves.children[check.index || 0].click();
+    }else panel.append(el('p','NO DATA · No recorded entries.'));
+    if(check.body?.data){
+      const raw = el('details');
+      const wrap = el('div','','tree scroll');
+      raw.append(el('summary','View source record'),wrap);
+      raw.ontoggle = () => {
+        if(raw.open && !wrap.childElementCount) wrap.append(
+          makeCopyButton(JSON.stringify(check.body.data,null,2),'Copy Proof JSON'),renderJsonTree(check.body.data));
+      };
+      panel.append(raw);
+    }
+  }
+  for(const check of checks){
+    const button = el('button','','proof-node');
+    const toggle = el('span','→');
+    toggle.setAttribute('aria-hidden','true');
+    button.append(toggle,el('strong',check.title),el('small',check.caption));
+    if(typeof check.body?.data?.passed==='boolean') button.append(el('small',result(check.body.data.passed)));
+    button.onclick=()=>open(check,button);
+    branches.append(button);
+  }
+  branches.children[Math.max(0,checks.findIndex(check=>check.leaves.length))].click();
+  return tree;
+}
+
 async function initDeception() {
   const content = document.getElementById('content');
   content.replaceChildren(el('p', 'Loading deception architecture models and transition proofs...', 'muted mono'));
@@ -2672,39 +2806,10 @@ async function initDeception() {
 
   // Section 4: Verified Transition Proof Citations
   const proofCard = el('section', '', 'card');
+  proofCard.id = 'demo-evidence';
   proofCard.appendChild(el('h2', 'Recorded demonstration evidence'));
 
-  for (const [title, res, idStr] of [
-    ['Mid-Session Persona Escalation Proof', switchRes, 's2_mid_session_switch_proof'],
-    ['Multi-Visitor Tracking Proof', multiRes, 's1_multi_visitor_proof'],
-    ['Deception Showcase Trajectory', s3Res, 's3_showcase']
-  ]) {
-    const subCard = el('div', '', 'card');
-    subCard.style.background = 'var(--surface-inset)';
-    subCard.style.marginTop = '10px';
-    const head = el('div', '', 'tools');
-    head.appendChild(el('h3', title));
-    const evLink = document.createElement('a');
-    evLink.href = '/evidence';
-    evLink.className = 'mono muted';
-    evLink.textContent = '[Open in Evidence Vault: ' + idStr + ']';
-    head.appendChild(evLink);
-    subCard.appendChild(head);
-
-    if (res && res.body) {
-      subCard.appendChild(makeBadgeRow(res.body));
-      if (res.body.data) {
-        subCard.appendChild(makeCopyButton(JSON.stringify(res.body.data, null, 2), 'Copy Proof JSON'));
-        const treeWrap = el('div', '', 'tree scroll');
-        treeWrap.style.marginTop = '8px';
-        treeWrap.appendChild(renderJsonTree(res.body.data));
-        subCard.appendChild(treeWrap);
-      }
-    } else {
-      subCard.appendChild(el('p', 'NO DATA · Proof artifact unavailable.', 'muted mono'));
-    }
-    proofCard.appendChild(subCard);
-  }
+  proofCard.append(demoTree(switchRes,multiRes,s3Res));
   container.appendChild(proofCard);
 
   const takeaway = el('div', '', 'takeaway-banner');
