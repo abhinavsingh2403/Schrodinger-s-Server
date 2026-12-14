@@ -1,7 +1,7 @@
 // Interactive inserts against the Cycles hall. Static shots stay on the film canvas.
 import {
   AdditiveBlending, CanvasTexture, CapsuleGeometry, MeshBasicMaterial,
-  OctahedronGeometry, SRGBColorSpace, TubeGeometry, ACESFilmicToneMapping, AmbientLight, BoxGeometry, CatmullRomCurve3, Color, CylinderGeometry,
+  OctahedronGeometry, SRGBColorSpace, TubeGeometry, ACESFilmicToneMapping, AmbientLight, BoxGeometry, CatmullRomCurve3, CustomBlending, OneFactor, ZeroFactor, SrcAlphaFactor, CylinderGeometry,
   DirectionalLight, Group, InstancedMesh, Matrix4, Mesh,
   MeshPhysicalMaterial, MeshStandardMaterial, PCFSoftShadowMap, PerspectiveCamera,
   PlaneGeometry, PMREMGenerator, Raycaster, Scene, Vector2, Vector3, WebGLRenderer
@@ -23,6 +23,16 @@ function effects(renderer, scene, camera) {
   occlusion.blendIntensity=.38;
   const focus = new BokehPass(scene,camera,{focus:9.45,aperture:.00009,maxblur:.0005});
   const bloom = new UnrealBloomPass(new Vector2(320,320),.105,.17,1.45);
+  // Three's BokehShader forces every pixel opaque. Keep the input silhouette
+  // and let bloom add light without writing a full-screen alpha channel.
+  const lens=focus.materialBokeh;
+  lens.fragmentShader=lens.fragmentShader.replace(
+    'gl_FragColor.a = 1.0;', 'gl_FragColor.a = texture2D(tColor, vUv).a;'
+  );
+  Object.assign(bloom.blendMaterial,{
+    blending:CustomBlending,blendSrc:SrcAlphaFactor,blendDst:OneFactor,
+    blendSrcAlpha:ZeroFactor,blendDstAlpha:OneFactor
+  });
   const passes=[new RenderPass(scene,camera),occlusion,focus,bloom,new OutputPass()];
   passes.forEach(pass=>composer.addPass(pass));
   return {
@@ -50,18 +60,8 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
   renderer.shadowMap.enabled=!low;
   renderer.shadowMap.type=PCFSoftShadowMap;
   const scene=new Scene();
-  // One studio gradient across the camera rail, with no hard horizon behind the device.
-  const backdrop=document.createElement("canvas");
-  backdrop.width=backdrop.height=512;
-  const studioInk=backdrop.getContext("2d");
-  const wash=studioInk.createRadialGradient(227,208,18,246,244,274);
-  wash.addColorStop(0,"#297081");
-  wash.addColorStop(.55,"#143746");
-  wash.addColorStop(1,"#081420");
-  studioInk.fillStyle=wash;
-  studioInk.fillRect(0,0,512,512);
-  scene.background=new CanvasTexture(backdrop);
-  scene.background.colorSpace=SRGBColorSpace;
+  // Leave the original server aisle visible between and around the meshes.
+  renderer.setClearColor(0x000000,0);
   const camera=new PerspectiveCamera(38,1,.2,40);
   const rail = new CatmullRomCurve3([
     new Vector3(-3,2.7,9),new Vector3(2.5,2,9.4),new Vector3(4,1.4,8.5)
@@ -587,7 +587,6 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
       });
       resources.forEach(r=>r.dispose());
       key.shadow.dispose();
-      scene.background.dispose();
       display.dispose();
       ventMap.dispose();
       cheaper.dispose();

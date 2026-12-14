@@ -223,7 +223,12 @@ class TestStory(unittest.TestCase):
 
     def test_studio_textures_are_scoped_to_the_renderer(self):
         source = (HERE / "src/scene.js").read_text(encoding="utf8")
-        for texture in ("display", "ventMap", "scene.background"):
+        self.assertNotIn("scene.background=", source)
+        self.assertIn("renderer.setClearColor(0x000000,0)", source)
+        self.assertIn("texture2D(tColor, vUv).a", source)
+        self.assertIn("blendSrcAlpha:ZeroFactor,blendDstAlpha:OneFactor", source)
+        self.assertNotIn("#world{mask-image:", (HERE / "style.css").read_text(encoding="utf8"))
+        for texture in ("display", "ventMap"):
             self.assertIn(texture + ".dispose()", source)
         self.assertIn("map:display,toneMapped:false", source)
         self.assertIn("if(line===written)return;", source)
