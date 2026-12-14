@@ -518,10 +518,14 @@ body.presentation-mode .kpi-value { font-size: 36px; }
   }
 }
 
+.report-reader {max-width:78ch;overflow-wrap:anywhere;font-size:16px}
+.report-reader th {text-align:left;color:var(--accent)}
+.report-reader details {margin-top:20px}
+.report-reader summary {cursor:pointer;color:var(--accent)}
 </style>
 </head>
 <body>
-<nav class="topnav" aria-label="Dashboard">{{primary}}</nav>
+<nav class="topnav" aria-label="Dashboard">{{primary}} <button id="btn-presentation-mode">Presentation Mode</button></nav>
 
 <main>
   <header class="page-head">
@@ -2856,6 +2860,36 @@ async function initLab() {
 // =============================================================
 // Dispatch Bootloader
 // =============================================================
+// Render only the plain text and pipe tables used by the recorded reports.
+function reportView(text) {
+  const view = el('div', '', 'report-reader');
+  let table;
+  for(const raw of text.split('\n')) {
+    const line = raw.trim();
+    if(line.startsWith('|') && line.endsWith('|')){
+      const cells = line.slice(1,-1).split('|').map(value => value.trim());
+      if(cells.every(value => /^:?-+:?$/.test(value))) continue;
+      const header = !table;
+      if(header){
+        const wrapper = el('div');
+        wrapper.style.overflowX = 'auto';
+        table = el('table');
+        wrapper.append(table);
+        view.append(wrapper);
+      }
+      const row = table.insertRow();
+      for(const value of cells) row.append(el(header ? 'th' : 'td',value));
+    } else {
+      table = null;
+      if(line) view.append(el(line.startsWith('#') ? 'h3' : 'p',line.replace(/^#+\s*/,'')));
+    }
+  }
+  const original = el('details');
+  original.append(el('summary','View source text'),el('pre',text));
+  view.append(original);
+  return view;
+}
+
 async function showReports(ids) {
   const content = document.getElementById('content');
   content.replaceChildren();
@@ -2866,7 +2900,7 @@ async function showReports(ids) {
       const {body} = await fetchJson('/api/evidence/' + id);
       setBanner(body);
       card.append(el('h2', body.title || id), makeBadgeRow(body));
-      card.appendChild(body.kind === 'markdown' ? el('pre', body.data.text) : renderJsonTree(body.data));
+      card.appendChild(body.kind === 'markdown' ? reportView(body.data.text) : renderJsonTree(body.data));
     } catch {
       card.appendChild(el('p', 'NO DATA'));
     }

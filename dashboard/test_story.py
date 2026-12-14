@@ -7,7 +7,7 @@ from dashboard.app import DashboardServer, make_dashboard_handler, PRIMARY, SECO
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES_DIR = ROOT / "dashboard" / "templates"
-TARGET_TEMPLATES = ["live.html", "page_shell.html", "index.html"]
+TARGET_TEMPLATES = ["live.html", "page_shell.html", "index.html", "observatory.html"]
 
 PRIMARY_ROUTES = ["/", "/mission", "/session", "/visitors", "/deception", "/ml"]
 FOOTER_ROUTES = ["/evidence", "/cost", "/replay", "/detector", "/lab", "/research"]
@@ -215,3 +215,28 @@ def test_source_badges_wrap_inside_the_card():
     shell = (TEMPLATES_DIR / "page_shell.html").read_text(encoding="utf-8")
     rule = re.search(r"\.badge\.mono \{([^}]+)", shell)[1]
     assert "overflow-wrap: anywhere" in rule and "max-width:" in rule
+
+
+@pytest.mark.parametrize("route", PRIMARY_ROUTES + FOOTER_ROUTES)
+def test_dashboard_uses_local_scene_and_jump_menu(route):
+    status, html = render_route(route)
+    assert status == 200
+    frame = re.search(r"--scene:url\('/landing/(assets/seq/[0-9]{4}\.webp)'\)", html)
+    assert frame and (ROOT / "landing" / frame[1]).is_file()
+    assert html.count("dialog.showModal()") == 1
+    assert 'id="btn-presentation-mode"' in html
+
+
+def test_trace_links_to_masked_session_and_handles_missing_rows():
+    _, html = render_route("/")
+    assert "encodeURIComponent(pickSession.value)" in html
+    assert "updateTrace([])" in html
+    assert "LAB_DEMO_NOT_ML" in html
+    assert "pickSession.disabled = !traces.size" in html
+
+
+def test_report_reader_preserves_source_and_uses_text_nodes():
+    _, html = render_route("/replay")
+    assert "reportView(body.data.text)" in html
+    assert "el('pre',text)" in html
+    assert "el(header ? 'th' : 'td',value)" in html

@@ -626,14 +626,35 @@
 <header class="mission-head">
   <div>
     <div class="hero-eyebrow">SCHRÖDINGER'S SERVER &nbsp; <a href="/landing/" style="font: 600 14px system-ui; color: #87c6b9; letter-spacing: normal;">View project story →</a></div>
-    <h1>Adaptive SSH Deception Observatory</h1>
-    <div class="hero-subtitle">Operational mission control and live Gatekeeper policy telemetry stream.</div>
+    <h1>Mission Control</h1>
+    <div class="hero-subtitle">Follow recorded sessions from the sensor to a tier decision.</div>
   </div>
   <div style="text-align: right;">
     <div id="status" role="status" aria-live="polite" class="mono">NO DATA · waiting for API</div>
     <div id="updated" class="muted mono">Last updated: NO DATA</div>
   </div>
 </header>
+<section id="sec-galaxy" class="galaxy-card" aria-label="Decision Galaxy Particle Replay">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+    <div>
+      <h2>Decision Galaxy: Multi-Stage Telemetry Track</h2>
+      <div class="muted">Replay of recorded decisions across stages S1 to S5. Particles represent recorded sessions.</div>
+    </div>
+    <span class="badge">Replay of recorded decisions</span>
+  </div>
+  <canvas id="galaxy-canvas" class="galaxy-canvas" width="860" height="180" role="img" aria-label="Animated particle track showing recorded sessions moving through stages S1 to S5"></canvas>
+  <div class="galaxy-legend">
+    <span><span class="status-dot" style="background: var(--sea-glass);"></span> <strong style="color: var(--t1);">T1 Lite Persona</strong></span>
+    <span><span class="status-dot warm" style="background: var(--soft-brass);"></span> <strong style="color: var(--t2);">T2 Hardened (Escalated)</strong></span>
+    <span class="muted mono" style="margin-left: auto;">Click particle or use list below to open Session Forensics</span>
+  </div>
+  <details style="margin-top: 10px;">
+    <summary class="muted mono">Keyboard-accessible session list alternative</summary>
+    <ul id="galaxy-alt-list" class="galaxy-alt-list" tabindex="0" aria-label="Recorded sessions list alternative">
+      <li class="muted">NO DATA · Loading recorded sessions...</li>
+    </ul>
+  </details>
+</section>
 
 <!-- 2-Minute Demonstration Tour Stepper -->
 <section id="tour-section" class="tour-box" aria-label="Interactive Tour">
@@ -726,27 +747,7 @@
 </section>
 
 <!-- Decision Galaxy Replay Card -->
-<section id="sec-galaxy" class="galaxy-card" aria-label="Decision Galaxy Particle Replay">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-    <div>
-      <h2>Decision Galaxy: Multi-Stage Telemetry Track</h2>
-      <div class="muted">Replay of recorded decisions across stages S1 to S5. Particles represent recorded sessions.</div>
-    </div>
-    <span class="badge">Replay of recorded decisions</span>
-  </div>
-  <canvas id="galaxy-canvas" class="galaxy-canvas" width="860" height="180" role="img" aria-label="Animated particle track showing recorded sessions moving through stages S1 to S5"></canvas>
-  <div class="galaxy-legend">
-    <span><span class="status-dot" style="background: var(--sea-glass);"></span> <strong style="color: var(--t1);">T1 Lite Persona</strong></span>
-    <span><span class="status-dot warm" style="background: var(--soft-brass);"></span> <strong style="color: var(--t2);">T2 Hardened (Escalated)</strong></span>
-    <span class="muted mono" style="margin-left: auto;">Click particle or use list below to open Session Forensics</span>
-  </div>
-  <details style="margin-top: 10px;">
-    <summary class="muted mono">Keyboard-accessible session list alternative</summary>
-    <ul id="galaxy-alt-list" class="galaxy-alt-list" tabindex="0" aria-label="Recorded sessions list alternative">
-      <li class="muted">NO DATA · Loading recorded sessions...</li>
-    </ul>
-  </details>
-</section>
+
 
 <!-- KPI Cards -->
 <section class="kpis" aria-label="Database session metrics">
