@@ -201,6 +201,17 @@ class TestStory(unittest.TestCase):
         self.assertIn('event.key==="Escape"', player)
         self.assertNotIn("aria-pressed", player)
 
+    def test_frame_recovery_and_chapters(self):
+        player = (HERE / "main.js").read_text(encoding="utf8")
+        self.assertIn("image.src=pathFor(n,!small)", player)
+        self.assertIn("if(missing.has(wanted))", player)
+        self.assertIn("if(enqueue(wanted))return", player)
+        self.assertIn('<nav id="track" aria-label="Story chapters">', HTML)
+        self.assertIn('link.href="#"+section.id', player)
+        self.assertIn('setAttribute("aria-current","step")', player)
+        for section in HTML.split("<section ")[1:]:
+            self.assertIn('class="eyebrow"', section.split("</section>")[0])
+
     def test_routing_units(self):
         source = (HERE / "src/scene.js").read_text(encoding="utf8")
         self.assertIn("Math.min(.1,t*.2)", source)
