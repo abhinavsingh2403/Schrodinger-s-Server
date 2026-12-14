@@ -233,6 +233,9 @@ def test_trace_links_to_masked_session_and_handles_missing_rows():
     assert "updateTrace([])" in html
     assert "LAB_DEMO_NOT_ML" in html
     assert "pickSession.disabled = !traces.size" in html
+    assert 'id="trace-prev"' in html and 'id="trace-title"' in html
+    assert "back.disabled = !index" in html
+    assert "row.latency_ms.toFixed(2)" in html
 
 
 def test_report_reader_preserves_source_and_uses_text_nodes():
