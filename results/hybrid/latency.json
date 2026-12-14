@@ -1,0 +1,46 @@
+{
+  "generated_at_utc": "2026-12-14T14:13:21.400359+00:00",
+  "sensor_deadline_ms": 200.0,
+  "modes": {
+    "DEFAULT": {
+      "average": 12.9404,
+      "p50": 12.735,
+      "p95": 19.042,
+      "p99": 25.558,
+      "max": 41.011,
+      "timeout_count": 0,
+      "fallback_count": 0,
+      "total_decisions": 558
+    },
+    "RULE_ONLY": {
+      "average": 13.1826,
+      "p50": 12.84,
+      "p95": 20.275,
+      "p99": 29.173,
+      "max": 47.908,
+      "timeout_count": 0,
+      "fallback_count": 0,
+      "total_decisions": 558
+    },
+    "ML_ONLY": {
+      "average": 12.6536,
+      "p50": 12.484,
+      "p95": 19.037,
+      "p99": 29.458,
+      "max": 47.587,
+      "timeout_count": 0,
+      "fallback_count": 0,
+      "total_decisions": 558
+    },
+    "HYBRID": {
+      "average": 13.0491,
+      "p50": 12.243,
+      "p95": 20.169,
+      "p99": 33.976,
+      "max": 43.11,
+      "timeout_count": 0,
+      "fallback_count": 0,
+      "total_decisions": 534
+    }
+  }
+}

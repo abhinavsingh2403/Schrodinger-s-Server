@@ -10,7 +10,7 @@ from statistics import median
 
 from dashboard.evidence import labels
 
-SOURCES = set("rule_r0_random rule_r1_login_success rule_r6_failed_logins rule_r7_decision_tree rule_r2_pty_requested heuristic_command_chain heuristic_command_base ml_model_s3 lab_pty_mechanism LAB_DEMO_NOT_ML_s5_command_count fail_cheap_fallback".split())
+SOURCES = set("rule_r0_random rule_r1_login_success rule_r6_failed_logins rule_r7_decision_tree rule_r2_pty_requested heuristic_command_chain heuristic_command_base ml_model_s3 ml_only_no_model ml_only_unsupported_stage custom_model lab_pty_mechanism LAB_DEMO_NOT_ML_s5_command_count fail_cheap_fallback".split())
 
 DEFAULT_MASKING_SALT = os.environ.get("DASHBOARD_MASKING_SALT", "").encode("utf-8")
 

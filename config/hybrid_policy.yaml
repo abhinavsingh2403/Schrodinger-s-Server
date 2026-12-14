@@ -1,0 +1,24 @@
+# hybrid_policy.yaml: Stage-aware Hybrid Decision Engine configuration
+# Preserves DEFAULT as the application default until experimental modes are validated.
+
+version: "1.0.0"
+
+# Valid modes: DEFAULT | RULE_ONLY | ML_ONLY | HYBRID
+# Experimental modes are strictly opt-in via DECISION_MODE env var or explicit engine arg.
+decision_mode: DEFAULT
+
+hybrid:
+  # S2 authentication: evaluate and log login success evidence, but do not spend
+  # discretionary escalation slots on login success alone before S3 ML evaluation.
+  allow_login_success_discretionary_upgrade: false
+
+  # S3 ML behavior when trained model artifact is unavailable or schema-invalid:
+  #   "rule_fallback" -> fall back safely to documented S3 rule evaluation
+  #   "fail_cheap_t1" -> remain at mandatory tier floor (T1 unless memory/session floor is higher)
+  s3_unavailable_fallback: rule_fallback
+
+  # S5 boundary: align experimental HYBRID S5 dispatch and admission with Experiment 1's 3rd command.
+  s5_command_boundary: 3
+
+  # Hard safety constraint: never enable real VM Tier 3 automatically.
+  t3_enabled: false

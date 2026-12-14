@@ -1,0 +1,2583 @@
+{
+  "generated_at_utc": "2026-12-14T14:13:21.400359+00:00",
+  "operational_replay": {
+    "provenance": "SYNTHETIC",
+    "n_sessions": 120,
+    "modes": {
+      "DEFAULT": {
+        "mode": "DEFAULT",
+        "provenance": "SYNTHETIC",
+        "total_unique_sessions": 120,
+        "total_decisions": 558,
+        "available_discretionary_slots": 12,
+        "actual_budget_utilization_pct": 8.3333,
+        "discretionary_upgrades": 10,
+        "returning_visitor_obligations": 2,
+        "upgrades_by_stage": {
+          "S1": 0,
+          "S2": 10,
+          "S3": 0,
+          "S4": 0,
+          "S5": 0
+        },
+        "ml_recommendations": 60,
+        "budget_blocked_recommendations": 168,
+        "tier_distribution": {
+          "T1": 108,
+          "T2": 12,
+          "T3": 0
+        },
+        "latency_ms": {
+          "average": 12.9404,
+          "p50": 12.735,
+          "p95": 19.042,
+          "p99": 25.558,
+          "max": 41.011
+        },
+        "timeout_count": 0,
+        "fallback_count": 0,
+        "ml_influence": {
+          "read_only_verified": true,
+          "ml_mode": "HYBRID",
+          "fallback_mode": "RULE_ONLY",
+          "total_decisions": 150,
+          "eligible_decisions": 150,
+          "recommendation_changes": 70,
+          "recommendation_influence_rate_pct": 46.6667,
+          "final_tier_changes": 65,
+          "final_admitted_tier_influence_rate_pct": 43.3333,
+          "ml_influence_rate_pct": 43.3333,
+          "ml_triggered_upgrades": 40,
+          "rule_triggered_upgrades": 20,
+          "memory_triggered_upgrades": 12,
+          "budget_blocked_ml_recommendations": 0,
+          "model_fallback_count": 0,
+          "model_fallback_frequency_pct": 0.0,
+          "labeled_eligible_decisions": 0,
+          "additional_valuable_sessions_identified": null,
+          "valuable_sessions_missed": null,
+          "scientific_caveat": "ML influence rate quantifies how often ML diverges from the non-ML fallback under identical conditions; divergence alone does not prove higher predictive accuracy.",
+          "sample_pairs": [
+            {
+              "session_id": "sess_synth_base_0000",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.165072,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0000",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.165085,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0001",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.044976,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0002",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.044976,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0003",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.045124,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0004",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.165068,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0004",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.165081,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0005",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0006",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.045124,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0007",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0008",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.164598,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0008",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.164612,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0009",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.045124,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0010",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0011",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0012",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.165072,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0012",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.165085,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0013",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0014",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.04483,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0015",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.045124,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0016",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.165068,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0016",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.165081,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0017",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0018",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.045124,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0019",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            }
+          ]
+        }
+      },
+      "RULE_ONLY": {
+        "mode": "RULE_ONLY",
+        "provenance": "SYNTHETIC",
+        "total_unique_sessions": 120,
+        "total_decisions": 558,
+        "available_discretionary_slots": 12,
+        "actual_budget_utilization_pct": 8.3333,
+        "discretionary_upgrades": 10,
+        "returning_visitor_obligations": 2,
+        "upgrades_by_stage": {
+          "S1": 0,
+          "S2": 10,
+          "S3": 0,
+          "S4": 0,
+          "S5": 0
+        },
+        "ml_recommendations": 0,
+        "budget_blocked_recommendations": 153,
+        "tier_distribution": {
+          "T1": 108,
+          "T2": 12,
+          "T3": 0
+        },
+        "latency_ms": {
+          "average": 13.1826,
+          "p50": 12.84,
+          "p95": 20.275,
+          "p99": 29.173,
+          "max": 47.908
+        },
+        "timeout_count": 0,
+        "fallback_count": 0,
+        "ml_influence": {
+          "read_only_verified": true,
+          "ml_mode": "RULE_ONLY",
+          "fallback_mode": "RULE_ONLY",
+          "total_decisions": 150,
+          "eligible_decisions": 150,
+          "recommendation_changes": 50,
+          "recommendation_influence_rate_pct": 33.3333,
+          "final_tier_changes": 0,
+          "final_admitted_tier_influence_rate_pct": 0.0,
+          "ml_influence_rate_pct": 0.0,
+          "ml_triggered_upgrades": 0,
+          "rule_triggered_upgrades": 45,
+          "memory_triggered_upgrades": 12,
+          "budget_blocked_ml_recommendations": 0,
+          "model_fallback_count": 0,
+          "model_fallback_frequency_pct": 0.0,
+          "labeled_eligible_decisions": 0,
+          "additional_valuable_sessions_identified": null,
+          "valuable_sessions_missed": null,
+          "scientific_caveat": "ML influence rate quantifies how often ML diverges from the non-ML fallback under identical conditions; divergence alone does not prove higher predictive accuracy.",
+          "sample_pairs": [
+            {
+              "session_id": "sess_synth_base_0000",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0000",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0001",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0002",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0003",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0004",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0004",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0005",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0006",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0007",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0008",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0008",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0009",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0010",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0011",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0012",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0012",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0013",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0014",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0015",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0016",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0016",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0017",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0018",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0019",
+              "ml_recommendation": null,
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": null,
+              "ml_threshold": null,
+              "budget_blocked": false
+            }
+          ]
+        }
+      },
+      "ML_ONLY": {
+        "mode": "ML_ONLY",
+        "provenance": "SYNTHETIC",
+        "total_unique_sessions": 120,
+        "total_decisions": 558,
+        "available_discretionary_slots": 12,
+        "actual_budget_utilization_pct": 9.1667,
+        "discretionary_upgrades": 11,
+        "returning_visitor_obligations": 0,
+        "upgrades_by_stage": {
+          "S1": 0,
+          "S2": 0,
+          "S3": 11,
+          "S4": 0,
+          "S5": 0
+        },
+        "ml_recommendations": 60,
+        "budget_blocked_recommendations": 38,
+        "tier_distribution": {
+          "T1": 109,
+          "T2": 11,
+          "T3": 0
+        },
+        "latency_ms": {
+          "average": 12.6536,
+          "p50": 12.484,
+          "p95": 19.037,
+          "p99": 29.458,
+          "max": 47.587
+        },
+        "timeout_count": 0,
+        "fallback_count": 0,
+        "ml_influence": {
+          "read_only_verified": true,
+          "ml_mode": "HYBRID",
+          "fallback_mode": "RULE_ONLY",
+          "total_decisions": 150,
+          "eligible_decisions": 150,
+          "recommendation_changes": 70,
+          "recommendation_influence_rate_pct": 46.6667,
+          "final_tier_changes": 62,
+          "final_admitted_tier_influence_rate_pct": 41.3333,
+          "ml_influence_rate_pct": 41.3333,
+          "ml_triggered_upgrades": 32,
+          "rule_triggered_upgrades": 17,
+          "memory_triggered_upgrades": 11,
+          "budget_blocked_ml_recommendations": 0,
+          "model_fallback_count": 0,
+          "model_fallback_frequency_pct": 0.0,
+          "labeled_eligible_decisions": 0,
+          "additional_valuable_sessions_identified": null,
+          "valuable_sessions_missed": null,
+          "scientific_caveat": "ML influence rate quantifies how often ML diverges from the non-ML fallback under identical conditions; divergence alone does not prove higher predictive accuracy.",
+          "sample_pairs": [
+            {
+              "session_id": "sess_synth_base_0000",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.165072,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0000",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.165085,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0001",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.044976,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0002",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.044976,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0003",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.045124,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0004",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.165068,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0004",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.165081,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0005",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0006",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.045124,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0007",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0008",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.164598,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0008",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.164612,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0009",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.045124,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0010",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0011",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0012",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.165072,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0012",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.165085,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0013",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0014",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.04483,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0015",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.045124,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0016",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.165068,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0016",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.165081,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0017",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0018",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.045124,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0019",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            }
+          ]
+        }
+      },
+      "HYBRID": {
+        "mode": "HYBRID",
+        "provenance": "SYNTHETIC",
+        "total_unique_sessions": 120,
+        "total_decisions": 534,
+        "available_discretionary_slots": 12,
+        "actual_budget_utilization_pct": 9.1667,
+        "discretionary_upgrades": 11,
+        "returning_visitor_obligations": 0,
+        "upgrades_by_stage": {
+          "S1": 0,
+          "S2": 0,
+          "S3": 11,
+          "S4": 0,
+          "S5": 0
+        },
+        "ml_recommendations": 60,
+        "budget_blocked_recommendations": 38,
+        "tier_distribution": {
+          "T1": 109,
+          "T2": 11,
+          "T3": 0
+        },
+        "latency_ms": {
+          "average": 13.0491,
+          "p50": 12.243,
+          "p95": 20.169,
+          "p99": 33.976,
+          "max": 43.11
+        },
+        "timeout_count": 0,
+        "fallback_count": 0,
+        "ml_influence": {
+          "read_only_verified": true,
+          "ml_mode": "HYBRID",
+          "fallback_mode": "RULE_ONLY",
+          "total_decisions": 150,
+          "eligible_decisions": 150,
+          "recommendation_changes": 70,
+          "recommendation_influence_rate_pct": 46.6667,
+          "final_tier_changes": 62,
+          "final_admitted_tier_influence_rate_pct": 41.3333,
+          "ml_influence_rate_pct": 41.3333,
+          "ml_triggered_upgrades": 32,
+          "rule_triggered_upgrades": 17,
+          "memory_triggered_upgrades": 11,
+          "budget_blocked_ml_recommendations": 0,
+          "model_fallback_count": 0,
+          "model_fallback_frequency_pct": 0.0,
+          "labeled_eligible_decisions": 0,
+          "additional_valuable_sessions_identified": null,
+          "valuable_sessions_missed": null,
+          "scientific_caveat": "ML influence rate quantifies how often ML diverges from the non-ML fallback under identical conditions; divergence alone does not prove higher predictive accuracy.",
+          "sample_pairs": [
+            {
+              "session_id": "sess_synth_base_0000",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.165072,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0000",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.165085,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0001",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.044976,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0002",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.044976,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0003",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.045124,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0004",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.165068,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0004",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.165081,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0005",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0006",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.045124,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0007",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0008",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.164598,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0008",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.164612,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0009",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.045124,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0010",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0011",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0012",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.165072,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0012",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.165085,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0013",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0014",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.04483,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0015",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.045124,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0016",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.165068,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0016",
+              "ml_recommendation": "T2",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T2",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.165081,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0017",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0018",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T2",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T2",
+              "ml_score": 0.045124,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            },
+            {
+              "session_id": "sess_synth_base_0019",
+              "ml_recommendation": "T1",
+              "fallback_recommendation": "T1",
+              "ml_final_tier": "T1",
+              "fallback_final_tier": "T1",
+              "ml_score": 0.045123,
+              "ml_threshold": 0.045197,
+              "budget_blocked": false
+            }
+          ]
+        }
+      }
+    }
+  },
+  "heldout_historical": {
+    "status": "COMPLETE_RETROSPECTIVE_PARQUET",
+    "provenance": "RECORDED_HISTORICAL_TEST",
+    "caveat": "Held-out S3 counters (results/exp0/test.parquet) are whole-session aggregates including cnt_session_params and cnt_client_size; see Sprint 5/11 leakage findings.",
+    "total_sessions": 100793,
+    "total_positives": 8619,
+    "base_rate": 0.085512,
+    "reach_stats": {
+      "stage": "S3",
+      "total_sessions": 100793,
+      "reached_sessions": 100793,
+      "reach_rate": 1.0,
+      "dropped_prefix_count": 0,
+      "evaluated_sessions": 100793,
+      "positive_sessions": 8619,
+      "base_rate": 0.0855,
+      "min_size_condition_met": true
+    },
+    "methods": {
+      "HYBRID": {
+        "pr_auc": 0.348318,
+        "budgets": {
+          "1%": {
+            "budget": 0.01,
+            "selected_sessions": 1008,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.997018,
+            "recall": 0.116602,
+            "f1_score": 0.208787,
+            "fpr": 3.3e-05,
+            "tp": 1004.994,
+            "fp": 3.006,
+            "fn": 7614.006,
+            "tn": 92170.994,
+            "confusion_matrix": {
+              "TP": 1004.994,
+              "FP": 3.006,
+              "FN": 7614.006,
+              "TN": 92170.994
+            }
+          },
+          "5%": {
+            "budget": 0.05,
+            "selected_sessions": 5040,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.496993,
+            "recall": 0.290619,
+            "f1_score": 0.366768,
+            "fpr": 0.027504,
+            "tp": 2504.8449,
+            "fp": 2535.1551,
+            "fn": 6114.1551,
+            "tn": 89638.8449,
+            "confusion_matrix": {
+              "TP": 2504.8449,
+              "FP": 2535.1551,
+              "FN": 6114.1551,
+              "TN": 89638.8449
+            }
+          },
+          "10%": {
+            "budget": 0.1,
+            "selected_sessions": 10080,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.249648,
+            "recall": 0.291966,
+            "f1_score": 0.269154,
+            "fpr": 0.082057,
+            "tp": 2516.4563,
+            "fp": 7563.5437,
+            "fn": 6102.5437,
+            "tn": 84610.4563,
+            "confusion_matrix": {
+              "TP": 2516.4563,
+              "FP": 7563.5437,
+              "FN": 6102.5437,
+              "TN": 84610.4563
+            }
+          },
+          "20%": {
+            "budget": 0.2,
+            "selected_sessions": 20159,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.125982,
+            "recall": 0.29466,
+            "f1_score": 0.176501,
+            "fpr": 0.191153,
+            "tp": 2539.6769,
+            "fp": 17619.3231,
+            "fn": 6079.3231,
+            "tn": 74554.6769,
+            "confusion_matrix": {
+              "TP": 2539.6769,
+              "FP": 17619.3231,
+              "FN": 6079.3231,
+              "TN": 74554.6769
+            }
+          }
+        },
+        "operating_threshold_metrics": {
+          "threshold": 0.045197,
+          "accuracy": 0.073358,
+          "precision": 0.029951,
+          "recall": 0.313377,
+          "f1_score": 0.054676,
+          "selected_sessions": 90182,
+          "budget_utilization": 0.894725,
+          "confusion_matrix": {
+            "TP": 2701,
+            "FP": 87481,
+            "FN": 5918,
+            "TN": 4693
+          }
+        }
+      },
+      "ML_ONLY": {
+        "pr_auc": 0.348318,
+        "budgets": {
+          "1%": {
+            "budget": 0.01,
+            "selected_sessions": 1008,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.997018,
+            "recall": 0.116602,
+            "f1_score": 0.208787,
+            "fpr": 3.3e-05,
+            "tp": 1004.994,
+            "fp": 3.006,
+            "fn": 7614.006,
+            "tn": 92170.994,
+            "confusion_matrix": {
+              "TP": 1004.994,
+              "FP": 3.006,
+              "FN": 7614.006,
+              "TN": 92170.994
+            }
+          },
+          "5%": {
+            "budget": 0.05,
+            "selected_sessions": 5040,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.496993,
+            "recall": 0.290619,
+            "f1_score": 0.366768,
+            "fpr": 0.027504,
+            "tp": 2504.8449,
+            "fp": 2535.1551,
+            "fn": 6114.1551,
+            "tn": 89638.8449,
+            "confusion_matrix": {
+              "TP": 2504.8449,
+              "FP": 2535.1551,
+              "FN": 6114.1551,
+              "TN": 89638.8449
+            }
+          },
+          "10%": {
+            "budget": 0.1,
+            "selected_sessions": 10080,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.249648,
+            "recall": 0.291966,
+            "f1_score": 0.269154,
+            "fpr": 0.082057,
+            "tp": 2516.4563,
+            "fp": 7563.5437,
+            "fn": 6102.5437,
+            "tn": 84610.4563,
+            "confusion_matrix": {
+              "TP": 2516.4563,
+              "FP": 7563.5437,
+              "FN": 6102.5437,
+              "TN": 84610.4563
+            }
+          },
+          "20%": {
+            "budget": 0.2,
+            "selected_sessions": 20159,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.125982,
+            "recall": 0.29466,
+            "f1_score": 0.176501,
+            "fpr": 0.191153,
+            "tp": 2539.6769,
+            "fp": 17619.3231,
+            "fn": 6079.3231,
+            "tn": 74554.6769,
+            "confusion_matrix": {
+              "TP": 2539.6769,
+              "FP": 17619.3231,
+              "FN": 6079.3231,
+              "TN": 74554.6769
+            }
+          }
+        },
+        "operating_threshold_metrics": {
+          "threshold": 0.045197,
+          "accuracy": 0.073358,
+          "precision": 0.029951,
+          "recall": 0.313377,
+          "f1_score": 0.054676,
+          "selected_sessions": 90182,
+          "budget_utilization": 0.894725,
+          "confusion_matrix": {
+            "TP": 2701,
+            "FP": 87481,
+            "FN": 5918,
+            "TN": 4693
+          }
+        }
+      },
+      "RULE_ONLY": {
+        "pr_auc": 0.095879,
+        "budgets": {
+          "1%": {
+            "budget": 0.01,
+            "selected_sessions": 1008,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.205399,
+            "recall": 0.024022,
+            "f1_score": 0.043013,
+            "fpr": 0.00869,
+            "tp": 207.0424,
+            "fp": 800.9576,
+            "fn": 8411.9576,
+            "tn": 91373.0424,
+            "confusion_matrix": {
+              "TP": 207.0424,
+              "FP": 800.9576,
+              "FN": 8411.9576,
+              "TN": 91373.0424
+            }
+          },
+          "5%": {
+            "budget": 0.05,
+            "selected_sessions": 5040,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.10852,
+            "recall": 0.063458,
+            "f1_score": 0.080085,
+            "fpr": 0.048745,
+            "tp": 546.9433,
+            "fp": 4493.0567,
+            "fn": 8072.0567,
+            "tn": 87680.9433,
+            "confusion_matrix": {
+              "TP": 546.9433,
+              "FP": 4493.0567,
+              "FN": 8072.0567,
+              "TN": 87680.9433
+            }
+          },
+          "10%": {
+            "budget": 0.1,
+            "selected_sessions": 10080,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.096411,
+            "recall": 0.112753,
+            "f1_score": 0.103943,
+            "fpr": 0.098815,
+            "tp": 971.8194,
+            "fp": 9108.1806,
+            "fn": 7647.1806,
+            "tn": 83065.8194,
+            "confusion_matrix": {
+              "TP": 971.8194,
+              "FP": 9108.1806,
+              "FN": 7647.1806,
+              "TN": 83065.8194
+            }
+          },
+          "20%": {
+            "budget": 0.2,
+            "selected_sessions": 20159,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.090356,
+            "recall": 0.211334,
+            "f1_score": 0.126589,
+            "fpr": 0.198945,
+            "tp": 1821.4874,
+            "fp": 18337.5126,
+            "fn": 6797.5126,
+            "tn": 73836.4874,
+            "confusion_matrix": {
+              "TP": 1821.4874,
+              "FP": 18337.5126,
+              "FN": 6797.5126,
+              "TN": 73836.4874
+            }
+          }
+        },
+        "operating_threshold_metrics": {
+          "threshold": 0.65,
+          "accuracy": 0.914558,
+          "precision": 0.769231,
+          "recall": 0.00116,
+          "f1_score": 0.002317,
+          "selected_sessions": 13,
+          "budget_utilization": 0.000129,
+          "confusion_matrix": {
+            "TP": 10,
+            "FP": 3,
+            "FN": 8609,
+            "TN": 92171
+          }
+        }
+      },
+      "DEFAULT": {
+        "pr_auc": 0.085512,
+        "budgets": {
+          "1%": {
+            "budget": 0.01,
+            "selected_sessions": 1008,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.085512,
+            "recall": 0.010001,
+            "f1_score": 0.017907,
+            "fpr": 0.010001,
+            "tp": 86.196,
+            "fp": 921.804,
+            "fn": 8532.804,
+            "tn": 91252.196,
+            "confusion_matrix": {
+              "TP": 86.196,
+              "FP": 921.804,
+              "FN": 8532.804,
+              "TN": 91252.196
+            }
+          },
+          "5%": {
+            "budget": 0.05,
+            "selected_sessions": 5040,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.085512,
+            "recall": 0.050003,
+            "f1_score": 0.063106,
+            "fpr": 0.050003,
+            "tp": 430.9799,
+            "fp": 4609.0201,
+            "fn": 8188.0201,
+            "tn": 87564.9799,
+            "confusion_matrix": {
+              "TP": 430.9799,
+              "FP": 4609.0201,
+              "FN": 8188.0201,
+              "TN": 87564.9799
+            }
+          },
+          "10%": {
+            "budget": 0.1,
+            "selected_sessions": 10080,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.085512,
+            "recall": 0.100007,
+            "f1_score": 0.092193,
+            "fpr": 0.100007,
+            "tp": 861.9599,
+            "fp": 9218.0401,
+            "fn": 7757.0401,
+            "tn": 82955.9599,
+            "confusion_matrix": {
+              "TP": 861.9599,
+              "FP": 9218.0401,
+              "FN": 7757.0401,
+              "TN": 82955.9599
+            }
+          },
+          "20%": {
+            "budget": 0.2,
+            "selected_sessions": 20159,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.085512,
+            "recall": 0.200004,
+            "f1_score": 0.119802,
+            "fpr": 0.200004,
+            "tp": 1723.8342,
+            "fp": 18435.1658,
+            "fn": 6895.1658,
+            "tn": 73738.8342,
+            "confusion_matrix": {
+              "TP": 1723.8342,
+              "FP": 18435.1658,
+              "FN": 6895.1658,
+              "TN": 73738.8342
+            }
+          }
+        },
+        "operating_threshold_metrics": {
+          "threshold": 0.7,
+          "accuracy": 0.085512,
+          "precision": 0.085512,
+          "recall": 1.0,
+          "f1_score": 0.157551,
+          "selected_sessions": 100793,
+          "budget_utilization": 1.0,
+          "confusion_matrix": {
+            "TP": 8619,
+            "FP": 92174,
+            "FN": 0,
+            "TN": 0
+          }
+        }
+      },
+      "R0_random": {
+        "pr_auc": 0.086438,
+        "budgets": {
+          "1%": {
+            "budget": 0.01,
+            "selected_sessions": 1008,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.089286,
+            "recall": 0.010442,
+            "f1_score": 0.018697,
+            "fpr": 0.009959,
+            "tp": 90.0,
+            "fp": 918.0,
+            "fn": 8529.0,
+            "tn": 91256.0,
+            "confusion_matrix": {
+              "TP": 90.0,
+              "FP": 918.0,
+              "FN": 8529.0,
+              "TN": 91256.0
+            }
+          },
+          "5%": {
+            "budget": 0.05,
+            "selected_sessions": 5040,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.089484,
+            "recall": 0.052326,
+            "f1_score": 0.066037,
+            "fpr": 0.049786,
+            "tp": 451.0,
+            "fp": 4589.0,
+            "fn": 8168.0,
+            "tn": 87585.0,
+            "confusion_matrix": {
+              "TP": 451.0,
+              "FP": 4589.0,
+              "FN": 8168.0,
+              "TN": 87585.0
+            }
+          },
+          "10%": {
+            "budget": 0.1,
+            "selected_sessions": 10080,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.088095,
+            "recall": 0.103028,
+            "f1_score": 0.094978,
+            "fpr": 0.099724,
+            "tp": 888.0,
+            "fp": 9192.0,
+            "fn": 7731.0,
+            "tn": 82982.0,
+            "confusion_matrix": {
+              "TP": 888.0,
+              "FP": 9192.0,
+              "FN": 7731.0,
+              "TN": 82982.0
+            }
+          },
+          "20%": {
+            "budget": 0.2,
+            "selected_sessions": 20159,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.088397,
+            "recall": 0.206753,
+            "f1_score": 0.123845,
+            "fpr": 0.199373,
+            "tp": 1782.0,
+            "fp": 18377.0,
+            "fn": 6837.0,
+            "tn": 73797.0,
+            "confusion_matrix": {
+              "TP": 1782.0,
+              "FP": 18377.0,
+              "FN": 6837.0,
+              "TN": 73797.0
+            }
+          }
+        },
+        "operating_threshold_metrics": {
+          "threshold": 0.9,
+          "accuracy": 0.831546,
+          "precision": 0.088015,
+          "recall": 0.103608,
+          "f1_score": 0.095177,
+          "selected_sessions": 10146,
+          "budget_utilization": 0.100662,
+          "confusion_matrix": {
+            "TP": 893,
+            "FP": 9253,
+            "FN": 7726,
+            "TN": 82921
+          }
+        }
+      },
+      "ConstantScoreControl": {
+        "pr_auc": 0.085512,
+        "budgets": {
+          "1%": {
+            "budget": 0.01,
+            "selected_sessions": 1008,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.085512,
+            "recall": 0.010001,
+            "f1_score": 0.017907,
+            "fpr": 0.010001,
+            "tp": 86.196,
+            "fp": 921.804,
+            "fn": 8532.804,
+            "tn": 91252.196,
+            "confusion_matrix": {
+              "TP": 86.196,
+              "FP": 921.804,
+              "FN": 8532.804,
+              "TN": 91252.196
+            }
+          },
+          "5%": {
+            "budget": 0.05,
+            "selected_sessions": 5040,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.085512,
+            "recall": 0.050003,
+            "f1_score": 0.063106,
+            "fpr": 0.050003,
+            "tp": 430.9799,
+            "fp": 4609.0201,
+            "fn": 8188.0201,
+            "tn": 87564.9799,
+            "confusion_matrix": {
+              "TP": 430.9799,
+              "FP": 4609.0201,
+              "FN": 8188.0201,
+              "TN": 87564.9799
+            }
+          },
+          "10%": {
+            "budget": 0.1,
+            "selected_sessions": 10080,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.085512,
+            "recall": 0.100007,
+            "f1_score": 0.092193,
+            "fpr": 0.100007,
+            "tp": 861.9599,
+            "fp": 9218.0401,
+            "fn": 7757.0401,
+            "tn": 82955.9599,
+            "confusion_matrix": {
+              "TP": 861.9599,
+              "FP": 9218.0401,
+              "FN": 7757.0401,
+              "TN": 82955.9599
+            }
+          },
+          "20%": {
+            "budget": 0.2,
+            "selected_sessions": 20159,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.085512,
+            "recall": 0.200004,
+            "f1_score": 0.119802,
+            "fpr": 0.200004,
+            "tp": 1723.8342,
+            "fp": 18435.1658,
+            "fn": 6895.1658,
+            "tn": 73738.8342,
+            "confusion_matrix": {
+              "TP": 1723.8342,
+              "FP": 18435.1658,
+              "FN": 6895.1658,
+              "TN": 73738.8342
+            }
+          }
+        },
+        "operating_threshold_metrics": {
+          "threshold": 0.5,
+          "accuracy": 0.085512,
+          "precision": 0.085512,
+          "recall": 1.0,
+          "f1_score": 0.157551,
+          "selected_sessions": 100793,
+          "budget_utilization": 1.0,
+          "confusion_matrix": {
+            "TP": 8619,
+            "FP": 92174,
+            "FN": 0,
+            "TN": 0
+          }
+        }
+      },
+      "ShuffledLabelControl": {
+        "pr_auc": 0.085701,
+        "budgets": {
+          "1%": {
+            "budget": 0.01,
+            "selected_sessions": 1008,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.091145,
+            "recall": 0.01066,
+            "f1_score": 0.019087,
+            "fpr": 0.009939,
+            "tp": 91.8743,
+            "fp": 916.1257,
+            "fn": 8527.1257,
+            "tn": 91257.8743,
+            "confusion_matrix": {
+              "TP": 91.8743,
+              "FP": 916.1257,
+              "FN": 8527.1257,
+              "TN": 91257.8743
+            }
+          },
+          "5%": {
+            "budget": 0.05,
+            "selected_sessions": 5040,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.089921,
+            "recall": 0.052582,
+            "f1_score": 0.06636,
+            "fpr": 0.049762,
+            "tp": 453.203,
+            "fp": 4586.797,
+            "fn": 8165.797,
+            "tn": 87587.203,
+            "confusion_matrix": {
+              "TP": 453.203,
+              "FP": 4586.797,
+              "FN": 8165.797,
+              "TN": 87587.203
+            }
+          },
+          "10%": {
+            "budget": 0.1,
+            "selected_sessions": 10080,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.087571,
+            "recall": 0.102415,
+            "f1_score": 0.094413,
+            "fpr": 0.099782,
+            "tp": 882.7116,
+            "fp": 9197.2884,
+            "fn": 7736.2884,
+            "tn": 82976.7116,
+            "confusion_matrix": {
+              "TP": 882.7116,
+              "FP": 9197.2884,
+              "FN": 7736.2884,
+              "TN": 82976.7116
+            }
+          },
+          "20%": {
+            "budget": 0.2,
+            "selected_sessions": 20159,
+            "total_sessions": 100793,
+            "total_positives": 8619,
+            "total_negatives": 92174,
+            "precision": 0.086395,
+            "recall": 0.20207,
+            "f1_score": 0.12104,
+            "fpr": 0.199811,
+            "tp": 1741.6434,
+            "fp": 18417.3566,
+            "fn": 6877.3566,
+            "tn": 73756.6434,
+            "confusion_matrix": {
+              "TP": 1741.6434,
+              "FP": 18417.3566,
+              "FN": 6877.3566,
+              "TN": 73756.6434
+            }
+          }
+        },
+        "operating_threshold_metrics": {
+          "threshold": 0.045197,
+          "accuracy": 0.17273,
+          "precision": 0.085483,
+          "recall": 0.894419,
+          "f1_score": 0.156051,
+          "selected_sessions": 90182,
+          "budget_utilization": 0.894725,
+          "confusion_matrix": {
+            "TP": 7709,
+            "FP": 82473,
+            "FN": 910,
+            "TN": 9701
+          }
+        }
+      }
+    },
+    "pr_curves": {
+      "HYBRID": [
+        {
+          "recall": 0.111846,
+          "precision": 1.0
+        },
+        {
+          "recall": 0.112194,
+          "precision": 1.0
+        },
+        {
+          "recall": 0.112426,
+          "precision": 1.0
+        },
+        {
+          "recall": 0.112542,
+          "precision": 1.0
+        },
+        {
+          "recall": 0.113238,
+          "precision": 1.0
+        },
+        {
+          "recall": 0.11347,
+          "precision": 1.0
+        },
+        {
+          "recall": 0.113702,
+          "precision": 1.0
+        },
+        {
+          "recall": 0.11405,
+          "precision": 1.0
+        },
+        {
+          "recall": 0.114398,
+          "precision": 1.0
+        },
+        {
+          "recall": 0.11463,
+          "precision": 1.0
+        },
+        {
+          "recall": 0.114979,
+          "precision": 1.0
+        },
+        {
+          "recall": 0.115327,
+          "precision": 1.0
+        },
+        {
+          "recall": 0.115443,
+          "precision": 1.0
+        },
+        {
+          "recall": 0.115559,
+          "precision": 0.997996
+        },
+        {
+          "recall": 0.115559,
+          "precision": 0.996997
+        },
+        {
+          "recall": 0.289825,
+          "precision": 0.998401
+        },
+        {
+          "recall": 0.289941,
+          "precision": 0.998402
+        },
+        {
+          "recall": 0.313377,
+          "precision": 0.029951
+        },
+        {
+          "recall": 0.985149,
+          "precision": 0.084391
+        },
+        {
+          "recall": 0.987818,
+          "precision": 0.0846
+        },
+        {
+          "recall": 0.987818,
+          "precision": 0.084599
+        },
+        {
+          "recall": 0.98979,
+          "precision": 0.084751
+        },
+        {
+          "recall": 0.98979,
+          "precision": 0.084751
+        },
+        {
+          "recall": 0.990602,
+          "precision": 0.084814
+        },
+        {
+          "recall": 0.991762,
+          "precision": 0.084905
+        },
+        {
+          "recall": 0.993735,
+          "precision": 0.085055
+        },
+        {
+          "recall": 0.993735,
+          "precision": 0.085051
+        },
+        {
+          "recall": 0.995591,
+          "precision": 0.085197
+        },
+        {
+          "recall": 0.995707,
+          "precision": 0.085206
+        },
+        {
+          "recall": 0.995707,
+          "precision": 0.085205
+        },
+        {
+          "recall": 0.996867,
+          "precision": 0.085291
+        },
+        {
+          "recall": 0.996867,
+          "precision": 0.085288
+        },
+        {
+          "recall": 0.999304,
+          "precision": 0.085479
+        },
+        {
+          "recall": 0.999884,
+          "precision": 0.08552
+        },
+        {
+          "recall": 0.999884,
+          "precision": 0.085516
+        },
+        {
+          "recall": 0.999884,
+          "precision": 0.085515
+        },
+        {
+          "recall": 1.0,
+          "precision": 0.085524
+        },
+        {
+          "recall": 1.0,
+          "precision": 0.085523
+        },
+        {
+          "recall": 1.0,
+          "precision": 0.085522
+        },
+        {
+          "recall": 1.0,
+          "precision": 0.08552
+        },
+        {
+          "recall": 1.0,
+          "precision": 0.085517
+        },
+        {
+          "recall": 1.0,
+          "precision": 0.085516
+        },
+        {
+          "recall": 1.0,
+          "precision": 0.085515
+        },
+        {
+          "recall": 1.0,
+          "precision": 0.085514
+        },
+        {
+          "recall": 1.0,
+          "precision": 0.085514
+        },
+        {
+          "recall": 1.0,
+          "precision": 0.085512
+        }
+      ],
+      "RULE_ONLY": [
+        {
+          "recall": 0.00116,
+          "precision": 0.769231
+        },
+        {
+          "recall": 0.016011,
+          "precision": 0.730159
+        },
+        {
+          "recall": 1.0,
+          "precision": 0.085512
+        }
+      ],
+      "DEFAULT": [
+        {
+          "recall": 1.0,
+          "precision": 0.085512
+        }
+      ],
+      "R0_random": [
+        {
+          "recall": 0.0,
+          "precision": 0.0
+        },
+        {
+          "recall": 0.012763,
+          "precision": 0.087302
+        },
+        {
+          "recall": 0.026337,
+          "precision": 0.090079
+        },
+        {
+          "recall": 0.039448,
+          "precision": 0.089947
+        },
+        {
+          "recall": 0.052326,
+          "precision": 0.089484
+        },
+        {
+          "recall": 0.065321,
+          "precision": 0.089365
+        },
+        {
+          "recall": 0.077967,
+          "precision": 0.088889
+        },
+        {
+          "recall": 0.091774,
+          "precision": 0.089683
+        },
+        {
+          "recall": 0.103028,
+          "precision": 0.088095
+        },
+        {
+          "recall": 0.114746,
+          "precision": 0.087213
+        },
+        {
+          "recall": 0.126929,
+          "precision": 0.086825
+        },
+        {
+          "recall": 0.140039,
+          "precision": 0.087085
+        },
+        {
+          "recall": 0.15257,
+          "precision": 0.086977
+        },
+        {
+          "recall": 0.166261,
+          "precision": 0.08749
+        },
+        {
+          "recall": 0.178443,
+          "precision": 0.087193
+        },
+        {
+          "recall": 0.19341,
+          "precision": 0.088206
+        },
+        {
+          "recall": 0.206753,
+          "precision": 0.088397
+        },
+        {
+          "recall": 0.218123,
+          "precision": 0.087773
+        },
+        {
+          "recall": 0.231349,
+          "precision": 0.087923
+        },
+        {
+          "recall": 0.242023,
+          "precision": 0.087138
+        },
+        {
+          "recall": 0.254322,
+          "precision": 0.086988
+        },
+        {
+          "recall": 0.268593,
+          "precision": 0.087494
+        },
+        {
+          "recall": 0.281007,
+          "precision": 0.087377
+        },
+        {
+          "recall": 0.291681,
+          "precision": 0.086755
+        },
+        {
+          "recall": 0.304328,
+          "precision": 0.086745
+        },
+        {
+          "recall": 0.314654,
+          "precision": 0.086101
+        },
+        {
+          "recall": 0.328924,
+          "precision": 0.086544
+        },
+        {
+          "recall": 0.340875,
+          "precision": 0.086366
+        },
+        {
+          "recall": 0.352245,
+          "precision": 0.086059
+        },
+        {
+          "recall": 0.364775,
+          "precision": 0.086047
+        },
+        {
+          "recall": 0.374753,
+          "precision": 0.085454
+        },
+        {
+          "recall": 0.38624,
+          "precision": 0.085232
+        },
+        {
+          "recall": 0.398654,
+          "precision": 0.085222
+        },
+        {
+          "recall": 0.410256,
+          "precision": 0.085045
+        },
+        {
+          "recall": 0.420234,
+          "precision": 0.084551
+        },
+        {
+          "recall": 0.434505,
+          "precision": 0.084926
+        },
+        {
+          "recall": 0.448196,
+          "precision": 0.085169
+        },
+        {
+          "recall": 0.461422,
+          "precision": 0.085312
+        },
+        {
+          "recall": 0.474185,
+          "precision": 0.085365
+        },
+        {
+          "recall": 0.487412,
+          "precision": 0.085496
+        },
+        {
+          "recall": 0.499594,
+          "precision": 0.085442
+        },
+        {
+          "recall": 0.512821,
+          "precision": 0.085564
+        },
+        {
+          "recall": 0.524539,
+          "precision": 0.085436
+        },
+        {
+          "recall": 0.536953,
+          "precision": 0.085424
+        },
+        {
+          "recall": 0.548788,
+          "precision": 0.085322
+        },
+        {
+          "recall": 0.561086,
+          "precision": 0.085296
+        },
+        {
+          "recall": 0.574777,
+          "precision": 0.085479
+        },
+        {
+          "recall": 0.588235,
+          "precision": 0.085619
+        },
+        {
+          "recall": 0.599954,
+          "precision": 0.085505
+        },
+        {
+          "recall": 0.6126,
+          "precision": 0.085525
+        },
+        {
+          "recall": 0.626059,
+          "precision": 0.085656
+        },
+        {
+          "recall": 0.639285,
+          "precision": 0.085751
+        },
+        {
+          "recall": 0.65112,
+          "precision": 0.085658
+        },
+        {
+          "recall": 0.66249,
+          "precision": 0.08551
+        },
+        {
+          "recall": 0.674092,
+          "precision": 0.085396
+        },
+        {
+          "recall": 0.687203,
+          "precision": 0.085474
+        },
+        {
+          "recall": 0.698689,
+          "precision": 0.085351
+        },
+        {
+          "recall": 0.709595,
+          "precision": 0.085162
+        },
+        {
+          "recall": 0.72317,
+          "precision": 0.085296
+        },
+        {
+          "recall": 0.735236,
+          "precision": 0.085249
+        },
+        {
+          "recall": 0.748695,
+          "precision": 0.085363
+        },
+        {
+          "recall": 0.761921,
+          "precision": 0.085447
+        },
+        {
+          "recall": 0.773408,
+          "precision": 0.085336
+        },
+        {
+          "recall": 0.788258,
+          "precision": 0.085594
+        },
+        {
+          "recall": 0.802297,
+          "precision": 0.085757
+        },
+        {
+          "recall": 0.814828,
+          "precision": 0.085756
+        },
+        {
+          "recall": 0.828402,
+          "precision": 0.085864
+        },
+        {
+          "recall": 0.838844,
+          "precision": 0.085648
+        },
+        {
+          "recall": 0.849286,
+          "precision": 0.085439
+        },
+        {
+          "recall": 0.862165,
+          "precision": 0.085479
+        },
+        {
+          "recall": 0.878292,
+          "precision": 0.085834
+        },
+        {
+          "recall": 0.889198,
+          "precision": 0.085675
+        },
+        {
+          "recall": 0.902425,
+          "precision": 0.085742
+        },
+        {
+          "recall": 0.914027,
+          "precision": 0.085655
+        },
+        {
+          "recall": 0.927022,
+          "precision": 0.085698
+        },
+        {
+          "recall": 0.940132,
+          "precision": 0.085751
+        },
+        {
+          "recall": 0.952431,
+          "precision": 0.08573
+        },
+        {
+          "recall": 0.966121,
+          "precision": 0.085833
+        },
+        {
+          "recall": 0.976099,
+          "precision": 0.085608
+        },
+        {
+          "recall": 1.0,
+          "precision": 0.085512
+        }
+      ]
+    },
+    "heldout_counterfactual_10pct": {
+      "eligible_s3_sessions": 100793,
+      "budget_10pct_slots": 10080,
+      "recommendation_divergences": 90173,
+      "recommendation_influence_rate_pct": 89.4636,
+      "budget_selection_divergences": 4292,
+      "final_admitted_tier_influence_rate_pct": 4.2582,
+      "additional_valuable_sessions_identified_vs_rule": 2144,
+      "valuable_sessions_missed_vs_rule": 1074
+    }
+  },
+  "event_prefix_live_boundary": {
+    "status": "NOT RUN",
+    "reason": "EXPERIMENT1.md documents that historical event-prefix S3 lacks verified boundary logs; live prospective S3 collection requires deployment collection runs."
+  },
+  "v4_shadow_compatibility": {
+    "compatible_live": false,
+    "shadow_only": true,
+    "schema_version": "s3_precmd_v4",
+    "expected_feature_count": 34,
+    "runtime_s3_feature_count": 9,
+    "artifact_present_on_branch": false,
+    "missing_runtime_features": [
+      "s1_algo_sum",
+      "s1_key_alg_count",
+      "s1_has_aead",
+      "s1_has_legacy_cipher",
+      "s1_has_curve25519",
+      "s1_has_etm_mac",
+      "s1_has_zlib",
+      "s1_has_ext_info",
+      "s1_has_kex_strict",
+      "s1_has_rsa_sha2",
+      "s1_prefers_curve25519",
+      "s1_prefers_ctr",
+      "s1_prefers_gcm",
+      "s1_prefers_chacha",
+      "s1_aead_ratio_pct",
+      "s1_etm_ratio_pct",
+      "s1_modern_key_ratio_pct",
+      "s2_has_failed",
+      "s2_empty_password",
+      "s2_pw_classes",
+      "s2_pw_digits_only",
+      "s2_pw_alpha_lower_only",
+      "s2_pw_has_upper",
+      "s2_pw_has_digit",
+      "s2_pw_has_sym",
+      "s2_pw_len_bin",
+      "s2_pw_ge_12",
+      "s3_has_client_var"
+    ],
+    "missing_modules_on_ai_engine": [
+      "analysis.s3_precmd_recovery (SchemaGradientBoostingModel, SchemaRandomForestModel, SchemaLogisticModel)",
+      "analysis.s3_precmd_v4_pipeline (MultiComponentV4Ensemble)",
+      "gatekeeper.features.S3_PRECMD_V4_FEATURES",
+      "gatekeeper.feature_extractor.extract_precmd_s3_session"
+    ],
+    "notes": "exp-1 V4 candidate MultiComponentV4Ensemble requires 34 protocol/capability/password-class features and Sprint 18/19 model loaders that exist only on exp-1 and are not merged into landing-page/ai-engine. Live Gatekeeper remains pinned to models/model_s3.json."
+  },
+  "generated_plots": [
+    "latency_comparison.png",
+    "tier_distribution.png",
+    "ml_influence_comparison.png",
+    "model_comparison.png",
+    "precision_recall_curve.png",
+    "budget_vs_recall.png"
+  ]
+}
