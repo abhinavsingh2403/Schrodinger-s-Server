@@ -7,7 +7,7 @@ from dashboard.app import DashboardServer, make_dashboard_handler, PRIMARY, SECO
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES_DIR = ROOT / "dashboard" / "templates"
-TARGET_TEMPLATES = ["live.html", "page_shell.html", "index.html"]
+TARGET_TEMPLATES = ["live.html", "page_shell.html", "index.html", "observatory.html"]
 
 PRIMARY_ROUTES = ["/", "/mission", "/session", "/visitors", "/deception", "/ml"]
 FOOTER_ROUTES = ["/evidence", "/cost", "/replay", "/detector", "/lab", "/research"]
@@ -215,3 +215,62 @@ def test_source_badges_wrap_inside_the_card():
     shell = (TEMPLATES_DIR / "page_shell.html").read_text(encoding="utf-8")
     rule = re.search(r"\.badge\.mono \{([^}]+)", shell)[1]
     assert "overflow-wrap: anywhere" in rule and "max-width:" in rule
+
+
+@pytest.mark.parametrize("route", PRIMARY_ROUTES + FOOTER_ROUTES)
+def test_dashboard_uses_local_scene_and_jump_menu(route):
+    status, html = render_route(route)
+    assert status == 200
+    frame = re.search(r"--scene:url\('/landing/(assets/seq/[0-9]{4}\.webp)'\)", html)
+    assert frame and (ROOT / "landing" / frame[1]).is_file()
+    assert html.count("dialog.showModal()") == 1
+    assert 'id="btn-presentation-mode"' in html
+
+
+def test_trace_links_to_masked_session_and_handles_missing_rows():
+    _, html = render_route("/")
+    assert "encodeURIComponent(pickSession.value)" in html
+    assert "updateTrace([])" in html
+    assert "LAB_DEMO_NOT_ML" in html
+    assert "pickSession.disabled = !traces.size" in html
+    assert 'id="trace-prev"' in html and 'id="trace-title"' in html
+    assert "back.disabled = !index" in html
+    assert "row.latency_ms.toFixed(2)" in html
+
+
+def test_report_reader_preserves_source_and_uses_text_nodes():
+    _, html = render_route("/replay")
+    assert "reportView(body.data.text)" in html
+    assert "el('pre',text)" in html
+    assert "el(header ? 'th' : 'td',value)" in html
+
+
+def test_replay_and_stage_breakdown_use_observed_decisions():
+    _, html = render_route("/mission")
+    assert "t2[d.stage]" in html and "t1[d.stage]" in html
+    assert "t2Total / sumTiers" not in html
+    assert "devicePixelRatio" in html and "flight-replay" in html
+    assert 'id="activity-empty" hidden' in html
+    assert 'Number.isFinite(d.latency_ms)' in html
+
+
+def test_decision_replay_guards_session_switches():
+    _, html = render_route("/session")
+    assert "if (request !== loadNumber) return" in html
+    assert "setScrubberIndex(escalationEvent ? escalationEvent.idx : 0)" in html
+    assert "Inspect score, rule and timestamp" in html
+    assert "bindMark(whisker,cpuDetail,tip)" in html
+    assert "bindMark(circle,readout,tipText)" in html
+
+
+def test_deception_tree_preserves_repeated_decisions_and_raw_evidence():
+    status, html = render_route('/deception')
+    assert status == 200
+    tree = html.split('function demoTree(', 1)[1].split('async function initDeception', 1)[0]
+    assert 'leaves:decisions.map(' in tree
+    assert "decisions[i-1]?.tier==='T1'" in tree
+    assert 'leaves:visitors.map(' in tree and 'leaves:scenes.map(' in tree
+    assert 'raw.ontoggle' in tree and 'renderJsonTree(check.body.data)' in tree
+    assert 'makeBadgeRow(check.body)' in tree
+    assert "'/evidence?id='+check.id" in tree
+    assert 'items.find(item=>item.id===requested)' in html

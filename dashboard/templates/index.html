@@ -174,7 +174,43 @@
         scroll-behavior: auto !important;
       }
     }
-  </style>
+      .trace{display:grid;grid-template-columns:minmax(200px,26%) minmax(0,1fr);gap:24px;align-items:center;
+      background:linear-gradient(110deg,#122632,#081520);border:1px solid #304754;
+      padding:clamp(18px,2vw,30px);border-radius:16px;margin-bottom:20px}
+    .trace h2{margin:0 0 12px;font-size:24px;letter-spacing:-.04em}
+    .trace label,#trace-source{font-size:13px;color:#bed1db}
+    #trace-source{overflow-wrap:anywhere}
+    #trace-session{display:block;margin-top:5px;background:#06121b;color:#dff5f7;padding:10px;border-radius:6px;border:1px solid #446171;width:100%;font:14px monospace}
+    .trace-plot{min-width:0;border-left:1px solid #314753;padding-left:clamp(18px,3vw,46px)}
+    .trace-controls{display:flex;align-items:center;gap:8px}
+    .trace-controls button{min-height:38px}
+    .trace-controls button:disabled{opacity:.45}
+    #trace-title{margin-right:auto;font-size:clamp(16px,1.5vw,22px);letter-spacing:-.025em}
+    #trace-steps{display:flex;align-items:center;position:relative;overflow:auto;padding:20px 0 10px}
+    #trace-steps button{--tone:#86e6d1;flex:1;min-width:74px;padding:8px 0;background:none;border:0;
+      display:grid;justify-items:center;gap:9px;color:var(--tone);border-radius:10px}
+    #trace-steps button[data-tier="T2"]{--tone:#ffc484}
+    #trace-steps button:focus-visible{outline-offset:-3px}
+    #trace-steps strong{display:grid;place-items:center;width:56px;aspect-ratio:1;border-radius:50%;font:700 17px Manrope,system-ui;
+      color:var(--tone);background:#0b1b27;border:2px solid currentColor;box-shadow:0 0 0 5px #142d38}
+    #trace-steps button:hover strong,#trace-steps [aria-pressed=true] strong{
+      background:var(--tone);color:#061921;border-color:var(--tone);box-shadow:0 0 0 4px #0c1922,0 0 0 5px var(--tone),0 0 24px color-mix(in srgb,var(--tone) 25%,transparent)}
+    #trace-steps span{font:700 14px Manrope,system-ui;letter-spacing:.05em}
+    #trace-steps small{font:13px ui-monospace,monospace;color:#d7e3eb}
+    #trace-steps i{flex:1 0 16px;height:2px;position:relative;background:#518f8a;margin-top:4px}
+    #trace-steps i.rise{background:linear-gradient(90deg,#65b9ad,#edb87a)}
+    #trace-steps i.high{background:#edb87a}
+    #trace-steps i::after{content:'';position:absolute;right:0;top:-3px;width:6px;height:6px;transform:rotate(45deg);border:solid #abd3cf;border-width:2px 2px 0 0}
+    #trace-steps i.rise::after{border-color:#ffc484}
+    #trace-detail{font-size:14px;color:#c2d4dc;overflow-wrap:anywhere;border-top:1px solid #344955;padding-top:12px}
+    @media(max-width:700px){.trace{grid-template-columns:1fr;gap:16px}.trace-plot{border:0;padding:0}
+      #trace-steps strong{width:42px;font-size:15px}#trace-steps button{min-width:65px}#trace-steps small{font-size:11px}
+      .trace-controls button{padding:7px 9px}.trace-controls{flex-wrap:wrap}}
+    @media(prefers-reduced-motion:no-preference){
+      #trace-steps strong{transition:color .2s,background .2s,box-shadow .25s}
+      #trace-steps i:has(+ [aria-pressed=true])::before{content:'';position:absolute;inset:-1px 0;background:#e4fffa;box-shadow:0 0 10px #80edd7;transform-origin:left;animation:connect .5s ease-out forwards}
+      @keyframes connect{from{transform:scaleX(0)}to{transform:scaleX(1);opacity:0}}}
+</style>
 </head>
 <body class="cyber-grid-bg">
   <div style="max-width: 1280px; margin: 0 auto;">
@@ -188,26 +224,39 @@
           <a href="/landing/" style="font: 600 14px system-ui; color: #87c6b9; letter-spacing: normal;">View project story →</a>
           <h1 style="font-size: 22px; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 8px;">
             Schrödinger's Server
-            <span class="badge badge-lab">v3.1.6</span>
           </h1>
           <p style="font-size: 13px; color: var(--subtle-gray); margin: 6px 0 0 0;">
-            Adaptive SSH Honeypot Early Triage &bull; Resource Economics & Honesty Markers &bull; Zero Raw IPs Exposed (Salted HMAC)
+            Trace a session through the SSH honeypot and inspect the evidence behind each decision.
           </p>
         </div>
 
-        <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;" class="font-mono">
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;" class="font-mono legend">
           <div style="display: flex; align-items: center; gap: 6px; padding: 6px 10px;" class="cyber-inner">
             <span class="pulse-cyber"></span>
-            <span style="font-size: 11px; font-weight: 700; color: #34d399;" id="headerEngineMode">GATEKEEPER LAB</span>
+            <span style="font-size: 11px; font-weight: 700; color: #34d399;" id="headerEngineMode">GATEKEEPER UNKNOWN</span>
           </div>
-          <span class="badge badge-recorded" id="badgeRecorded">RECORDED</span>
-          <span class="badge badge-lab" id="badgeLab">LAB</span>
-          <span class="badge badge-live" id="badgeLive">LIVE</span>
-          <span class="badge badge-synth" id="badgeSynthetic">SYNTHETIC</span>
-          <span class="badge" id="badgeUnknown">UNKNOWN</span>
         </div>
       </div>
     </header>
+
+    <section class="trace" aria-label="Recent session path">
+      <div>
+        <h2>Session path</h2>
+        <label for="trace-session">Recent decisions</label>
+        <select id="trace-session" disabled></select>
+        <p id="trace-source">NO DATA</p>
+        <a id="trace-open" hidden>Open session forensics →</a>
+      </div>
+      <div class="trace-plot" hidden>
+        <div class="trace-controls">
+          <strong id="trace-title">Session path</strong>
+          <button id="trace-prev" aria-label="Previous stage">←</button>
+          <button id="trace-next">Next stage →</button>
+        </div>
+        <div id="trace-steps" aria-label="Select a decision"></div>
+        <div role="status" id="trace-detail"></div>
+      </div>
+    </section>
 
     <!-- Top Command KPI Ribbon -->
     <div class="kpis-grid">
@@ -340,7 +389,7 @@
             <span class="badge" id="decisionsPolicyBadge" aria-live="polite">Policy: UNKNOWN</span>
           </h2>
           <p style="font-size: 11px; color: var(--subtle-gray); margin: 4px 0 0 0;">
-            Real-time session classification, HMAC-SHA256 privacy visitor masking, and tier routing
+            Recorded stages, masked visitors and tier decisions
           </p>
         </div>
 
@@ -426,6 +475,88 @@
   </div>
 
   <script>
+    // The decisions endpoint is a newest-first window. Keep repeated stages and gaps intact.
+    const pickSession = document.getElementById('trace-session');
+    const steps = document.getElementById('trace-steps');
+    let traces = new Map(), lastWindow;
+    function drawTrace() {
+      const rows = traces.get(pickSession.value) || [];
+      const link = document.getElementById('trace-open');
+      link.hidden = steps.parentElement.hidden = !rows.length;
+      steps.replaceChildren();
+      const source = document.getElementById('trace-source');
+      source.textContent = 'NO DATA';
+      if (!rows.length) return;
+      link.href = '/session?id=' + encodeURIComponent(pickSession.value);
+      const next = document.getElementById('trace-next');
+      next.disabled = rows.length < 2;
+      const back = document.getElementById('trace-prev');
+      function move(index) {
+        const node = steps.querySelectorAll('button')[index];
+        node.click();
+        steps.scrollLeft = node.offsetLeft - (steps.clientWidth-node.offsetWidth)/2;
+      }
+      function selectStep(row, button) {
+        const index = rows.indexOf(row);
+        back.disabled = !index;
+        back.onclick = () => move(index-1);
+        next.textContent = index === rows.length-1 ? '↺ Replay' : 'Next →';
+        next.onclick = () => move((index+1)%rows.length);
+        const switched = index>0 && rows[index-1].tier!==row.tier && row.tier && rows[index-1].tier;
+        document.getElementById('trace-title').textContent = switched
+          ? rows[index-1].tier+' → '+row.tier+' at '+row.stage
+          : 'Stage '+(row.stage || 'unknown')+' · '+(row.tier || 'UNKNOWN');
+        for (const node of steps.querySelectorAll('button')) node.setAttribute('aria-pressed',String(node === button));
+        source.textContent = [row.provenance || 'UNKNOWN', row.policy_profile === 'LAB_DEMO' ? 'LAB_DEMO_NOT_ML' : row.policy_profile || 'UNKNOWN'].join(' · ');
+        const rule = row.score_source === 'lab_pty_mechanism' ? 'Lab rule · terminal request (PTY)' : row.score_source || 'UNKNOWN';
+        const detail = document.getElementById('trace-detail');
+        detail.textContent = rule+'  ·  Engine time under each stage';
+        detail.title = row.score_source || 'UNKNOWN';
+      }
+      rows.forEach((row,i) => {
+        if(i){
+          const edge = document.createElement('i');
+          edge.className = rows[i-1].tier !== row.tier ? 'rise' : row.tier === 'T2' ? 'high' : '';
+          steps.append(edge);
+        }
+        const node = document.createElement('button');
+        node.dataset.tier = row.tier;
+        const label = document.createElement('span');
+        label.textContent = row.stage || '—';
+        const tier = document.createElement('strong');
+        tier.textContent = row.tier || '—';
+        const value = document.createElement('small');
+        value.textContent = Number.isFinite(row.latency_ms) ? row.latency_ms.toFixed(2)+' ms' : 'NO DATA';
+        node.append(label,tier,value);
+        node.onclick = () => selectStep(row,node);
+        steps.append(node);
+      });
+      selectStep(rows.at(-1),steps.lastElementChild);
+      steps.scrollLeft=steps.scrollWidth;
+    }
+    pickSession.onchange = drawTrace;
+    function updateTrace(rows) {
+      const snapshot = JSON.stringify(rows);
+      if(snapshot === lastWindow) return;
+      lastWindow = snapshot;
+      const previous = pickSession.value;
+      traces = new Map();
+      for(const row of rows){
+        if(!row.session_id) continue;
+        if(!traces.has(row.session_id)) traces.set(row.session_id,[]);
+        traces.get(row.session_id).unshift(row);
+      }
+      pickSession.replaceChildren();
+      for(const [id,path] of traces){
+        pickSession.add(new Option('…'+id.slice(-8) + ' · ' + (path.at(-1).tier || 'UNKNOWN'), id));
+      }
+      pickSession.disabled = !traces.size;
+      const changed = [...traces].find(([,path]) => path.some((row,i) => i && row.tier !== path[i-1].tier));
+      if(traces.has(previous)) pickSession.value = previous;
+      else if(changed) pickSession.value = changed[0];
+      drawTrace();
+    }
+
     if (location.pathname === '/research') document.title = 'Research Dashboard';
     'use strict';
 
@@ -544,31 +675,18 @@
                 cardDiv.style.padding = "12px";
                 cardDiv.style.marginBottom = "8px";
 
-                const topRow = document.createElement('div');
-                topRow.style.display = "flex";
-                topRow.style.justifyContent = "space-between";
-                topRow.style.fontSize = "12px";
-                topRow.style.marginBottom = "6px";
-
-                const nameSpan = document.createElement('span');
-                nameSpan.textContent = k;
-                nameSpan.style.fontWeight = "700";
-                if (isAdaptive) nameSpan.style.color = "var(--neon-green)";
-
-                const metricSpan = document.createElement('span');
-                metricSpan.textContent = "Simulated Evaluation";
-                metricSpan.className = "font-mono";
-                metricSpan.style.color = "var(--subtle-gray)";
-
-                topRow.append(nameSpan, metricSpan);
-
                 const descRow = document.createElement('div');
                 descRow.style.fontSize = "11px";
                 descRow.style.color = "var(--subtle-gray)";
                 descRow.className = "font-mono";
                 descRow.textContent = arm.policy_description || 'Cost Model Evaluation';
 
-                cardDiv.append(topRow, descRow);
+                const info = document.createElement('details');
+                const title = document.createElement('summary');
+                title.style.cursor = 'pointer';
+                title.textContent = k + ' · Simulation';
+                info.append(title,descRow);
+                cardDiv.append(info);
                 container.appendChild(cardDiv);
               }
             } else {
@@ -603,6 +721,7 @@
         const decRes = await fetch('/api/decisions', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
         if (decRes.ok) {
           const decData = await decRes.json();
+          updateTrace(decData.status === "ok" && Array.isArray(decData.decisions) ? decData.decisions : []);
           const profiles = ['DEFAULT', 'LAB_DEMO', 'UNKNOWN', 'MIXED'];
           const profile = profiles.includes(decData.policy_profile) ? decData.policy_profile : 'UNKNOWN';
           if (policyBadge) {
@@ -678,9 +797,11 @@
           }
         } else {
           ok = false;
+          updateTrace([]);
         }
       } catch (e) {
         ok = false;
+        updateTrace([]);
         const tbody = document.getElementById('decisionsTableBody');
         const tr = document.createElement('tr');
         tr.id = 'noDecisionsRow';

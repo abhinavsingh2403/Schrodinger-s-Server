@@ -201,6 +201,17 @@ class TestStory(unittest.TestCase):
         self.assertIn('event.key==="Escape"', player)
         self.assertNotIn("aria-pressed", player)
 
+    def test_frame_recovery_and_chapters(self):
+        player = (HERE / "main.js").read_text(encoding="utf8")
+        self.assertIn("image.src=pathFor(n,!small)", player)
+        self.assertIn("if(missing.has(wanted))", player)
+        self.assertIn("if(enqueue(wanted))return", player)
+        self.assertIn('<nav id="track" aria-label="Story chapters">', HTML)
+        self.assertIn('link.href="#"+section.id', player)
+        self.assertIn('setAttribute("aria-current","step")', player)
+        for section in HTML.split("<section ")[1:]:
+            self.assertIn('class="eyebrow"', section.split("</section>")[0])
+
     def test_routing_units(self):
         source = (HERE / "src/scene.js").read_text(encoding="utf8")
         self.assertIn("Math.min(.1,t*.2)", source)
@@ -209,6 +220,18 @@ class TestStory(unittest.TestCase):
         controls = HTML.split('class="units"')[1].split("</div>")[0]
         self.assertEqual(controls.count("<button"), 5)
         self.assertIn("focusUnit(i)", (HERE / "main.js").read_text(encoding="utf8"))
+
+    def test_studio_textures_are_scoped_to_the_renderer(self):
+        source = (HERE / "src/scene.js").read_text(encoding="utf8")
+        self.assertNotIn("scene.background=", source)
+        self.assertIn("renderer.setClearColor(0x000000,0)", source)
+        self.assertIn("texture2D(tColor, vUv).a", source)
+        self.assertIn("blendSrcAlpha:ZeroFactor,blendDstAlpha:OneFactor", source)
+        self.assertNotIn("#world{mask-image:", (HERE / "style.css").read_text(encoding="utf8"))
+        for texture in ("display", "ventMap"):
+            self.assertIn(texture + ".dispose()", source)
+        self.assertIn("map:display,toneMapped:false", source)
+        self.assertIn("if(line===written)return;", source)
 
     def test_packet_budget(self):
         code = (HERE / "src/scene.js").read_text(encoding="utf8")

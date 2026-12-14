@@ -518,10 +518,90 @@ body.presentation-mode .kpi-value { font-size: 36px; }
   }
 }
 
+.report-reader {max-width:78ch;overflow-wrap:anywhere;font-size:16px}
+.report-reader th {text-align:left;color:var(--accent)}
+.report-reader details {margin-top:20px}
+.report-reader summary {cursor:pointer;color:var(--accent)}
+.grid-forensics{grid-template-columns:minmax(245px,26%) minmax(0,1fr)}
+.grid-forensics .context-inspector-panel{position:static;margin:16px 0;padding:0;border:0;max-height:none}
+.grid-forensics .item-btn{padding:13px;margin:0 0 6px;border-radius:9px}
+.grid-forensics .tools{flex-wrap:wrap;gap:8px}
+.grid-forensics .scroll{max-height:60vh}
+.grid-forensics .tools>*{max-width:100%;overflow-wrap:anywhere}
+.grid-forensics .scrubber-track-horiz{height:auto;padding:10px 0;overflow-x:auto;gap:12px}
+.grid-forensics .scrubber-stage-node{flex:1;min-width:55px;border-radius:10px;background:#102631;border:1px solid #325461;padding:10px;gap:6px}
+.grid-forensics .scrubber-stage-node:has(.escalated){background:#32281f;border-color:#93673a}
+.grid-forensics .scrubber-stage-node:has(.active){box-shadow:inset 0 0 0 2px var(--accent)}
+.grid-forensics .scrubber-node-dot{width:40px;height:40px;font-size:16px}
+.grid-forensics .scrubber-node-dot.escalated{color:#ffd599;background:#422f1e}
+.grid-forensics summary{color:var(--accent);cursor:pointer;padding:10px 0}
+.decision-readout{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.decision-readout h3{margin:0 auto 0 0}
+.decision-readout strong{font:600 17px monospace;color:#c1ebff}
+.grid-forensics .escalation-moment-badge{flex-wrap:wrap;overflow-wrap:anywhere}
+@media(max-width:760px){.grid-forensics{grid-template-columns:minmax(0,1fr)}.grid-forensics .scroll{max-height:175px}}
+.chart-detail{display:block;min-height:3em;font-size:14px;color:var(--accent);padding:9px 0}
+.chart g[aria-pressed=true] rect,.chart circle[aria-pressed=true]{stroke:#fff;stroke-width:2}
+.chart line[aria-pressed=true]{opacity:1}
+.constellation-wrap{max-width:100%}
+.chart [role=button]:focus-visible{outline:2px solid var(--soft-brass)}
+.report-reader tbody tr:hover{color:var(--accent)}
+button.expand-figure{float:right;margin:0 0 8px 10px;font:600 13px Manrope,system-ui;border:1px solid #42636f;padding:7px 10px;border-radius:7px;background:#0a1b24;color:#b5e4de;cursor:pointer}
+button.expand-figure:hover{border-color:var(--accent)}
+body .card:fullscreen{overflow:auto;max-height:none;padding:clamp(18px,5vw,96px);font-size:18px}
+.card:fullscreen .scroll,.card:fullscreen .constellation-wrap{max-height:none}
+.card:fullscreen .expand-figure{position:sticky;top:0;z-index:3}
+.card:fullscreen svg.chart{max-height:65vh!important}
+.card:fullscreen .report-reader{margin:auto;font-size:19px}
+.figure-source{display:none}
+.card:fullscreen>.figure-source{display:block;font:14px monospace;color:var(--accent);margin-bottom:20px;overflow-wrap:anywhere}
+/* A single trunk connects the archived checks. Only the chosen branch opens. */
+.proof-tree{--twig:#487080;--leaf:#8de3cf;clear:both;margin-top:20px;overflow-wrap:anywhere}
+.proof-root{display:table;margin:auto;padding:9px 20px;border:1px solid var(--twig);border-radius:24px;color:#d4f2ee;font-size:14px}
+.proof-branches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;position:relative;padding-top:44px}
+.proof-branches::before,.proof-branches::after,.proof-node::before,.proof-node[aria-pressed=true]::after{content:"";position:absolute;pointer-events:none}
+.proof-branches::before{top:0;left:50%;height:22px;border-left:2px solid var(--twig)}
+.proof-branches::after{top:21px;left:calc((100% - 32px)/6);right:calc((100% - 32px)/6);height:20px;border:2px solid var(--twig);border-bottom:0;border-radius:12px 12px 0 0}
+.proof-tree button{min-width:0;position:relative;cursor:pointer;text-align:left;font:inherit;color:#c1d4e0;background:#091720;border:1px solid #345363;border-radius:12px;padding:14px;white-space:normal}
+.proof-node::before{bottom:100%;height:23px;left:50%;border-left:2px solid var(--twig)}
+.proof-node:not(:nth-child(2))::before{height:6px}
+.proof-node[aria-pressed=true]::after{top:100%;height:23px;left:50%;border-left:2px solid var(--leaf)}
+.proof-tree button:hover{border-color:#93bfc8}
+.proof-tree button[aria-pressed=true]{border-color:var(--leaf);background:#123137;color:var(--leaf)}
+.proof-tree button strong,.proof-tree button small{display:block}
+.proof-tree button strong{font-size:17px;line-height:1.3;margin:4px 0;color:#edf7fb}
+.proof-tree button small{font:13px/1.5 ui-monospace,monospace}
+.proof-tree .proof-node>span{float:right;font-size:19px}
+.proof-panel{margin-top:22px;padding:clamp(12px,2vw,26px);border:1px solid var(--twig);border-radius:12px;background:#08151e}
+.proof-panel .tools{justify-content:space-between;margin-bottom:12px}
+.proof-panel h3{margin:0}
+.proof-leaves{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.proof-tree .proof-leaf{flex:1 1 80px;text-align:center;padding:12px 8px;border-radius:8px}
+.proof-tree .proof-leaf[data-tier=T2]{--leaf:#ffc380;color:#ffc380;background:#34261c}
+.proof-leaf[data-tier=T2] strong{color:inherit}
+.proof-tree .proof-leaf[aria-pressed=true]{background:var(--leaf);color:#071820;font-weight:700}
+.proof-tree .proof-leaf[aria-pressed=true] strong{color:inherit}
+.proof-tree .proof-leaf:focus-visible{outline-offset:3px}
+.proof-tree .proof-node[aria-pressed=true]>span{transform:rotate(90deg)}
+.proof-note{border-left:3px solid var(--leaf);padding:5px 14px;color:#e1eaf0;line-height:1.7}
+.proof-panel details{margin-top:18px;padding-top:14px;border-top:1px solid #24424e}
+.proof-panel summary{color:#b3d9da;cursor:pointer}
+.proof-panel .tree{margin-top:12px}
+@media(prefers-reduced-motion:no-preference){.proof-leaves{animation:proof-open .22s ease-out}
+@keyframes proof-open{from{opacity:0;transform:translateY(-5px)}}}
+@media(max-width:700px){
+ .proof-root{margin:0}
+ .proof-branches{display:flex;flex-direction:column;gap:9px;padding:12px 0 0 26px}
+ .proof-branches::before{left:9px;height:auto;bottom:0}
+ .proof-branches::after,.proof-node[aria-pressed=true]::after{display:none}
+ .proof-tree .proof-node::before{top:50%;left:-18px;width:18px;height:0;border-top:2px solid var(--twig)}
+ .proof-tree .proof-node{padding:9px 12px}
+ .proof-panel{margin-top:10px}
+}
 </style>
 </head>
 <body>
-<nav class="topnav" aria-label="Dashboard">{{primary}}</nav>
+<nav class="topnav" aria-label="Dashboard">{{primary}} <button id="btn-presentation-mode">Presentation Mode</button></nav>
 
 <main>
   <header class="page-head">
@@ -701,7 +781,7 @@ async function initEvidence() {
   // Evidence Index + Detail Drawer
   const grid = el('div', '', 'grid-2');
   const listCard = el('section', '', 'card');
-  listCard.appendChild(el('h2', 'Allowlisted Research Evidence Catalog'));
+  listCard.appendChild(el('h2', 'Browse evidence'));
   const items = (idx && Array.isArray(idx.items)) ? idx.items : [];
   if (!items.length) {
     listCard.appendChild(el('p', idx.empty || 'NO DATA · No evidence items indexed.', 'muted'));
@@ -775,7 +855,7 @@ async function initEvidence() {
   listCard.appendChild(listWrap);
 
   const inspectorCard = el('section', '', 'card');
-  inspectorCard.appendChild(el('h2', 'Evidence Inspector & Payload Viewer'));
+  inspectorCard.appendChild(el('h2', 'Selected evidence'));
   const inspectorMeta = el('div', '', 'muted');
   inspectorMeta.appendChild(el('p', 'Select an evidence item from the catalog to inspect verified raw contents.'));
   const inspectorBody = el('div');
@@ -869,7 +949,8 @@ async function initEvidence() {
   content.replaceChildren(container);
 
   if (items.length > 0) {
-    inspectItem(items[0]);
+    const requested = new URLSearchParams(location.search).get('id');
+    inspectItem(items.find(item=>item.id===requested) || items[0]);
   }
 }
 
@@ -931,7 +1012,7 @@ async function initMl() {
 
   // Section 1: "Controls Court" - Grouped Bar / Lollipop Visualization
   const courtCard = el('section', '', 'card');
-  courtCard.appendChild(el('h2', 'Controls Court: Recall Under Null Hypotheses'));
+  courtCard.appendChild(el('h2', 'Recall compared with controls'));
   courtCard.appendChild(el('p', 'Per-stage comparison of recall at the report budget across Learned Model, Shuffled-Label Control, Constant-Label Control, and Strongest Baseline. Dashed line denotes random-selection reference.', 'muted'));
 
   const mData = metricsMeta && metricsMeta.data ? metricsMeta.data : {};
@@ -972,15 +1053,17 @@ async function initMl() {
     const cRecall = getRecall('constant');
     const bRecall = getRecall(baseName);
     const random = getRecall('random');
-    const maxRecall = Math.max(lRecall, sRecall, cRecall, bRecall, random) || 1;
+    const maxRecall = 1; // Use the same recall scale across stages.
 
+    const readout = el('output', 'Select a dot to read its recall.', 'chart-detail');
     // SVG Lollipop Chart
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 240 140');
     svg.setAttribute('class', 'chart');
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', 'Stage ' + st + ' controls court lollipop chart');
-    svg.style.maxHeight = '140px';
+    svg.style.maxHeight = '230px';
+    svg.setAttribute('role','group');
 
     if (random !== null) {
       const randX = Math.round(50 + (random / maxRecall) * 170);
@@ -1046,13 +1129,15 @@ async function initMl() {
       circle.setAttribute('tabindex', '0');
       const tipText = c.name + ' Recall: ' + Number(c.val).toFixed(4) + ' (results/exp1/metrics.json)';
       circle.setAttribute('aria-label', tipText);
+      bindMark(circle,readout,tipText);
+      circle.setAttribute('r','5');
       const titleElem = document.createElementNS('http://www.w3.org/2000/svg', 'title');
       titleElem.textContent = tipText;
       circle.appendChild(titleElem);
       svg.appendChild(circle);
     });
 
-    sCard.appendChild(svg);
+    sCard.append(svg,readout);
 
     const valSummary = el('div', '', 'muted mono');
     valSummary.style.fontSize = '11px';
@@ -1242,7 +1327,7 @@ async function initCost() {
 
   if (t1Runs.length || t2Runs.length) {
     const rangeCard = el('section', '', 'card');
-    rangeCard.appendChild(el('h2', 'Resource Spread by Repeat (Min-Max Range Bars)'));
+    rangeCard.appendChild(el('h2', 'Mean and peak CPU by run'));
     rangeCard.appendChild(el('p', 'Visualizing mean and max CPU percentage across repeated runs with dynamically bounded chart scale.', 'muted'));
 
     const allRuns = [
@@ -1293,6 +1378,11 @@ async function initCost() {
       svg.appendChild(txt);
     }
 
+    const cpuDetail = el('output','Select a run. The dot marks its mean CPU and the bar reaches its peak.', 'chart-detail');
+    svg.setAttribute('role','group');
+    svg.style.minWidth='510px';
+    rangeWrap.style.overflowX='auto';
+    svg.style.maxHeight='330px';
     const slotW = Math.floor(chartW / (allRuns.length || 1));
     for (let i = 0; i < allRuns.length; i++) {
       const r = allRuns[i];
@@ -1309,13 +1399,17 @@ async function initCost() {
       whisker.setAttribute('y1', String(yMax));
       whisker.setAttribute('y2', String(startY + chartH));
       whisker.setAttribute('stroke', r.target === 'T1' ? '#87C6B9' : '#D6B48D');
-      whisker.setAttribute('stroke-width', '3');
+      whisker.setAttribute('stroke-width', String(Math.min(24,slotW*.5)));
+      whisker.setAttribute('opacity','.78');
+      const tip = r.target+' · Run '+r.repeat+' · Mean '+meanCpu.toFixed(2)+'% · Peak '+maxC.toFixed(2)+'% CPU';
+      bindMark(whisker,cpuDetail,tip);
       svg.appendChild(whisker);
 
       const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       dot.setAttribute('cx', String(x));
       dot.setAttribute('cy', String(yMean));
-      dot.setAttribute('r', '4');
+      dot.setAttribute('r', '5');
+      dot.style.pointerEvents='none';
       dot.setAttribute('fill', '#fff');
       svg.appendChild(dot);
 
@@ -1331,7 +1425,7 @@ async function initCost() {
     }
 
     rangeWrap.appendChild(svg);
-    rangeCard.appendChild(rangeWrap);
+    rangeCard.append(rangeWrap,cpuDetail);
     container.appendChild(rangeCard);
   }
 
@@ -1379,6 +1473,19 @@ async function initCost() {
 // =============================================================
 // 4. Session Forensics (/session) — 3-Level Investigative Architecture
 // =============================================================
+function bindMark(mark,output,label){
+  mark.setAttribute('aria-label',label);
+  mark.style.cursor='pointer';
+  const inspect = () => {
+    output.textContent=label;
+    for(const n of mark.ownerSVGElement.querySelectorAll('[aria-pressed]')) n.setAttribute('aria-pressed',String(n===mark));
+  };
+  mark.setAttribute('aria-pressed','false');
+  keyboardAction(mark,inspect);
+  mark.addEventListener('focus',inspect);
+  mark.addEventListener('pointerenter',inspect);
+}
+
 const RULE_EXPLANATIONS = {
   'ml_model_s3': 'Logistic regression score.', // models/model_s3.json
   'rule_r7_decision_tree': 'Constant-score fallback labelled R7.' // gatekeeper/decision_api.py
@@ -1407,7 +1514,7 @@ async function initSession() {
 
   // Level 1: Left — Session Navigator
   const listCard = el('section', '', 'card');
-  listCard.appendChild(el('h2', 'Session Navigator'));
+  listCard.appendChild(el('h2', 'Choose a session'));
 
   let queryText = '';
   let tierFilter = 'all';
@@ -1448,7 +1555,7 @@ async function initSession() {
 
   // Level 2: Center — Observation Timeline & Scrubber
   const timelineCard = el('section', '', 'card');
-  timelineCard.appendChild(el('h2', 'Forensic Observation Timeline'));
+  timelineCard.appendChild(el('h2', 'Decision replay'));
   const timelineMeta = el('div', '', 'muted');
   timelineMeta.appendChild(el('p', 'Select a session from the left to inspect its complete recorded decision trajectory.'));
 
@@ -1458,13 +1565,16 @@ async function initSession() {
   scrubberBox.style.display = 'none';
 
   const scrubberTitleRow = el('div', '', 'tools');
-  scrubberTitleRow.appendChild(el('strong', 'Horizontal Stage Scrubber', 'mono'));
+  scrubberTitleRow.appendChild(el('strong', 'Select a stage', 'mono'));
   const speedBtn = el('button', '1x Speed', 'btn');
   speedBtn.type = 'button';
   speedBtn.setAttribute('aria-label', 'Toggle replay speed');
   let playbackSpeed = 800; // ms per step
   speedBtn.addEventListener('click', () => {
+    const resume = isPlaying;
+    if (resume) playBtn.click();
     playbackSpeed = playbackSpeed === 800 ? 400 : 800;
+    if (resume) playBtn.click();
     speedBtn.textContent = playbackSpeed === 400 ? '2x Speed' : '1x Speed';
   });
   scrubberTitleRow.appendChild(speedBtn);
@@ -1479,10 +1589,10 @@ async function initSession() {
   const playBtn = el('button', '▶ Play', 'btn');
   playBtn.type = 'button';
   playBtn.setAttribute('aria-label', 'Play or pause scrubber replay');
-  const prevBtn = el('button', '⏮ Step', 'btn');
+  const prevBtn = el('button', '← Back', 'btn');
   prevBtn.type = 'button';
   prevBtn.setAttribute('aria-label', 'Step backward in timeline');
-  const nextBtn = el('button', '⏭ Step', 'btn');
+  const nextBtn = el('button', 'Next →', 'btn');
   nextBtn.type = 'button';
   nextBtn.setAttribute('aria-label', 'Step forward in timeline');
 
@@ -1509,7 +1619,7 @@ async function initSession() {
 
   // Level 3: Right — Context Inspector
   const inspectorCard = el('section', '', 'card forensics-inspector context-inspector-panel');
-  inspectorCard.appendChild(el('h2', 'Context Inspector'));
+  inspectorCard.setAttribute('aria-live', 'polite');
   const inspectorBody = el('div');
   inspectorBody.appendChild(el('p', 'Click any stage decision in the timeline or use the scrubber to inspect its recorded policy fields and rationale.', 'muted'));
   inspectorCard.appendChild(inspectorBody);
@@ -1599,6 +1709,7 @@ async function initSession() {
 
   document.addEventListener('keydown', e => {
     if (e.target && ['input', 'select', 'textarea'].includes(e.target.tagName.toLowerCase())) return;
+    if (e.target.closest('button,a,summary,dialog,[role="button"]') || document.body.classList.contains('presentation-mode')) return;
     if (e.key === 'ArrowRight') setScrubberIndex(scrubberIndex + 1);
     if (e.key === 'ArrowLeft') setScrubberIndex(scrubberIndex - 1);
     if (e.key === ' ') {
@@ -1617,34 +1728,16 @@ async function initSession() {
     const tier = dec.tier_decided || dec.tier || 'T1';
     const stageName = `Stage ${dec.stage}`;
 
-    const headRow = el('div', '', 'tools');
-    headRow.appendChild(el('h3', `${stageName} Decision Context`));
-    headRow.appendChild(el('span', tier, `badge ${tier}`));
-    if (isTransition) {
-      headRow.appendChild(el('span', 'Escalation Event (T1 → T2)', 'badge warn'));
-    }
-    inspectorBody.appendChild(headRow);
-
-    // Rule explanation section
-    const ruleBox = el('div', '', 'card');
-    ruleBox.style.background = 'var(--surface-inset)';
-    ruleBox.style.margin = '10px 0';
-    ruleBox.style.padding = '12px';
-
-    const sourceName = dec.score_source || 'UNKNOWN';
-    ruleBox.appendChild(el('div', 'Decision Rule / Source:', 'muted mono'));
-    const sourceTitle = el('strong', sourceName, 'mono');
-    sourceTitle.style.color = 'var(--sea-glass)';
-    ruleBox.appendChild(sourceTitle);
-
-    const explanation = RULE_EXPLANATIONS[sourceName] || sourceName;
-    const expText = el('p', explanation);
-    expText.style.margin = '6px 0 0 0';
-    expText.style.fontSize = '13px';
-    ruleBox.appendChild(expText);
-    inspectorBody.appendChild(ruleBox);
-
-    // Decision Fields Table
+    const summary = el('div','','decision-readout');
+    summary.append(el('h3', stageName + (isTransition ? ' · Switched to ' : ' · Assigned ') + tier),
+      el('span',dec.provenance || 'UNKNOWN','badge'),
+      el('span',dec.policy_profile === 'LAB_DEMO' ? 'LAB_DEMO_NOT_ML' : dec.policy_profile || 'UNKNOWN','badge'),
+      el('strong',Number.isFinite(dec.latency_ms) ? dec.latency_ms.toFixed(2) + ' ms engine time' : 'NO DATA'));
+    const source = dec.score_source || 'UNKNOWN';
+    const explanation = source === 'lab_pty_mechanism' ? 'The lab rule checks for a terminal request (PTY).' : RULE_EXPLANATIONS[source];
+    inspectorBody.append(summary,el('p', explanation || ('Decision source · ' + source)));
+    const fields = el('details');
+    fields.append(el('summary','Inspect score, rule and timestamp'));
     const fieldsTable = el('table');
     const fTbody = el('tbody');
 
@@ -1666,20 +1759,25 @@ async function initSession() {
       ? `${Number(dec.latency_ms).toFixed(2)} ms`
       : 'NO DATA';
     addRow('Compute Latency', latVal);
-    addRow('Provenance', dec.provenance || 'LAB');
+    addRow('Provenance', dec.provenance || 'UNKNOWN');
     addRow('Policy Profile', dec.policy_profile || 'UNKNOWN');
     if (dec.timestamp) addRow('Event Timestamp', dec.timestamp);
 
     fieldsTable.appendChild(fTbody);
-    inspectorBody.appendChild(fieldsTable);
+    fields.appendChild(fieldsTable);
+    inspectorBody.append(fields);
 
     const latNotice = el('div', 'Latency Note: Engine compute latency, not end-to-end (measures isolated Gatekeeper calculation duration).', 'muted mono');
     latNotice.style.fontSize = '11px';
     latNotice.style.marginTop = '10px';
-    inspectorBody.appendChild(latNotice);
+    fields.appendChild(latNotice);
   }
 
+  let loadNumber = 0;
   async function loadTimeline(sessionId) {
+    const request = ++loadNumber;
+    if(isPlaying) playBtn.click();
+    currentDecisions = [];
     activeSessionId = sessionId;
     renderSessionList();
     timelineMeta.replaceChildren(el('p', `Loading decision log for ${sessionId}...`, 'muted mono'));
@@ -1689,6 +1787,7 @@ async function initSession() {
 
     try {
       const res = await fetchJson(`/api/session/${encodeURIComponent(sessionId)}`);
+      if (request !== loadNumber) return;
       timelineMeta.replaceChildren();
 
       const sessMeta = sessions.find(x => x.session_id === sessionId) || {};
@@ -1697,26 +1796,12 @@ async function initSession() {
       const returningVisitor = sessMeta.returning_visitor || false;
       const sData = (res.body && res.body.data) ? res.body.data : res.body;
 
-      const titleRow = el('div', '', 'tools');
-      titleRow.appendChild(el('h3', sessionId));
-      titleRow.appendChild(makeCopyButton(sessionId, 'Copy Session ID'));
-      timelineMeta.appendChild(titleRow);
-
-      const vLine = el('div', '', 'tools');
-      const vLink = document.createElement('a');
-      vLink.href = `/visitors?id=${encodeURIComponent(visitorId)}`;
-      vLink.textContent = `Visitor: ${visitorId}`;
-      vLink.className = 'mono';
-      vLine.appendChild(vLink);
-      if (returningVisitor) vLine.appendChild(el('span', 'Returning Visitor', 'badge done'));
-      timelineMeta.appendChild(vLine);
-
-      // Explicit data reality disclaimer
-      const disclaim = el('div', '', 'card warn');
-      disclaim.style.margin = '10px 0';
-      disclaim.appendChild(el('strong', 'Evidence Reality Notice: '));
-      disclaim.appendChild(el('span', 'Command-level evidence not available in this view. Recorded decisions reflect Gatekeeper policy engine evaluations only.'));
-      timelineMeta.appendChild(disclaim);
+      const identity = el('details');
+      identity.append(el('summary', 'Session …' + sessionId.slice(-8) + ' · View identifiers'),
+        el('p', sessionId, 'mono'), makeCopyButton(sessionId, 'Copy Session ID'));
+      const visitorLink = el('a', 'Visitor …' + visitorId.slice(-8) + (returningVisitor ? ' · Returning' : '') + ' →');
+      visitorLink.href = '/visitors?id=' + encodeURIComponent(visitorId);
+      timelineMeta.append(visitorLink,identity,el('small','Recorded decisions only. Command details are unavailable.'));
 
       const decisions = (sData && Array.isArray(sData.decisions)) ? sData.decisions : [];
       currentDecisions = decisions;
@@ -1734,8 +1819,7 @@ async function initSession() {
       scrubberIndex = 0;
 
       scrubberTrackHoriz.replaceChildren();
-      const trackLine = el('div', '', 'scrubber-track-line');
-      scrubberTrackHoriz.appendChild(trackLine);
+
 
       // Find escalation moment if any
       let escalationEvent = null;
@@ -1750,9 +1834,9 @@ async function initSession() {
         node.setAttribute('aria-label', `Stage ${d.stage}: ${tier}`);
         const dot = el('div', d.stage, 'scrubber-node-dot' + (tier === 'T2' ? ' escalated' : (idx === 0 ? ' active' : '')));
         const sub = el('span', tier, 'muted mono');
-        sub.style.fontSize = '10px';
+        sub.style.fontSize = '14px';
         node.append(dot, sub);
-        keyboardAction(node, () => setScrubberIndex(idx));
+        keyboardAction(node, () => { if(isPlaying) playBtn.click(); setScrubberIndex(idx); });
         scrubberTrackHoriz.appendChild(node);
       });
 
@@ -1803,9 +1887,12 @@ async function initSession() {
         timelineWrap.appendChild(step);
       });
 
-      timelineBody.replaceChildren(timelineWrap);
-      setScrubberIndex(0);
+      const log = el('details');
+      log.append(el('summary', 'Full decision log · ' + decisions.length + ' recorded'),timelineWrap);
+      timelineBody.replaceChildren(log);
+      setScrubberIndex(escalationEvent ? escalationEvent.idx : 0);
     } catch (e) {
+      if (request !== loadNumber) return;
       timelineMeta.replaceChildren(el('p', 'NO DATA · Failed to load session timeline.', 'muted mono'));
       timelineBody.replaceChildren();
       inspectorBody.replaceChildren(el('p', 'NO DATA', 'muted mono'));
@@ -1818,7 +1905,7 @@ async function initSession() {
     const filtered = sessions.filter((s) => {
       const matchText = `${s.session_id} ${s.visitor_id}`.toLowerCase().includes(q);
       const matchTier = tierFilter === 'all' || (tierFilter === 'yes' ? s.reached_t2 : !s.reached_t2);
-      const sProv = (s.decisions && s.decisions[0] && s.decisions[0].provenance) || 'LAB';
+      const sProv = s.decisions?.[0]?.provenance || 'UNKNOWN';
       const matchProv = provFilter === 'all' || sProv === provFilter;
       return matchText && matchTier && matchProv;
     });
@@ -1833,11 +1920,12 @@ async function initSession() {
       btn.type = 'button';
       btn.className = 'item-btn' + (activeSessionId === s.session_id ? ' selected' : '');
 
-      const idLine = el('div', s.session_id, 'mono');
+      const idLine = el('div', 'Session …' + s.session_id.slice(-8), 'mono');
+      btn.title = s.session_id;
       idLine.style.fontWeight = '600';
       btn.appendChild(idLine);
 
-      const subLine = el('div', `Visitor: ${s.visitor_id}${s.returning_visitor ? ' (Returning)' : ''}`, 'muted mono');
+      const subLine = el('div', `Visitor …${(s.visitor_id || 'UNKNOWN').slice(-8)}${s.returning_visitor ? ' (Returning)' : ''}`, 'muted mono');
       btn.appendChild(subLine);
 
       const stageLine = el('div', '', 'tools');
@@ -1874,11 +1962,12 @@ async function initSession() {
   });
 
   renderSessionList();
-  grid.append(listCard, timelineCard, inspectorCard);
+  timelineBody.before(inspectorCard);
+  grid.append(listCard, timelineCard);
   container.appendChild(grid);
 
   const takeaway = el('div', '', 'takeaway-banner');
-  takeaway.appendChild(el('strong', 'Core Scientific Thesis: '));
+  takeaway.appendChild(el('strong', 'Reading the timeline · '));
   takeaway.appendChild(el('span', 'Individual session progression reveals the exact moment and mechanism of tier escalation.'));
   container.appendChild(takeaway);
 
@@ -1977,7 +2066,7 @@ async function initVisitors() {
   let selectedVisitorId = new URLSearchParams(window.location.search).get('id') || (visitors.length ? visitors[0].id : null);
 
   const graphCard = el('section', '', 'card');
-  graphCard.appendChild(el('h2', 'Visitor Observation Constellation Graph'));
+  graphCard.appendChild(el('h2', 'Visitors and their sessions'));
   const graphMeta = el('div', '', 'muted mono');
   graphMeta.style.marginBottom = '8px';
   const graphSvgWrap = el('div', '', 'constellation-wrap');
@@ -1987,7 +2076,7 @@ async function initVisitors() {
   // Detail / Focused Visitor Card
   const focusCard = el('section', '', 'card');
   focusCard.id = 'focused-visitor-card';
-  focusCard.appendChild(el('h2', 'Focused Visitor Trajectory & Tier Inheritance'));
+  focusCard.appendChild(el('h2', 'Session history for this visitor'));
   const focusBody = el('div');
   focusCard.appendChild(focusBody);
   container.appendChild(focusCard);
@@ -2069,19 +2158,22 @@ async function initVisitors() {
     graphSvgWrap.replaceChildren();
 
     const activeVisitors = visitors.slice(0, MAX_GRAPH_NODES);
-    graphMeta.textContent = 'Displaying ' + activeVisitors.length + ' visitor clusters (capped at ' + MAX_GRAPH_NODES + ' nodes). Edge order denotes sequential session history.';
+    graphMeta.textContent = 'Displaying ' + activeVisitors.length + ' visitor clusters (capped at ' + MAX_GRAPH_NODES + ' nodes). Select a visitor to inspect their history or a session to replay it. Up to five sessions are shown per visitor.';
 
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    const w = 820;
-    const h = Math.max(260, activeVisitors.length * 44 + 40);
+    const w = 200 + Math.min(5,Math.max(1,...activeVisitors.map(v=>v.sessions.length))) * 120;
+    const h = Math.max(100, activeVisitors.length * 58 + 24);
+    graphSvgWrap.style.overflowX='auto';
+    svg.style.minWidth=w+'px';
+    svg.style.maxWidth=(w*1.55)+'px';
     svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
     svg.setAttribute('class', 'chart');
     svg.setAttribute('role', 'group');
     svg.setAttribute('aria-label', 'Visitors and their recorded sessions');
-    svg.style.maxHeight = h + 'px';
+    svg.style.maxHeight = (h*1.55) + 'px';
 
     activeVisitors.forEach((v, vIdx) => {
-      const vy = 35 + vIdx * 44;
+      const vy = 40 + vIdx * 58;
       const vx = 100;
       const isSelected = selectedVisitorId === v.id;
       const sessCount = v.sessions.length;
@@ -2111,7 +2203,7 @@ async function initVisitors() {
       vLabel.setAttribute('y', String(vy + 4));
       vLabel.setAttribute('text-anchor', 'middle');
       vLabel.setAttribute('fill', 'var(--text-primary)');
-      vLabel.setAttribute('font-size', '9');
+      vLabel.setAttribute('font-size', '10');
       vLabel.setAttribute('font-family', 'ui-monospace, monospace');
       vLabel.setAttribute('font-weight', '700');
       vLabel.style.cursor = 'pointer';
@@ -2147,9 +2239,9 @@ async function initVisitors() {
         // Session Box
         const sBox = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
         sBox.setAttribute('x', String(sx));
-        sBox.setAttribute('y', String(sy - 12));
+        sBox.setAttribute('y', String(sy - 17));
         sBox.setAttribute('width', '100');
-        sBox.setAttribute('height', '24');
+        sBox.setAttribute('height', '34');
         sBox.setAttribute('rx', '4');
         sBox.setAttribute('fill', s.reached_t2 ? 'var(--t2-surface)' : 'var(--surface)');
         sBox.setAttribute('stroke', s.reached_t2 ? 'var(--t2-border)' : 'var(--border-subtle)');
@@ -2166,7 +2258,7 @@ async function initVisitors() {
         sText.setAttribute('y', String(sy + 4));
         sText.setAttribute('text-anchor', 'middle');
         sText.setAttribute('fill', s.reached_t2 ? 'var(--t2)' : 'var(--text-secondary)');
-        sText.setAttribute('font-size', '9');
+        sText.setAttribute('font-size', '12');
         sText.setAttribute('font-family', 'ui-monospace, monospace');
         sText.style.cursor = 'pointer';
         sText.textContent = s.session_id.slice(4, 10) + ' [' + (s.reached_t2 ? 'T2' : 'T1') + ']';
@@ -2183,7 +2275,7 @@ async function initVisitors() {
 
   // Catalog Grid
   const atlasCard = el('section', '', 'card');
-  atlasCard.appendChild(el('h2', 'Visitor Profiles & Trajectory Catalog'));
+  atlasCard.appendChild(el('h2', 'Visitor directory'));
 
   let searchQ = '';
   const searchInput = document.createElement('input');
@@ -2272,6 +2364,96 @@ async function initVisitors() {
 // =============================================================
 // 6. Deception Studio (/deception)
 // =============================================================
+// Keep the three independent lab records separate. Repeated stages are distinct decisions.
+function demoTree(switchRes,multiRes,s3Res) {
+  const tree = el('div','','proof-tree');
+  const branches = el('div','','proof-branches');
+  const panel = el('div','','proof-panel');
+  tree.append(el('strong','Recorded lab checks','proof-root'),branches,panel);
+
+  const array = value => Array.isArray(value) ? value : [];
+  const result = value => value === true ? 'Passed' : value === false ? 'Failed' : 'NO DATA';
+  const decisions = array(switchRes?.body?.data?.decisions);
+  const change = decisions.findIndex((d,i) => i>0 && d?.tier==='T2' && decisions[i-1]?.tier==='T1');
+  const visitors = array(multiRes?.body?.data?.masked_visitor_ids);
+  const scenes = array(s3Res?.body?.data?.scenes);
+  const names = {bot:'Bot',interactive:'Interactive',switch:'Tier switch',returning:'Returning visitor'};
+  const checks = [
+    {title:'Session switch',id:'s2_mid_session_switch_proof',body:switchRes?.body,
+      caption:change>=0 ? 'T1 → T2 at '+decisions[change].stage : decisions.length ? 'Review decisions' : 'NO DATA',
+      heading:'Decisions in recorded order',index:Math.max(0,change),
+      leaves:decisions.map((d,i)=>({
+        label:d.stage || 'UNKNOWN',value:d.tier || 'UNKNOWN',tier:d.tier,
+        note:'Decision '+(i+1)+' of '+decisions.length+' · '+(i===change?'Switched from T1 to T2. ':'')+
+          (d.score_source==='LAB_DEMO_NOT_ML_s5_command_count'?'The command-count rule selected this tier.':
+          d.score_source==='lab_pty_mechanism'?'The lab rule checked for a terminal request.':'Rule · '+(d.score_source || 'UNKNOWN'))
+      }))},
+    {title:'Visitor tracking',id:'s1_multi_visitor_proof',body:multiRes?.body,
+      caption:visitors.length ? new Set(visitors).size+' distinct masked IDs' : 'NO DATA',
+      heading:'Masked visitor identities',
+      leaves:visitors.map((id,i)=>({label:'Visitor '+(i+1),value:id,
+        note:'Masked ID '+id+' · '+(visitors.filter(other=>other===id).length===1?'Appears once in this record.':'Appears more than once in this record.')}))},
+    {title:'Showcase',id:'s3_showcase',body:s3Res?.body,
+      caption:scenes.length ? scenes.filter(s=>s.passed===true).length+' of '+scenes.length+' scenes passed' : 'NO DATA',
+      heading:'Choose a scenario',
+      leaves:scenes.map(scene=>{
+        const rows = array(scene.decisions);
+        const counts = ['T1','T2'].map(tier=>tier+' · '+rows.filter(row=>row.tier===tier).length).join('    /    ');
+        return {label:result(scene.passed),value:names[scene.scene] || scene.scene,
+          note:(rows.length ? 'Recorded decisions   '+counts : 'NO DATA')+
+          (Number.isInteger(scene.prior_seen_sessions)?'   ·   Previously seen sessions · '+scene.prior_seen_sessions:'')};
+      })}
+  ];
+  function select(group,button) {
+    for(const b of group.children) b.setAttribute('aria-pressed',String(b===button));
+  }
+  function open(check,button) {
+    select(branches,button);
+    const head = el('div','','tools');
+    head.append(el('h3',check.heading),evidenceLink('Open in Evidence Vault ↗','/evidence?id='+check.id));
+    panel.replaceChildren(head);
+    if(check.body) panel.append(makeBadgeRow(check.body));
+    if(check.leaves.length){
+      const leaves = el('div','','proof-leaves');
+      const note = el('div','','proof-note');
+      note.setAttribute('role','status');
+      for(const leaf of check.leaves){
+        const item = el('button','','proof-leaf');
+        if(leaf.tier) item.dataset.tier=leaf.tier;
+        item.append(el('small',leaf.label),el('strong',leaf.value));
+        item.onclick = () => {
+          select(leaves,item);
+          note.textContent=leaf.note;
+        };
+        leaves.append(item);
+      }
+      panel.append(leaves,note);
+      leaves.children[check.index || 0].click();
+    }else panel.append(el('p','NO DATA · No recorded entries.'));
+    if(check.body?.data){
+      const raw = el('details');
+      const wrap = el('div','','tree scroll');
+      raw.append(el('summary','View source record'),wrap);
+      raw.ontoggle = () => {
+        if(raw.open && !wrap.childElementCount) wrap.append(
+          makeCopyButton(JSON.stringify(check.body.data,null,2),'Copy Proof JSON'),renderJsonTree(check.body.data));
+      };
+      panel.append(raw);
+    }
+  }
+  for(const check of checks){
+    const button = el('button','','proof-node');
+    const toggle = el('span','→');
+    toggle.setAttribute('aria-hidden','true');
+    button.append(toggle,el('strong',check.title),el('small',check.caption));
+    if(typeof check.body?.data?.passed==='boolean') button.append(el('small',result(check.body.data.passed)));
+    button.onclick=()=>open(check,button);
+    branches.append(button);
+  }
+  branches.children[Math.max(0,checks.findIndex(check=>check.leaves.length))].click();
+  return tree;
+}
+
 async function initDeception() {
   const content = document.getElementById('content');
   content.replaceChildren(el('p', 'Loading deception architecture models and transition proofs...', 'muted mono'));
@@ -2301,7 +2483,7 @@ async function initDeception() {
 
   // Section 1: Interactive Layered Architecture SVG with Popovers
   const archCard = el('section', '', 'card');
-  archCard.appendChild(el('h2', 'Adaptive Honeypot Layered Architecture'));
+  archCard.appendChild(el('h2', 'Explore the SSH connection'));
   archCard.appendChild(el('p', 'Interactive component layers of the in-process deception system. Click or focus any component to inspect its verified specification.', 'muted'));
 
   const archPopover = el('div', '', 'card');
@@ -2322,7 +2504,19 @@ async function initDeception() {
   svg.setAttribute('class', 'chart');
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', 'Interactive layered deception architecture diagram');
-  svg.style.maxHeight = '200px';
+  svg.style.maxHeight = '290px';
+  svg.style.minWidth='760px';
+  svg.setAttribute('role','group');
+  archSvgWrap.style.overflowX='auto';
+  const descriptions = {
+    sensor:'Receives the SSH connection and records session events.',
+    adapter:'Applies the tier decision to the existing shell without reconnecting.',
+    gatekeeper:'Evaluates stage features and the session budget to choose the tier.',
+    t1:'The basic emulated shell is the starting persona.',
+    t2:'The same session gains additional emulated files and richer command responses.'
+  };
+  popoverDesc.textContent=descriptions.sensor;
+  archPopover.setAttribute('aria-live','polite');
 
   const ARCH_COMPONENTS = [
     {
@@ -2397,8 +2591,10 @@ async function initDeception() {
 
     const showPop = () => {
       popoverTitle.textContent = 'Component: ' + c.label;
-      popoverDesc.textContent = c.sub;
+      popoverDesc.textContent = descriptions[c.id];
+      for(const item of svg.querySelectorAll('g')) item.setAttribute('aria-pressed',String(item===g));
     };
+    g.setAttribute('aria-pressed',String(c.id==='sensor'));
     g.addEventListener('click', showPop);
     g.addEventListener('focus', showPop);
     g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPop(); } });
@@ -2422,12 +2618,12 @@ async function initDeception() {
   drawConn(620, 90, 660, 91);
 
   archSvgWrap.appendChild(svg);
-  archCard.append(archPopover, archSvgWrap);
+  archCard.append(archSvgWrap, archPopover);
   container.appendChild(archCard);
 
   // Section 2: Decision Rule Explorer
   const ruleCard = el('section', '', 'card');
-  ruleCard.appendChild(el('h2', 'Observed Decision Rule Explorer'));
+  ruleCard.appendChild(el('h2', 'Which rules fired?'));
   ruleCard.appendChild(el('p', 'Rules and heuristics configured in gatekeeper/decision_api.py. Selecting a rule highlights its evaluation stage and target tier.', 'muted'));
 
   const RULE_CATALOG = [
@@ -2610,39 +2806,10 @@ async function initDeception() {
 
   // Section 4: Verified Transition Proof Citations
   const proofCard = el('section', '', 'card');
+  proofCard.id = 'demo-evidence';
   proofCard.appendChild(el('h2', 'Recorded demonstration evidence'));
 
-  for (const [title, res, idStr] of [
-    ['Mid-Session Persona Escalation Proof', switchRes, 's2_mid_session_switch_proof'],
-    ['Multi-Visitor Tracking Proof', multiRes, 's1_multi_visitor_proof'],
-    ['Deception Showcase Trajectory', s3Res, 's3_showcase']
-  ]) {
-    const subCard = el('div', '', 'card');
-    subCard.style.background = 'var(--surface-inset)';
-    subCard.style.marginTop = '10px';
-    const head = el('div', '', 'tools');
-    head.appendChild(el('h3', title));
-    const evLink = document.createElement('a');
-    evLink.href = '/evidence';
-    evLink.className = 'mono muted';
-    evLink.textContent = '[Open in Evidence Vault: ' + idStr + ']';
-    head.appendChild(evLink);
-    subCard.appendChild(head);
-
-    if (res && res.body) {
-      subCard.appendChild(makeBadgeRow(res.body));
-      if (res.body.data) {
-        subCard.appendChild(makeCopyButton(JSON.stringify(res.body.data, null, 2), 'Copy Proof JSON'));
-        const treeWrap = el('div', '', 'tree scroll');
-        treeWrap.style.marginTop = '8px';
-        treeWrap.appendChild(renderJsonTree(res.body.data));
-        subCard.appendChild(treeWrap);
-      }
-    } else {
-      subCard.appendChild(el('p', 'NO DATA · Proof artifact unavailable.', 'muted mono'));
-    }
-    proofCard.appendChild(subCard);
-  }
+  proofCard.append(demoTree(switchRes,multiRes,s3Res));
   container.appendChild(proofCard);
 
   const takeaway = el('div', '', 'takeaway-banner');
@@ -2680,7 +2847,7 @@ async function initLab() {
 
   // Architecture Topology Card
   const topoCard = el('section', '', 'card');
-  topoCard.appendChild(el('h2', 'Laboratory System Topology & Deployment Status'));
+  topoCard.appendChild(el('h2', 'Lab components and connections'));
 
   const tTable = el('table');
   const tThead = el('thead');
@@ -2813,7 +2980,7 @@ async function initLab() {
 
   // Progress Checklist Card
   const progCard = el('section', '', 'card');
-  progCard.appendChild(el('h2', 'Project Engineering Progress Checklist'));
+  progCard.appendChild(el('h2', 'Engineering checklist'));
   const pData = progRes && progRes.body ? progRes.body.data : null;
   const pNote = (progRes && progRes.body && progRes.body.note)
     ? progRes.body.note
@@ -2856,6 +3023,36 @@ async function initLab() {
 // =============================================================
 // Dispatch Bootloader
 // =============================================================
+// Render only the plain text and pipe tables used by the recorded reports.
+function reportView(text) {
+  const view = el('div', '', 'report-reader');
+  let table;
+  for(const raw of text.split('\n')) {
+    const line = raw.trim();
+    if(line.startsWith('|') && line.endsWith('|')){
+      const cells = line.slice(1,-1).split('|').map(value => value.trim());
+      if(cells.every(value => /^:?-+:?$/.test(value))) continue;
+      const header = !table;
+      if(header){
+        const wrapper = el('div');
+        wrapper.style.overflowX = 'auto';
+        table = el('table');
+        wrapper.append(table);
+        view.append(wrapper);
+      }
+      const row = table.insertRow();
+      for(const value of cells) row.append(el(header ? 'th' : 'td',value));
+    } else {
+      table = null;
+      if(line) view.append(el(line.startsWith('#') ? 'h3' : 'p',line.replace(/^#+\s*/,'')));
+    }
+  }
+  const original = el('details');
+  original.append(el('summary','View source text'),el('pre',text));
+  view.append(original);
+  return view;
+}
+
 async function showReports(ids) {
   const content = document.getElementById('content');
   content.replaceChildren();
@@ -2866,7 +3063,7 @@ async function showReports(ids) {
       const {body} = await fetchJson('/api/evidence/' + id);
       setBanner(body);
       card.append(el('h2', body.title || id), makeBadgeRow(body));
-      card.appendChild(body.kind === 'markdown' ? el('pre', body.data.text) : renderJsonTree(body.data));
+      card.appendChild(body.kind === 'markdown' ? reportView(body.data.text) : renderJsonTree(body.data));
     } catch {
       card.appendChild(el('p', 'NO DATA'));
     }
@@ -2912,18 +3109,40 @@ async function relatedEvidence(path) {
   } catch { /* Keep the unavailable state. */ }
 }
 
+function enableFigureFocus() {
+  if(!document.fullscreenEnabled) return;
+  for(const heading of document.querySelectorAll('#content .card > h2')){
+    const panel = heading.parentElement;
+    const expand = el('button','Expand ↗','expand-figure');
+    const source = el('div','','figure-source');
+    const update = () => {
+      const open = document.fullscreenElement === panel;
+      expand.textContent = open ? 'Exit full screen' : 'Expand ↗';
+      expand.setAttribute('aria-label', expand.textContent + ' · ' + heading.textContent);
+    };
+    expand.onclick = async () => {
+      source.textContent = document.getElementById('banner').textContent;
+      try {
+        if(document.fullscreenElement === panel) await document.exitFullscreen();
+        else await panel.requestFullscreen();
+      } catch { expand.textContent = 'Full screen unavailable'; }
+    };
+    panel.addEventListener('fullscreenchange',update);
+    panel.prepend(expand,source);
+    update();
+  }
+}
+
 (function boot() {
   const path = window.location.pathname;
   relatedEvidence(path);
-  if (path === '/evidence') initEvidence();
-  else if (path === '/ml') initMl();
-  else if (path === '/cost') initCost();
-  else if (path === '/session') initSession();
-  else if (path === '/visitors') initVisitors();
-  else if (path === '/deception') initDeception();
-  else if (path === '/replay') showReports(['REPLAY_RESULT', 'selection', 'observations']);
-  else if (path === '/detector') showReports(['DETECTOR_RESULT']);
-  else if (path === '/lab') initLab();
+  const views = {
+    '/evidence':initEvidence, '/ml':initMl, '/cost':initCost, '/session':initSession,
+    '/visitors':initVisitors, '/deception':initDeception, '/lab':initLab,
+    '/replay':()=>showReports(['REPLAY_RESULT','selection','observations']),
+    '/detector':()=>showReports(['DETECTOR_RESULT'])
+  };
+  if(views[path]) views[path]().then(enableFigureFocus);
 
 // Presentation Mode Implementation
 const PRIMARY_PAGES = Array.from(document.querySelectorAll('.topnav a'), link => link.pathname);

@@ -1,6 +1,15 @@
 "use strict";
 
 const select = s => document.querySelector(s);
+// Reuse the inline project mark without a separate favicon request.
+const mark = select(".brand svg").cloneNode(true);
+mark.setAttribute("fill","none");
+mark.setAttribute("stroke","#7ce1cc");
+mark.setAttribute("stroke-width","3");
+const icon = document.createElement("link");
+icon.rel = "icon";
+icon.href = "data:image/svg+xml," + encodeURIComponent(new XMLSerializer().serializeToString(mark));
+document.head.append(icon);
 const sections = [...document.querySelectorAll("section")];
 const controls = [...document.querySelectorAll(".layers button")];
 const tiers = [...document.querySelectorAll(".tabs button")];
@@ -125,6 +134,7 @@ function targetCanvasSize(bitmap){
 }
 
 function paint(){
+<<<<<<< HEAD
   const start=performance.now();
   const rafLag=scheduledAt?start-scheduledAt:0;
   scheduledAt=0;
@@ -135,6 +145,15 @@ function paint(){
     if(reduce.matches)return;
     for(const n of cache.keys()){
       if(!cache.has(nearest) || Math.abs(wanted-n)<Math.abs(wanted-nearest))nearest=n;
+=======
+  drawRequest = 0;
+  if (!active || document.hidden || !cache.size) return;
+  let nearest = wanted;
+  if (!cache.has(nearest)) {
+    if (reduce.matches && !missing.has(wanted)) return;
+    for (const n of cache.keys()) {
+      if (!cache.has(nearest) || Math.abs(wanted-n)<Math.abs(wanted-nearest)) nearest=n;
+>>>>>>> 4b0643fcc427ab8cc3eecb2327201df6b77bffa6
     }
   }
   const bitmap=cache.get(nearest);
@@ -204,8 +223,15 @@ async function decode(n, version){
   try {
     const image=new Image();
     image.decoding="async";
-    image.src=pathFor(n);
-    await image.decode();
+    const small=narrow.matches || lightFrames;
+    image.src=pathFor(n,small);
+    try {
+      await image.decode();
+    } catch {
+      if(version!==generation)return;
+      image.src=pathFor(n,!small);
+      await image.decode();
+    }
     const bitmap=!lightFrames && window.createImageBitmap ? await createImageBitmap(image).catch(()=>image) : image;
     if(version!==generation){bitmap.close?.();return;}
     if(cache.size>=36) {
@@ -219,7 +245,10 @@ async function decode(n, version){
     film.dataset.decodedBytes=String(bitmap.width*bitmap.height*4*cache.size);
     if(painted!==wanted)schedule();
   } catch {
-    if(version===generation)missing.add(n);
+    if(version===generation){
+      missing.add(n);
+      if(n===wanted)schedule();
+    }
   } finally {
     if(version===generation){
       loadingFrames.delete(n);
@@ -229,11 +258,21 @@ async function decode(n, version){
 }
 function fill(){
   if(document.hidden || !active || loadingFrames.size>=(lightFrames?1:4))return;
+  // If both renditions fail, a nearby still can start the story even on reduced motion.
+  if(missing.has(wanted)){
+    for(const n of [wanted+1,wanted-1,wanted+2,wanted-2]){
+      if(n<1 || n>FRAME_COUNT || missing.has(n))continue;
+      if(!cache.has(n) && !loadingFrames.has(n))decode(n,generation);
+      return;
+    }
+    return;
+  }
   if(lightFrames && canvas.dataset.quality==="STATIC"){
     if(!loadingFrames.size && !cache.has(wanted) && !missing.has(wanted))decode(wanted,generation);
     return;
   }
   if(cache.has(wanted) && reduce.matches)return;
+<<<<<<< HEAD
   const candidates=[wanted];
   if(!reduce.matches && film.classList.contains("ready")){
     for(let i=1;i<=(lightFrames?2:3);i++)candidates.push(wanted+direction*i);
@@ -241,8 +280,20 @@ function fill(){
   }
   for(const n of candidates){
     if(loadingFrames.size>=(lightFrames?1:4))break;
+=======
+  // Give the target priority on fast jumps. Stop as soon as the queue is full.
+  function enqueue(n){
+>>>>>>> 4b0643fcc427ab8cc3eecb2327201df6b77bffa6
     if(n>0 && n<=FRAME_COUNT && !cache.has(n) && !loadingFrames.has(n) && !missing.has(n))
       decode(n,generation);
+    return loadingFrames.size>=(lightFrames?1:4);
+  }
+  if(enqueue(wanted))return;
+  if(!reduce.matches && film.classList.contains("ready")){
+    for(let i=1;i<=(lightFrames?2:18);i++){
+      if(enqueue(wanted+direction*i))break;
+      if(i<=6 && enqueue(wanted-direction*i))break;
+    }
   }
 }
 function seek(p) {
@@ -279,7 +330,13 @@ document.addEventListener("visibilitychange",()=>{previousSeek=slowTicks=schedul
 window.addEventListener("pagehide",e=>{if(!e.persisted){active=false;clearFrames();}});
 fit();
 
-const ticks = sections.map(() => select("#track").appendChild(document.createElement("span")));
+const track=select("#track");
+const ticks=sections.map(section=>{
+  const link=document.createElement("a");
+  link.href="#"+section.id;
+  link.setAttribute("aria-label",section.querySelector(".eyebrow").textContent.trim());
+  return track.appendChild(link);
+});
 
 const diagrams = [...document.querySelectorAll(".drawing")];
 function diagram(index) {
@@ -422,13 +479,20 @@ function position(y) {
     select("#fallback").style.visibility=inspecting?"visible":"hidden";
     current = chapter;
     if (canvas.hidden) diagram(chapter);
-    ticks.forEach((tick,i) => tick.classList.toggle("current", i === current));
+    track.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    ticks[chapter].setAttribute("aria-current","step");
     const next = select(".next");
     next.href = "#" + sections[(chapter+1)%sections.length].id;
     next.textContent = chapter === sections.length-1 ? "↑  Back to start" : "↓  Follow the session";
     scene?.update({enabled:inspecting});
     if (reduce.matches && inspecting) scene?.update({progress:chapter,still:true});
   }
+  if(!reduce.matches && inspecting && !canvas.hidden){
+    // Fade across a narrow band around the cut, tied to scroll in both directions.
+    const distance=Math.abs(p-chapter);
+    const opacity=distance<.39?"1":String(Math.round((.5-distance)*900)/100);
+    if(canvas.style.opacity!==opacity)canvas.style.opacity=opacity;
+  }else if(canvas.style.opacity)canvas.style.removeProperty("opacity");
   if (!reduce.matches && inspecting && (canvas.dataset.quality!=="STATIC" || chapterChanged)) {
     scene?.update({progress:p,pressure:lightFrames && p>0 && p<4.5});
   }
@@ -537,6 +601,14 @@ if (reduce.matches) {
       scrollTrigger:{trigger:section,start:"top 80%",once:true}}));
   });
   gsap.from(".meter div",{scaleX:0,scrollTrigger:{trigger:"#decision",start:"top 62%",end:"top 12%",scrub:true}});
+  const reveals=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(!isIntersecting)continue;
+      if(!lightFrames)target.classList.add("revealed");
+      reveals.unobserve(target);
+    }
+  },{rootMargin:"0px 0px -8% 0px"});
+  document.querySelectorAll(".ledger-key, .findings article").forEach(el=>reveals.observe(el));
   const pointer={x:0,y:0};
   window.addEventListener("pointermove", e => {
     if(!canvas.classList.contains("inspect") || e.pointerType !== "mouse" || innerWidth<850 || !scene || canvas.dataset.quality==="STATIC")return;
@@ -553,10 +625,14 @@ if (reduce.matches) {
     }
   });
   window.addEventListener("pagehide",e=>{
+<<<<<<< HEAD
     if(!e.persisted){
       if(scrollRaf){cancelAnimationFrame(scrollRaf);scrollRaf=0;}
       ScrollTrigger.killAll();
     }
+=======
+    if(!e.persisted){reveals.disconnect();gsap.ticker.remove(tick);scroll.destroy();ScrollTrigger.killAll();}
+>>>>>>> 4b0643fcc427ab8cc3eecb2327201df6b77bffa6
   });
 }
 window.addEventListener("pagehide",e=>{if(!e.persisted)scene?.dispose();});

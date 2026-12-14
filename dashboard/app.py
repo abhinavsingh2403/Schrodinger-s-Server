@@ -516,6 +516,12 @@ def navigation(html, current):
             result.append(f'<a href="{route}"{active}>{escape(titles[route])}</a>')
         return " ".join(result)
 
+    frames = {"/": 1, "/mission": 43, "/session": 68, "/visitors": 85, "/deception": 108,
+              "/ml": 132, "/cost": 155, "/evidence": 176, "/lab": 189, "/detector": 60, "/replay": 96}
+    frame = frames.get(current, 1)
+    theme = (Path(__file__).with_name("templates") / "observatory.html").read_text(encoding="utf-8")
+    scene = f"<style>:root{{--scene:url('/landing/assets/seq/{frame:04d}.webp')}}</style>"
+    html = html.replace("</head>", theme + scene + "</head>", 1)
     return html.replace("{{primary}}", links(PRIMARY)).replace("{{secondary}}", links(SECONDARY))
 
 
