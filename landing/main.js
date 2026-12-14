@@ -134,7 +134,6 @@ function targetCanvasSize(bitmap){
 }
 
 function paint(){
-<<<<<<< HEAD
   const start=performance.now();
   const rafLag=scheduledAt?start-scheduledAt:0;
   scheduledAt=0;
@@ -142,18 +141,9 @@ function paint(){
   if(!active || document.hidden || !cache.size)return;
   let nearest=wanted;
   if(!cache.has(nearest)){
-    if(reduce.matches)return;
+    if(reduce.matches && !missing.has(wanted))return;
     for(const n of cache.keys()){
       if(!cache.has(nearest) || Math.abs(wanted-n)<Math.abs(wanted-nearest))nearest=n;
-=======
-  drawRequest = 0;
-  if (!active || document.hidden || !cache.size) return;
-  let nearest = wanted;
-  if (!cache.has(nearest)) {
-    if (reduce.matches && !missing.has(wanted)) return;
-    for (const n of cache.keys()) {
-      if (!cache.has(nearest) || Math.abs(wanted-n)<Math.abs(wanted-nearest)) nearest=n;
->>>>>>> 4b0643fcc427ab8cc3eecb2327201df6b77bffa6
     }
   }
   const bitmap=cache.get(nearest);
@@ -272,27 +262,17 @@ function fill(){
     return;
   }
   if(cache.has(wanted) && reduce.matches)return;
-<<<<<<< HEAD
-  const candidates=[wanted];
-  if(!reduce.matches && film.classList.contains("ready")){
-    for(let i=1;i<=(lightFrames?2:3);i++)candidates.push(wanted+direction*i);
-    candidates.push(wanted-direction);
-  }
-  for(const n of candidates){
-    if(loadingFrames.size>=(lightFrames?1:4))break;
-=======
   // Give the target priority on fast jumps. Stop as soon as the queue is full.
   function enqueue(n){
->>>>>>> 4b0643fcc427ab8cc3eecb2327201df6b77bffa6
     if(n>0 && n<=FRAME_COUNT && !cache.has(n) && !loadingFrames.has(n) && !missing.has(n))
       decode(n,generation);
     return loadingFrames.size>=(lightFrames?1:4);
   }
   if(enqueue(wanted))return;
   if(!reduce.matches && film.classList.contains("ready")){
-    for(let i=1;i<=(lightFrames?2:18);i++){
+    for(let i=1;i<=(lightFrames?2:3);i++){
       if(enqueue(wanted+direction*i))break;
-      if(i<=6 && enqueue(wanted-direction*i))break;
+      if(i===1 && enqueue(wanted-direction))break;
     }
   }
 }
@@ -625,14 +605,11 @@ if (reduce.matches) {
     }
   });
   window.addEventListener("pagehide",e=>{
-<<<<<<< HEAD
     if(!e.persisted){
+      reveals.disconnect();
       if(scrollRaf){cancelAnimationFrame(scrollRaf);scrollRaf=0;}
       ScrollTrigger.killAll();
     }
-=======
-    if(!e.persisted){reveals.disconnect();gsap.ticker.remove(tick);scroll.destroy();ScrollTrigger.killAll();}
->>>>>>> 4b0643fcc427ab8cc3eecb2327201df6b77bffa6
   });
 }
 window.addEventListener("pagehide",e=>{if(!e.persisted)scene?.dispose();});
