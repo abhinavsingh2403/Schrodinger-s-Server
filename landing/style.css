@@ -116,8 +116,8 @@ b,strong{color:var(--gold);font-weight:650}
 }
 
 .layers,.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}
-.units{display:flex;gap:8px;margin:16px 0}
-.units button{flex:1 1 0;min-width:0;justify-content:center;gap:6px;padding:10px 8px;font-size:13px}
+.units{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.units button{flex:1 0 auto;min-width:max-content;justify-content:center;gap:6px;padding:10px 8px;font-size:13px}
 
 button[aria-expanded]{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
