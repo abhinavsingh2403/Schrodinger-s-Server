@@ -222,17 +222,23 @@ async function decode(n, version){
       image.src=pathFor(n,!small);
       await image.decode();
     }
+    if(version!==generation)return;
     const bitmap=!lightFrames && window.createImageBitmap ? await createImageBitmap(image).catch(()=>image) : image;
     if(version!==generation){bitmap.close?.();return;}
-    if(cache.size>=36) {
+    // Fallback renditions can mix desktop and mobile frames in one cache.
+    const bytes=frame=>frame.width*frame.height*4;
+    let total=bytes(bitmap);
+    for(const frame of cache.values())total+=bytes(frame);
+    while(cache.size>=36 || (cache.size && total>48*1024*1024)) {
       let farthest;
       for(const id of cache.keys())
         if(farthest===undefined || Math.abs(id-wanted)>Math.abs(farthest-wanted)) farthest=id;
+      total-=bytes(cache.get(farthest));
       cache.get(farthest).close?.();
       cache.delete(farthest);
     }
     cache.set(n,bitmap);
-    film.dataset.decodedBytes=String(bitmap.width*bitmap.height*4*cache.size);
+    film.dataset.decodedBytes=String(total);
     if(painted!==wanted)schedule();
   } catch {
     if(version===generation){
@@ -540,20 +546,15 @@ if (reduce.matches) {
   document.fonts.ready.then(()=>{updateScrollRange();ScrollTrigger.refresh();});
 
   // Single lightweight playhead loop driven strictly by native window.scrollY.
-  let currentY=scrollY, scrollRaf=0;
+  // Native scrolling already interpolates wheel, touch and chapter navigation.
+  // Follow the actual scroll position without chasing it after input stops.
+  let scrollRaf=0;
   function stepScroll(){
     scrollRaf=0;
     if(document.hidden)return;
-    const targetY=scrollY;
-    const diff=targetY-currentY;
-    if(Math.abs(diff)<0.5){
-      currentY=targetY;
-    }else{
-      currentY+=diff*0.18;
-      scrollRaf=requestAnimationFrame(stepScroll);
-    }
-    position(currentY);
-    updateProgress(currentY);
+    const y=scrollY;
+    position(y);
+    updateProgress(y);
   }
   function wakeScroll(){
     if(!document.hidden && !scrollRaf){
@@ -591,7 +592,7 @@ if (reduce.matches) {
   document.querySelectorAll(".ledger-key, .findings article").forEach(el=>reveals.observe(el));
   const pointer={x:0,y:0};
   window.addEventListener("pointermove", e => {
-    if(!canvas.classList.contains("inspect") || e.pointerType !== "mouse" || innerWidth<850 || !scene || canvas.dataset.quality==="STATIC")return;
+    if(performance.now()-lastScrollAt<120 || !canvas.classList.contains("inspect") || e.pointerType !== "mouse" || innerWidth<850 || !scene || canvas.dataset.quality==="STATIC")return;
     gsap.to(pointer,{x:e.clientX/innerWidth-.5,y:e.clientY/innerHeight-.5,duration:.42,overwrite:true,
       onUpdate:()=>scene?.update({x:pointer.x,y:pointer.y})});
   });
@@ -599,9 +600,7 @@ if (reduce.matches) {
     if(document.hidden){
       if(scrollRaf){cancelAnimationFrame(scrollRaf);scrollRaf=0;}
     }else{
-      currentY=scrollY;
-      position(currentY);
-      updateProgress(currentY);
+      wakeScroll();
     }
   });
   window.addEventListener("pagehide",e=>{

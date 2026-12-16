@@ -463,6 +463,7 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
       invalidate();
     }
   }
+  let restPixels=0, motionPixels=0;
   function resize(){
     // Allocate pixels only for the visible insert, including on high-DPI phones.
     const w=innerWidth,h=innerHeight,small=w<850;
@@ -473,6 +474,8 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
     Object.assign(canvas.style,{left:x+"px",top:y+"px",width:size+"px",height:size+"px"});
     const scale=Math.min(2,Math.max(low?1.15:1.5,devicePixelRatio));
     const pixels=Math.min(low?720:1024,Math.round(size*scale));
+    restPixels=pixels;
+    motionPixels=Math.min(pixels,Math.round(size),720);
     renderer.setSize(pixels,pixels,false);
     post?.resize(pixels);
     invalidate();
@@ -497,6 +500,11 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
     lastDraw=now;
     if(!monitor)measure(now);
     const fixed=state.still||quality===3;
+    // Allocate the smaller drawing buffer only when entering motion. Keep
+    // the full-size postprocessing targets for a sharp frame once settled.
+    const moving=Boolean(settling) && !fixed && motionPixels<restPixels;
+    const pixels=moving ? motionPixels : restPixels;
+    if(canvas.width!==pixels)renderer.setSize(pixels,pixels,false);
     const p=state.progress;
     const chapter=Math.round(p);
     const group=inserts[chapter];
@@ -507,7 +515,7 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
       canvas.dataset.faces=group.userData.faces;
     }
     if(group.userData.faces){
-      for(const panel of panes)panel.material=quality===0 ? glass : cheaper;
+      for(const panel of panes)panel.material=quality===0 && !moving ? glass : cheaper;
     }
     if(group===arrival)visit(t,fixed);
     if(group===budget)stream(t);
@@ -524,7 +532,7 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
       cabinet.position.set((i-.5)*2.48,-.25,.9*front-1.1);
       cabinet.rotation.y=(.5-i)*(.6-.45*front);
     });
-    if(post && quality<2 && !fixed)post.draw(settling ? 1 : quality);
+    if(post && quality<2 && !fixed && !moving)post.draw(settling ? 1 : quality);
     else renderer.render(scene,camera);
   }
   function invalidate(){
@@ -563,7 +571,9 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
         invalidate();
       }
       if(quality===3 && ("x" in values || ("progress" in values && Math.round(values.progress)===Math.round(state.progress))))return;
-      if(post && quality<2 && !state.still && "progress" in values && values.progress!==state.progress){
+      const motion=("progress" in values && values.progress!==state.progress) ||
+        ("x" in values && (values.x!==state.x || values.y!==state.y));
+      if(quality<3 && !state.still && !values.still && motion){
         clearTimeout(settling);
         settling=setTimeout(finish,145);
       }

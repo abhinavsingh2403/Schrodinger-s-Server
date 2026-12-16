@@ -183,6 +183,16 @@ class TestStory(unittest.TestCase):
         self.assertIn("SIL OPEN FONT LICENSE", (HERE / "assets/manrope-LICENSE.txt").read_text().upper())
         self.assertIn("manrope.woff2", (HERE / "style.css").read_text())
 
+    def test_motion_uses_smaller_buffer_then_restores_detail(self):
+        code = (HERE / "src/scene.js").read_text(encoding="utf8")
+        self.assertIn("moving ? motionPixels : restPixels", code)
+        self.assertIn("if(canvas.width!==pixels)", code)
+        self.assertIn("settling=setTimeout(finish", code)
+        player = (HERE / "main.js").read_text(encoding="utf8")
+        step = player.split("function stepScroll(){")[1].split("function wakeScroll")[0]
+        self.assertIn("position(y)", step)
+        self.assertNotIn("requestAnimationFrame", step)
+
     def test_scroll_pressure(self):
         js = (HERE / "main.js").read_text(encoding="utf8")
         self.assertIn("scrollY!==lastScroll", js)

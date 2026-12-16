@@ -242,7 +242,6 @@ footer{
   .open,.skip,button[aria-expanded]{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease}
   .meter div{transition:transform .35s cubic-bezier(.22,1,.36,1)}
   #track a::before{transition:transform .18s ease,background-color .18s ease}
-  #world{transition:opacity .35s ease}
   .explanation p:not([hidden]){animation:settle .19s ease-out}
   .ledger-key.revealed span{animation:reveal-id .5s steps(8,end)}
   .findings article.revealed{animation:settle .36s ease-out backwards}
