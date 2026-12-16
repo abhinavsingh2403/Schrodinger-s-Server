@@ -160,11 +160,12 @@
     button { cursor: pointer; }
     button:hover { border-color: var(--neon-cyan); }
 
-    .modal-backdrop {
+    .modal-backdrop[open] {
       position: fixed; inset: 0; background: rgba(0,0,0,0.8);
       display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px;
     }
-    .modal-backdrop[hidden] { display: none; }
+    .modal-backdrop { color:inherit; border:0; max-width:100%; width:100%; max-height:100%; height:100%; overflow-wrap:anywhere }
+    .modal-backdrop .cyber-card { max-height:100%; overflow:auto }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -233,12 +234,19 @@
         <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;" class="font-mono legend">
           <div style="display: flex; align-items: center; gap: 6px; padding: 6px 10px;" class="cyber-inner">
             <span class="pulse-cyber"></span>
-            <span style="font-size: 11px; font-weight: 700; color: #34d399;" id="headerEngineMode">GATEKEEPER UNKNOWN</span>
+            <span style="font-size: 11px; font-weight: 700; color: #34d399;" id="headerEngineMode">LOG · UNKNOWN</span>
           </div>
         </div>
       </div>
     </header>
 
+    <details class="cyber-inner" style="padding:12px 16px;margin-bottom:16px">
+      <summary style="cursor:pointer">Where does this data come from?</summary>
+      <p id="log-origin">Checking the decision log…</p>
+      <p>Session paths and decisions come from the configured SQLite log. Mission Control counts sessions. The rate below counts individual decisions.</p>
+      <p>Dataset totals, simulations and research results come from saved files. Service availability is shown in <a href="/lab">Lab Console</a>.</p>
+    </details>
+    <p id="refresh-warning" role="status" hidden>Some panels could not refresh. Retrying automatically.</p>
     <section class="trace" aria-label="Recent session path">
       <div>
         <h2>Session path</h2>
@@ -296,7 +304,7 @@
       <!-- Card 4: Escalation Ratio -->
       <div class="cyber-card">
         <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 11px; font-weight: 600; color: var(--subtle-gray); text-transform: uppercase;">Escalation Rate</span>
+          <span style="font-size: 11px; font-weight: 600; color: var(--subtle-gray); text-transform: uppercase;">Escalated decisions</span>
           <span class="badge badge-lab" id="kpiEscalationBadge">LAB</span>
         </div>
         <div style="font-size: 24px; font-weight: 800; margin-top: 6px; color: #fbbf24;" class="font-mono" id="kpiEscalation">NO DATA</div>
@@ -307,12 +315,11 @@
       <!-- Card 5: P95 Decision Latency -->
       <div class="cyber-card">
         <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 11px; font-weight: 600; color: var(--subtle-gray); text-transform: uppercase;">Gatekeeper Latency</span>
+          <span style="font-size: 11px; font-weight: 600; color: var(--subtle-gray); text-transform: uppercase;">P95 engine latency</span>
           <span class="badge badge-lab" id="kpiLatencyBadge">LAB</span>
         </div>
         <div style="font-size: 24px; font-weight: 800; margin-top: 6px; color: #34d399;" class="font-mono" id="kpiLatency">NO DATA</div>
-        <div style="font-size: 11px; color: var(--subtle-gray);" class="font-mono" id="kpiLatencySub">&lt; 50 ms engine compute time</div>
-        <div class="bar-bg"><div id="kpiLatencyBar" class="bar-fill" style="width: 0%; background: #34d399;"></div></div>
+        <div style="font-size: 11px; color: var(--subtle-gray);" class="font-mono" id="kpiLatencySub">Engine compute time only</div>
       </div>
     </div>
 
@@ -341,7 +348,7 @@
 
         <div style="margin-top: 14px; padding: 10px; border-radius: 8px; font-size: 11px; color: var(--subtle-gray); line-height: 1.45;" class="cyber-inner">
           <strong style="color: #fbbf24;" class="font-mono">METHODOLOGICAL CAVEAT:</strong>
-          Arm D represents an <em>Oracle Retrospective Upper Bound</em>. In this simulation, yield is held invariant across tiers; under uniform yield, Arm A is mathematically cheapest per yield unit but fails to capture high-interaction payloads in live deployments.
+          Arm D represents an <em>Oracle Retrospective Upper Bound</em>. This simulation holds yield constant across tiers. See <a href="/cost">lab measurements</a> for the separate resource study.
         </div>
       </div>
 
@@ -356,25 +363,25 @@
               </h2>
               <p style="font-size: 11px; color: var(--subtle-gray); margin: 4px 0 0 0;">Third-party detector evaluation status</p>
             </div>
-            <span class="badge badge-warn">EVAL H4 NOT YET EVALUATED</span>
+            <span class="badge badge-warn" id="detector-verdict">NO DATA</span>
           </div>
 
           <div style="margin-top: 14px;" id="detectorContainer">
             <div style="padding: 12px; margin-bottom: 8px; border-radius: 8px;" class="cyber-inner">
-              <div style="font-size: 11px; font-weight: 700; color: #fb7185; margin-bottom: 4px;" class="font-mono">EVAL H4 NOT YET EVALUATED</div>
+              <div style="font-size: 11px; font-weight: 700; color: #fb7185; margin-bottom: 4px;" class="font-mono">Deep comparison</div>
               <p style="font-size: 11px; color: var(--subtle-gray); margin: 0; line-height: 1.45;">
-                Third-party detector evaluation is held out for live trial (see HANDOFF.md). Real held-out replay is NOT DONE. Zero synthetic metrics displayed.
+                The detector check is separate from session replay. Open the recorded report for its scope and limitations.
               </p>
             </div>
             <div style="padding: 12px; border-radius: 8px;" class="cyber-inner">
-              <div style="font-size: 11px; color: var(--subtle-gray); margin-bottom: 4px;" class="font-mono">STATUS DETAILS</div>
+              <div style="font-size: 11px; color: var(--subtle-gray); margin-bottom: 4px;" class="font-mono">DEEP RUN STATUS</div>
               <div style="font-size: 11px; color: #94a3b8;" class="font-mono">harness/detector_runner.py: EVAL H4 NOT YET EVALUATED</div>
             </div>
           </div>
         </div>
 
         <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--card-border); font-size: 11px; color: var(--subtle-gray); text-align: center;" class="font-mono">
-          EVAL H4: Held out for live deployment trial
+          <a href="/detector">Detector report →</a> · <a href="/replay">Replay report →</a>
         </div>
       </div>
     </div>
@@ -389,14 +396,14 @@
             <span class="badge badge-recorded" id="aiEvalStatusBadge">NOT RUN</span>
           </h2>
           <p style="font-size: 11px; color: var(--subtle-gray); margin: 4px 0 0 0;">
-            Read-only Hybrid Decision Engine telemetry, paired counterfactual ML influence, budget accounting, and LR log-odds attribution
+            <span id="policy-context">Checking policy profile…</span> Engine mode and policy profile are separate. A model file can be present even when the lab rule decides the tier.
           </p>
         </div>
       </div>
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 14px;" class="font-mono">
-        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Active Decision Mode</div><div id="aiMode" style="font-size: 15px; font-weight: 700; color: var(--neon-cyan);">NO DATA</div></div>
-        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Active ML Model</div><div id="aiModel" style="font-size: 13px; font-weight: 700; color: #e2e8f0;">NO DATA</div></div>
+        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Active Decision Mode · Profile</div><div id="aiMode" style="font-size: 15px; font-weight: 700; color: var(--neon-cyan);">NO DATA</div></div>
+        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Active ML Model (configured file)</div><div id="aiModel" style="font-size: 13px; font-weight: 700; color: #e2e8f0;">NO DATA</div></div>
         <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Model Availability</div><div id="aiModelAvail" style="font-size: 15px; font-weight: 700; color: #34d399;">NO DATA</div></div>
         <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">ML Influence Rate</div><div id="aiInfluenceRate" style="font-size: 15px; font-weight: 700; color: #fbbf24;">NO DATA</div></div>
         <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">ML-Triggered Upgrades</div><div id="aiMlUpgrades" style="font-size: 15px; font-weight: 700; color: #34d399;">NO DATA</div></div>
@@ -482,7 +489,7 @@
     </div>
 
     <!-- Inspector Modal -->
-    <div id="inspectorModal" class="modal-backdrop" hidden>
+    <dialog id="inspectorModal" class="modal-backdrop" aria-labelledby="modalSessionId">
       <div class="cyber-card" style="width: 100%; max-width: 480px; margin: 0;">
         <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--card-border);">
           <h3 style="font-size: 14px; margin: 0;" class="font-mono" id="modalSessionId">Session Inspector</h3>
@@ -491,7 +498,7 @@
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; font-size: 11px;" class="font-mono">
           <div style="padding: 8px;" class="cyber-inner">
-            <span style="color: var(--subtle-gray); display: block;">Salted Visitor ID</span>
+            <span style="color: var(--subtle-gray); display: block;">Masked visitor ID</span>
             <span style="color: var(--neon-green); font-weight: 700;" id="modalVisitorId">NO DATA</span>
           </div>
           <div style="padding: 8px;" class="cyber-inner">
@@ -512,7 +519,7 @@
           <button onclick="closeModal()" type="button" class="font-mono">Close</button>
         </div>
       </div>
-    </div>
+    </dialog>
 
     <!-- Footer -->
     <footer style="padding: 16px 0; border-top: 1px solid var(--card-border); display: flex; justify-content: space-between; font-size: 11px; color: var(--subtle-gray);" class="font-mono">
@@ -549,7 +556,7 @@
         const index = rows.indexOf(row);
         back.disabled = !index;
         back.onclick = () => move(index-1);
-        next.textContent = index === rows.length-1 ? '↺ Replay' : 'Next →';
+        next.textContent = index === rows.length-1 ? '↺ Start over' : 'Next →';
         next.onclick = () => move((index+1)%rows.length);
         const switched = index>0 && rows[index-1].tier!==row.tier && row.tier && rows[index-1].tier;
         document.getElementById('trace-title').textContent = switched
@@ -589,6 +596,7 @@
       if(snapshot === lastWindow) return;
       lastWindow = snapshot;
       const previous = pickSession.value;
+      const oldPath = traces.get(previous);
       traces = new Map();
       for(const row of rows){
         if(!row.session_id) continue;
@@ -603,7 +611,7 @@
       const changed = [...traces].find(([,path]) => path.some((row,i) => i && row.tier !== path[i-1].tier));
       if(traces.has(previous)) pickSession.value = previous;
       else if(changed) pickSession.value = changed[0];
-      drawTrace();
+      if (!oldPath || JSON.stringify(oldPath) !== JSON.stringify(traces.get(previous))) drawTrace();
     }
 
     if (location.pathname === '/research') document.title = 'Research Dashboard';
@@ -633,69 +641,91 @@
       document.getElementById('modalTierStage').textContent = tier + ' @ ' + stage;
       document.getElementById('modalScore').textContent = typeof score === 'number' ? score.toFixed(3) : String(score);
       document.getElementById('modalLatency').textContent = lat;
-      document.getElementById('inspectorModal').hidden = false;
+      document.getElementById('inspectorModal').showModal();
     }
 
     function closeModal() {
-      document.getElementById('inspectorModal').hidden = true;
+      document.getElementById('inspectorModal').close();
     }
+
+    // Leave expanded panels and keyboard focus intact while their data is unchanged.
+    const snapshots = new Map();
+    async function readPanel(url) {
+      const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return response.json();
+    }
+
+    async function loadVerdict() {
+      try {
+        const index = await readPanel('/api/evidence/index');
+        const item = index.items.find(entry => entry.id === 'DETECTOR_RESULT');
+        document.getElementById('detector-verdict').textContent = item?.status || 'NO DATA';
+      } catch {
+        document.getElementById('detector-verdict').textContent = 'Report unavailable';
+      }
+    }
+    loadVerdict();
 
     async function syncWithApi() {
       let ok = true;
       // 1. Stats API
       try {
-        const statsRes = await fetch('/api/stats', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
-        if (statsRes.ok) {
-          const stats = await statsRes.json();
-          if (stats.status === "ok" && stats.dataset) {
-            const ds = stats.dataset;
-            if (ds.total_sessions !== null && ds.total_sessions !== undefined) {
-              document.getElementById('kpiTotal').textContent = Number(ds.total_sessions).toLocaleString();
-              document.getElementById('kpiTotalSub').textContent = (ds.days_covered ? ds.days_covered + ' days • ' : '') + 'RECORDED';
-              document.getElementById('kpiTotalBar').style.width = '100%';
-            } else {
-              document.getElementById('kpiTotal').textContent = 'NO DATA';
-              document.getElementById('kpiTotalSub').textContent = 'NO DATA';
-            }
-
-            if (ds.base_rate_pct !== null && ds.base_rate_pct !== undefined) {
-              document.getElementById('kpiBaseRate').textContent = ds.base_rate_pct + '%';
-              document.getElementById('kpiBaseRateSub').textContent = (ds.positive_sessions !== null ? Number(ds.positive_sessions).toLocaleString() + ' positive • ' : '') + 'RECORDED';
-              document.getElementById('kpiBaseRateBar').style.width = Math.min(100, Math.round(ds.base_rate_pct * 10)) + '%';
-            } else {
-              document.getElementById('kpiBaseRate').textContent = 'NO DATA';
-              document.getElementById('kpiBaseRateSub').textContent = 'NO DATA';
-            }
+        const stats = await readPanel('/api/stats');
+        if (stats.status !== 'ok') throw new Error('Panel unavailable');
+        if (stats.dataset) {
+          const ds = stats.dataset;
+          document.getElementById('kpiTotalBar').style.width = '0%';
+          document.getElementById('kpiBaseRateBar').style.width = '0%';
+          if (ds.total_sessions !== null && ds.total_sessions !== undefined) {
+            document.getElementById('kpiTotal').textContent = Number(ds.total_sessions).toLocaleString();
+            document.getElementById('kpiTotalSub').textContent = (ds.days_covered ? ds.days_covered + ' days • ' : '') + 'RECORDED';
+            document.getElementById('kpiTotalBar').style.width = '100%';
+          } else {
+            document.getElementById('kpiTotal').textContent = 'NO DATA';
+            document.getElementById('kpiTotalSub').textContent = 'NO DATA';
           }
 
-          if (stats.status === "ok" && stats.sensor) {
-            const ss = stats.sensor;
-            const sBadge = ss.source || 'UNKNOWN';
-            document.getElementById('kpiEscalationBadge').textContent = sBadge;
-            document.getElementById('kpiLatencyBadge').textContent = sBadge;
-            document.getElementById('headerEngineMode').textContent = 'GATEKEEPER ' + sBadge;
-
-            if (ss.total_decisions > 0 && ss.escalation_rate_pct !== null && ss.escalation_rate_pct !== undefined) {
-              document.getElementById('kpiEscalation').textContent = ss.escalation_rate_pct + '%';
-              document.getElementById('kpiEscalationSub').textContent = ss.total_decisions + ' total decisions (' + sBadge + ')';
-              document.getElementById('kpiEscalationBar').style.width = Math.min(100, Math.round(ss.escalation_rate_pct)) + '%';
-            } else {
-              document.getElementById('kpiEscalation').textContent = 'NO DATA';
-              document.getElementById('kpiEscalationSub').textContent = 'NO DATA';
-            }
-
-            if (ss.p95_latency_ms !== null && ss.p95_latency_ms !== undefined) {
-              document.getElementById('kpiLatency').textContent = ss.p95_latency_ms + ' ms';
-              document.getElementById('kpiLatencyBar').style.width = Math.min(100, Math.round((ss.p95_latency_ms / 50) * 100)) + '%';
-            } else {
-              document.getElementById('kpiLatency').textContent = 'NO DATA';
-            }
+          if (ds.base_rate_pct !== null && ds.base_rate_pct !== undefined) {
+            document.getElementById('kpiBaseRate').textContent = ds.base_rate_pct + '%';
+            document.getElementById('kpiBaseRateSub').textContent = (ds.positive_sessions !== null ? Number(ds.positive_sessions).toLocaleString() + ' positive • ' : '') + 'RECORDED';
+            document.getElementById('kpiBaseRateBar').style.width = Math.min(100, ds.base_rate_pct) + '%';
+          } else {
+            document.getElementById('kpiBaseRate').textContent = 'NO DATA';
+            document.getElementById('kpiBaseRateSub').textContent = 'NO DATA';
           }
-        } else {
-          ok = false;
+        }
+
+        if (stats.sensor) {
+          const ss = stats.sensor;
+          document.getElementById('kpiEscalationBar').style.width = '0%';
+          const sBadge = ss.source || 'UNKNOWN';
+          document.getElementById('kpiEscalationBadge').textContent = sBadge;
+          document.getElementById('kpiLatencyBadge').textContent = sBadge;
+          document.getElementById('headerEngineMode').textContent = 'LOG · ' + sBadge;
+
+          if (ss.total_decisions > 0 && ss.escalation_rate_pct !== null && ss.escalation_rate_pct !== undefined) {
+            document.getElementById('kpiEscalation').textContent = ss.escalation_rate_pct + '%';
+            document.getElementById('kpiEscalationSub').textContent = ss.total_decisions + ' total decisions (' + sBadge + ')';
+            document.getElementById('kpiEscalationBar').style.width = Math.min(100, Math.round(ss.escalation_rate_pct)) + '%';
+          } else {
+            document.getElementById('kpiEscalation').textContent = 'NO DATA';
+            document.getElementById('kpiEscalationSub').textContent = 'NO DATA';
+          }
+
+          if (ss.p95_latency_ms !== null && ss.p95_latency_ms !== undefined) {
+            document.getElementById('kpiLatency').textContent = ss.p95_latency_ms + ' ms';
+          } else {
+            document.getElementById('kpiLatency').textContent = 'NO DATA';
+          }
         }
       } catch (e) {
         ok = false;
+        document.getElementById('headerEngineMode').textContent = 'LOG · UNAVAILABLE';
+        for (const id of ['kpiTotalSub','kpiBaseRateSub','kpiEscalationSub','kpiLatencyBadge','kpiEscalationBadge'])
+          document.getElementById(id).textContent = 'NO DATA';
+        for (const id of ['kpiTotalBar','kpiBaseRateBar','kpiEscalationBar'])
+          document.getElementById(id).style.width = '0%';
         document.getElementById('kpiTotal').textContent = 'NO DATA';
         document.getElementById('kpiBaseRate').textContent = 'NO DATA';
         document.getElementById('kpiEscalation').textContent = 'NO DATA';
@@ -704,54 +734,55 @@
 
       // 2. Arms API (Simulated oracles)
       try {
-        const armsRes = await fetch('/api/arms', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
-        if (armsRes.ok) {
-          const armsData = await armsRes.json();
-          if (armsData.status === "ok") {
-            const badgeEl = document.getElementById('armsSourceBadge');
-            if (badgeEl) badgeEl.textContent = armsData.source || 'RECORDED';
+        const armsData = await readPanel('/api/arms');
+        if (armsData.status !== 'ok') throw new Error('Panel unavailable');
+        const snapshot = JSON.stringify(armsData);
+        if (snapshots.get('arms') !== snapshot) {
 
-            const container = document.getElementById('armsContainer');
-            container.replaceChildren();
+          const badgeEl = document.getElementById('armsSourceBadge');
+          if (badgeEl) badgeEl.textContent = armsData.source || 'RECORDED';
 
-            const armKeys = Object.keys(armsData).filter(k => k.startsWith('Arm '));
-            if (armKeys.length > 0) {
-              for (const k of armKeys) {
-                const arm = armsData[k];
-                const isAdaptive = k.includes('Adaptive');
-                const cardDiv = document.createElement('div');
-                cardDiv.className = isAdaptive ? "cyber-inner" : "cyber-inner";
-                cardDiv.style.padding = "12px";
-                cardDiv.style.marginBottom = "8px";
+          const container = document.getElementById('armsContainer');
+          container.replaceChildren();
 
-                const descRow = document.createElement('div');
-                descRow.style.fontSize = "11px";
-                descRow.style.color = "var(--subtle-gray)";
-                descRow.className = "font-mono";
-                descRow.textContent = arm.policy_description || 'Cost Model Evaluation';
+          const armKeys = Object.keys(armsData).filter(k => k.startsWith('Arm ') &&
+            !(k === 'Arm D (Schrodinger Adaptive)' && 'Arm D (Adaptive)' in armsData));
+          if (armKeys.length > 0) {
+            for (const k of armKeys) {
+              const arm = armsData[k];
+              const cardDiv = document.createElement('div');
+              cardDiv.className = "cyber-inner";
+              cardDiv.style.padding = "12px";
+              cardDiv.style.marginBottom = "8px";
 
-                const info = document.createElement('details');
-                const title = document.createElement('summary');
-                title.style.cursor = 'pointer';
-                title.textContent = k + ' · Simulation';
-                info.append(title,descRow);
-                cardDiv.append(info);
-                container.appendChild(cardDiv);
-              }
-            } else {
-              const emptyDiv = document.createElement('div');
-              emptyDiv.textContent = 'NO DATA';
-              emptyDiv.className = 'font-mono';
-              emptyDiv.style.padding = '24px';
-              emptyDiv.style.textAlign = 'center';
-              emptyDiv.style.color = 'var(--subtle-gray)';
-              container.replaceChildren(emptyDiv);
+              const descRow = document.createElement('div');
+              descRow.style.fontSize = "11px";
+              descRow.style.color = "var(--subtle-gray)";
+              descRow.className = "font-mono";
+              descRow.textContent = arm.policy_description || 'Cost Model Evaluation';
+
+              const info = document.createElement('details');
+              const title = document.createElement('summary');
+              title.style.cursor = 'pointer';
+              title.textContent = k + ' · Simulation';
+              info.append(title,descRow);
+              cardDiv.append(info);
+              container.appendChild(cardDiv);
             }
+          } else {
+            const emptyDiv = document.createElement('div');
+            emptyDiv.textContent = 'NO DATA';
+            emptyDiv.className = 'font-mono';
+            emptyDiv.style.padding = '24px';
+            emptyDiv.style.textAlign = 'center';
+            emptyDiv.style.color = 'var(--subtle-gray)';
+            container.replaceChildren(emptyDiv);
           }
-        } else {
-          ok = false;
+          snapshots.set('arms', snapshot);
         }
       } catch (e) {
+        snapshots.delete('arms');
+        document.getElementById('armsSourceBadge').textContent = 'UNAVAILABLE';
         ok = false;
         const container = document.getElementById('armsContainer');
         const emptyDiv = document.createElement('div');
@@ -765,12 +796,15 @@
 
       // 3. Decisions API
       const policyBadge = document.getElementById('decisionsPolicyBadge');
-      if (policyBadge) policyBadge.textContent = 'Policy: UNKNOWN';
+      const origin = document.getElementById('log-origin');
       try {
-        const decRes = await fetch('/api/decisions', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
-        if (decRes.ok) {
-          const decData = await decRes.json();
+        const decData = await readPanel('/api/decisions');
+        const snapshot = JSON.stringify(decData);
+        if (snapshots.get('dec') !== snapshot) {
           updateTrace(decData.status === "ok" && Array.isArray(decData.decisions) ? decData.decisions : []);
+          origin.textContent = decData.source === 'SYNTHETIC'
+            ? 'SYNTHETIC · Scripted inputs processed by the gatekeeper. No live traffic in these rows.'
+            : 'Decision log · ' + (decData.source || 'UNKNOWN');
           const profiles = ['DEFAULT', 'LAB_DEMO', 'UNKNOWN', 'MIXED'];
           const profile = profiles.includes(decData.policy_profile) ? decData.policy_profile : 'UNKNOWN';
           if (policyBadge) {
@@ -844,12 +878,14 @@
             tr.appendChild(td);
             tbody.replaceChildren(tr);
           }
-        } else {
-          ok = false;
-          updateTrace([]);
+          snapshots.set('dec', snapshot);
         }
       } catch (e) {
+        snapshots.delete('dec');
         ok = false;
+        origin.textContent = 'Decision log unavailable.';
+        policyBadge.textContent = 'Policy: UNKNOWN';
+        document.getElementById('decisionsSourceBadge').textContent = 'UNAVAILABLE';
         updateTrace([]);
         const tbody = document.getElementById('decisionsTableBody');
         const tr = document.createElement('tr');
@@ -866,16 +902,19 @@
       }
       // 4. AI Decision Intelligence API
       try {
-        const aiRes = await fetch('/api/ai-intelligence', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
-        if (aiRes.ok) {
-          const ai = await aiRes.json();
+        const ai = await readPanel('/api/ai-intelligence');
+        const snapshot = JSON.stringify(ai);
+        if (snapshots.get('ai') !== snapshot) {
           const k = ai.kpis || {};
           const setText = (id, val) => {
             const el = document.getElementById(id);
             if (el) el.textContent = (val === null || val === undefined || val === '') ? 'NO DATA' : String(val);
           };
           setText('aiSourceBadge', ai.source || 'UNKNOWN');
-          setText('aiMode', k.active_decision_mode || 'UNKNOWN');
+          setText('policy-context', ai.policy_profile === 'LAB_DEMO'
+            ? 'LAB_DEMO_NOT_ML · A deterministic lab rule controls escalation.'
+            : 'Policy profile · ' + (ai.policy_profile || 'UNKNOWN') + '.');
+          setText('aiMode', [k.active_decision_mode || 'UNKNOWN', ai.policy_profile || 'UNKNOWN'].join(' · '));
           setText('aiModel', k.active_ml_model || 'NO DATA');
           setText('aiModelAvail', k.model_availability || 'UNAVAILABLE');
           setText('aiInfluenceRate', k.ml_influence_rate_pct !== null && k.ml_influence_rate_pct !== undefined ? k.ml_influence_rate_pct + '%' : 'NO DATA');
@@ -902,7 +941,7 @@
                 det.style.borderRadius = '6px';
                 const sum = document.createElement('summary');
                 sum.style.cursor = 'pointer';
-                sum.textContent = row.visitor_id + ' | ' + row.stage + ' | ' + row.previous_tier + ' -> ' + row.final_tier + ' | ' + row.budget_status + ' | ' + row.decision_mode;
+                sum.textContent = row.visitor_id + ' | ' + row.stage + ' | ' + row.previous_tier + ' -> ' + row.final_tier + ' | ' + row.budget_status + ' | ' + (row.policy_profile || 'UNKNOWN') + ' · mode ' + (row.decision_mode || 'UNKNOWN');
                 det.appendChild(sum);
 
                 const box = document.createElement('div');
@@ -993,10 +1032,17 @@
               evBody.replaceChildren(wrap);
             }
           }
+          snapshots.set('ai', snapshot);
         }
       } catch (e) {
+        snapshots.delete('ai');
         ok = false;
+        for (const id of ['aiMode','aiModel','aiModelAvail','aiInfluenceRate','aiMlUpgrades',
+          'aiRuleUpgrades','aiBudgetBlocked','aiAvgLatency','aiFallbackCount','aiBudgetUtil',
+          'aiDecisionDetailsBody','aiEvalBody','aiEvalStatusBadge','aiSourceBadge','policy-context'])
+          document.getElementById(id).textContent = 'NO DATA';
       }
+      document.getElementById('refresh-warning').hidden = ok;
       return ok;
     }
 

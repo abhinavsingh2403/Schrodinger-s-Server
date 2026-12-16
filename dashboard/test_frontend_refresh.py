@@ -1,0 +1,35 @@
+"""Guard the dashboard's data-source labels and independent refresh paths."""
+from pathlib import Path
+
+
+def template(name):
+    return (Path(__file__).parent / "templates" / name).read_text(encoding="utf-8")
+
+
+def test_profile_and_engine_mode_are_distinct():
+    html = template("index.html")
+    assert "k.active_decision_mode || 'UNKNOWN', ai.policy_profile || 'UNKNOWN'" in html
+    assert "decData.source === 'SYNTHETIC'" in html
+    assert "LAB_DEMO_NOT_ML" in html
+    assert "P95 engine latency" in html
+    assert "ds.base_rate_pct * 10" not in html
+
+
+def test_refresh_handles_http_failures_and_recovers():
+    html = template("index.html")
+    assert "if (!response.ok) throw" in html
+    for key in ("ai", "arms", "dec"):
+        assert f"snapshots.delete('{key}')" in html
+    assert "updateTrace([])" in html
+    assert "getElementById('refresh-warning').hidden = ok" in html
+    poll = template("live.html").split("async function poll()", 1)[1].split("function renderSummary", 1)[0]
+    assert 'return gkStatus === "ONLINE"' not in poll
+    assert "return true;" in poll
+    assert "updateReadinessChecklist(available, gkStatus" in poll
+
+
+def test_late_evidence_responses_cannot_replace_newer_selection():
+    inspect = template("page_shell.html").split("async function inspectItem", 1)[1].split("function renderList", 1)[0]
+    success, failure = inspect.split("catch (e)")
+    assert success.index("await fetchJson") < success.index("request !== inspection") < success.index("const payload")
+    assert "request !== inspection" in failure

@@ -1276,9 +1276,9 @@ function updateReadinessChecklist(dbAvailable, gkOnline, sessionCount, scope) {
     val.style.color = isPass === true ? 'var(--text-primary)' : (isPass === false ? 'var(--invalid)' : 'var(--text-secondary)');
   };
 
-  setCheck('check-db-dot', 'check-db-val', dbAvailable, dbAvailable ? 'Pass (Reachable)' : 'Fail (Unreachable)');
+  setCheck('check-db-dot', 'check-db-val', dbAvailable, dbAvailable == null ? 'UNKNOWN' : dbAvailable ? 'Pass (Reachable)' : 'NO DATA');
   setCheck('check-gk-dot', 'check-gk-val', gkOnline === 'ONLINE' ? true : (gkOnline === 'UNAVAILABLE' ? false : null), gkOnline);
-  setCheck('check-sess-dot', 'check-sess-val', sessionCount > 0, sessionCount > 0 ? `Pass (${sessionCount} recorded)` : 'Fail (0 sessions)');
+  setCheck('check-sess-dot', 'check-sess-val', dbAvailable ? sessionCount > 0 : null, !dbAvailable ? 'UNKNOWN' : sessionCount > 0 ? `Pass (${sessionCount} recorded)` : 'Fail (0 sessions)');
   setCheck('check-prov-dot', 'check-prov-val', scope && scope !== 'UNKNOWN', scope && scope !== 'UNKNOWN' ? `Pass (${scope})` : 'UNKNOWN');
 }
 
@@ -1589,8 +1589,9 @@ async function poll() {
     }
 
     // Update Readiness Checklist
-    updateReadinessChecklist(true, gkStatus, totalSess, meta.scope);
-    return gkStatus === "ONLINE";
+    updateReadinessChecklist(available, gkStatus, totalSess, meta.scope);
+    // A stopped gatekeeper does not make the decision log unavailable.
+    return true;
 
   } catch (e) {
     const dotDash = el('dot-dash');
@@ -1606,7 +1607,7 @@ async function poll() {
     el('status-gk').textContent = 'Health unknown';
     el('dot-gk').className = 'status-dot neutral';
     el('empty').style.display = data?.sessions?.length ? 'none' : 'block';
-    updateReadinessChecklist(false, 'UNAVAILABLE', 0, 'UNKNOWN');
+    updateReadinessChecklist(null, 'UNKNOWN', null, 'UNKNOWN');
   }
 }
 

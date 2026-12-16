@@ -691,8 +691,16 @@ function setStatus(msg) {
   if (st) st.textContent = msg;
 }
 
+function showLoadStatus(results, label) {
+  const loaded = results.filter(result => result.status === 'fulfilled' && result.value.body?.status !== 'NO DATA').length;
+  setStatus(loaded ? label + ' · ' + loaded + ' of ' + results.length + ' sources loaded' : 'NO DATA · Sources unavailable');
+}
+
 async function fetchJson(url) {
   const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+  if (!res.ok && !(res.status === 404 && url.startsWith('/api/session/'))) {
+    throw new Error('HTTP ' + res.status);
+  }
   const body = await res.json();
   return { ok: res.ok, status: res.status, body };
 }
@@ -864,7 +872,9 @@ async function initEvidence() {
   const inspectorBody = el('div');
   inspectorCard.append(inspectorMeta, inspectorBody);
 
+  let inspection = 0;
   async function inspectItem(item) {
+    const request = ++inspection;
     selectedId = item.id;
     renderList();
     inspectorMeta.replaceChildren(el('p', `Loading ${item.id}...`, 'muted mono'));
@@ -872,6 +882,7 @@ async function initEvidence() {
 
     try {
       const res = await fetchJson(`/api/evidence/${encodeURIComponent(item.id)}`);
+      if (request !== inspection) return;
       const payload = res.body;
       inspectorMeta.replaceChildren();
       const topTitleRow = el('div', '', 'tools');
@@ -902,6 +913,7 @@ async function initEvidence() {
         inspectorBody.appendChild(treeWrap);
       }
     } catch (e) {
+      if (request !== inspection) return;
       inspectorMeta.replaceChildren(el('p', 'NO DATA · Failed to load evidence item.', 'muted mono'));
       inspectorBody.replaceChildren();
     }
@@ -953,7 +965,9 @@ async function initEvidence() {
 
   if (items.length > 0) {
     const requested = new URLSearchParams(location.search).get('id');
-    inspectItem(items.find(item=>item.id===requested) || items[0]);
+    const item = requested ? items.find(item=>item.id===requested) : items[0];
+    if (item) inspectItem(item);
+    else inspectorMeta.replaceChildren(el('p', 'Evidence not found. Select a record from the list.', 'muted'));
   }
 }
 
@@ -1510,7 +1524,7 @@ async function initSession() {
   const sData = sessRes.body;
   setBanner(sData ? sData.metadata : null);
   const sessions = (sData && Array.isArray(sData.sessions)) ? sData.sessions : [];
-  setStatus(`Loaded ${sessions.length} recorded sessions` + (sData?.recent_decision_limit ? ` (latest ${sData.recent_decision_limit} decisions)` : ""));
+  setStatus(sData.status !== 'ok' ? 'Decision database unavailable' : `Loaded ${sessions.length} recorded sessions` + (sData?.recent_decision_limit ? ` (latest ${sData.recent_decision_limit} decisions)` : ""));
 
   const container = el('div');
   const grid = el('div', '', 'grid-forensics');
@@ -1793,6 +1807,11 @@ async function initSession() {
       if (request !== loadNumber) return;
       timelineMeta.replaceChildren();
 
+      if (!res.ok) {
+        timelineMeta.replaceChildren(el('p', res.status === 404 ? 'Session not found. Select another session.' : 'Session unavailable.', 'muted'));
+        inspectorBody.replaceChildren(el('p', 'NO DATA', 'muted'));
+        return;
+      }
       const sessMeta = sessions.find(x => x.session_id === sessionId) || {};
       currentSessionMeta = sessMeta;
       const visitorId = sessMeta.visitor_id || 'UNKNOWN';
@@ -1803,7 +1822,7 @@ async function initSession() {
       identity.append(el('summary', 'Session …' + sessionId.slice(-8) + ' · View identifiers'),
         el('p', sessionId, 'mono'), makeCopyButton(sessionId, 'Copy Session ID'));
       const visitorLink = el('a', 'Visitor …' + visitorId.slice(-8) + (returningVisitor ? ' · Returning' : '') + ' →');
-      visitorLink.href = '/visitors?id=' + encodeURIComponent(visitorId);
+      if (visitorId !== 'UNKNOWN') visitorLink.href = '/visitors?id=' + encodeURIComponent(visitorId);
       timelineMeta.append(visitorLink,identity,el('small','Recorded decisions only. Command details are unavailable.'));
 
       const decisions = (sData && Array.isArray(sData.decisions)) ? sData.decisions : [];
@@ -2005,7 +2024,7 @@ async function initVisitors() {
   const sData = sessRes.body;
   setBanner(sData ? sData.metadata : null);
   const sessions = (sData && Array.isArray(sData.sessions)) ? sData.sessions : [];
-  setStatus("Loaded sessions for visitor clustering" + (sData?.recent_decision_limit ? ` (latest ${sData.recent_decision_limit} decisions)` : ""));
+  setStatus(sData.status !== 'ok' ? 'Decision database unavailable' : "Loaded sessions for visitor clustering"  + (sData?.recent_decision_limit ? ` (latest ${sData.recent_decision_limit} decisions)` : ""));
 
   const container = el('div');
 
@@ -2480,7 +2499,7 @@ async function initDeception() {
 
   const proofMeta = switchRes ? switchRes.body : null;
   setBanner(proofMeta, 'LAB_DEMO_NOT_ML');
-  setStatus("Loaded deception architecture and observed rules");
+  showLoadStatus(settled, 'Deception architecture and evidence');
 
   const container = el('div');
 
@@ -2879,7 +2898,7 @@ async function initLab() {
 
   const progMeta = progRes ? progRes.body : null;
   setBanner(progMeta);
-  setStatus('Loaded laboratory verification telemetry');
+  showLoadStatus(settled, 'Laboratory telemetry');
 
   const container = el('div');
 
@@ -2928,7 +2947,7 @@ async function initLab() {
   const comps = [
     ['Cowrie Sensor', 'SSH deception listener & telemetry extractor', 'Local service', 'NOT CHECKED (SSH protocol requires probe)', 'badge'],
     ['Gatekeeper Policy Engine', 'Decision service (S1–S5 policy evaluation)', 'Local service', gkStatus, gkBadgeClass],
-    ['SQLite Audit Store', 'Persistent append-only decision_log schema', 'Local filesystem (gatekeeper.db)', dbStatus, dbBadgeClass],
+    ['SQLite Audit Store', 'Persistent append-only decision_log schema', 'Configured SQLite database', dbStatus, dbBadgeClass],
     ['Verification Dashboard', 'Offline research artifact inspector & telemetry UI', 'Local service', dashStatus, dashBadgeClass]
   ];
 
@@ -3094,19 +3113,24 @@ function reportView(text) {
 async function showReports(ids) {
   const content = document.getElementById('content');
   content.replaceChildren();
+  let loaded = 0;
   for (const id of ids) {
     const card = el('section', '', 'card');
     content.appendChild(card);
     try {
       const {body} = await fetchJson('/api/evidence/' + id);
-      setBanner(body);
+      if (body.data == null) throw new Error('No report');
+      if (!loaded) setBanner(body);
       card.append(el('h2', body.title || id), makeBadgeRow(body));
       card.appendChild(body.kind === 'markdown' ? reportView(body.data.text) : renderJsonTree(body.data));
     } catch {
-      card.appendChild(el('p', 'NO DATA'));
+      card.appendChild(el('p', id + ' · NO DATA'));
+      continue;
     }
+    loaded++;
   }
-  setStatus('Evidence request complete');
+  if (!loaded) setBanner(null);
+  setStatus(loaded ? loaded + ' of ' + ids.length + ' reports loaded' : 'NO DATA · Reports unavailable');
 }
 
 function evidenceLink(label, href) {
