@@ -555,6 +555,11 @@ body.presentation-mode .kpi-value { font-size: 36px; }
 .grid-forensics .scrubber-node-dot.active{background:var(--ink);color:#07141b;box-shadow:0 0 0 5px #ffffff1c,0 0 24px color-mix(in srgb,var(--ink) 35%,transparent)}
 .replay-arc{position:absolute;left:-50%;top:0;width:100%;height:100%;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;pointer-events:none}
 .replay-arc path{vector-effect:non-scaling-stroke}
+.scrubber-stage-node{container-type:inline-size}
+.replay-arrow{position:absolute;left:0;top:var(--mid);width:10px;height:10px;pointer-events:none;
+  border:solid var(--ink);border-width:3px 3px 0 0;
+  transform:translate(-50%,-50%) rotate(calc(45deg + atan2(var(--rise),63cqw)))}
+.scrubber-stage-node.future .replay-arrow{opacity:.55}
 .scrubber-stage-node.future .replay-arc{stroke-dasharray:5 7;opacity:.45}
 .scrubber-stage-node.future .scrubber-node-dot{border-style:dotted}
 .replay-caption{font-size:12px;color:#b6c8d7}
@@ -566,9 +571,9 @@ body.presentation-mode .kpi-value { font-size: 36px; }
 #forensics-scrubber-box .replay-controls button:disabled{opacity:.5;cursor:default}
 #escalation-callout{flex-wrap:wrap;gap:8px;line-height:1.5;font-size:13px}
 @media(prefers-reduced-motion:no-preference){
-  .scrubber-stage-node.advancing .replay-arc path{stroke-dasharray:1;animation:draw-hop var(--hop) ease-in-out both}
+  .scrubber-stage-node.advancing .replay-arrow{animation:draw-hop var(--hop) ease-out}
   .scrubber-stage-node.advancing .active{animation:receive-hop .32s var(--hop) ease-out}
-  @keyframes draw-hop{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  @keyframes draw-hop{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
   @keyframes receive-hop{50%{transform:translate(-50%,-50%) scale(1.16)}}
 }
 @media(max-width:600px){
@@ -1711,9 +1716,15 @@ async function initSession() {
     svg.setAttribute('preserveAspectRatio','none');
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('d', `M0 ${lane(from)} C58 ${lane(from)} 42 ${lane(to)} 100 ${lane(to)}`);
-    path.setAttribute('pathLength','1');
     svg.appendChild(path);
-    return svg;
+    // The cubic's midpoint is halfway between lanes. Match its tangent at t = 0.5.
+    const arrow = el('span', '', 'replay-arrow');
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.style.setProperty('--mid', (lane(from) + lane(to)) / 2 + '%');
+    arrow.style.setProperty('--rise', (lane(to) - lane(from)) * 3 + 'px');
+    const hop = document.createDocumentFragment();
+    hop.append(svg, arrow);
+    return hop;
   }
 
   function setScrubberIndex(idx) {

@@ -55,3 +55,12 @@ def test_replay_connects_observed_decisions_without_filling_missing_tiers():
     assert "slider.disabled = playBtn.disabled = speedBtn.disabled = !last" in shell
     assert "if (scrubberIndex === currentDecisions.length - 1) setScrubberIndex(0)" in shell
     assert "scrubberTrackHoriz.children[scrubberIndex].focus" in shell
+
+
+def test_replay_arrows_leave_completed_connectors_solid():
+    shell = template("page_shell.html")
+    hop = shell.split("function drawHop(from, to)", 1)[1].split("function setScrubberIndex", 1)[0]
+    assert "hop.append(svg, arrow)" in hop
+    assert "pathLength" not in hop
+    assert ".advancing .replay-arrow" in shell
+    assert ".advancing .replay-arc path{stroke-dasharray" not in shell
