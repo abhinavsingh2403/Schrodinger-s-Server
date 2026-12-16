@@ -1,0 +1,227 @@
+/* Scoped Magic Bento layout & dark glass theme for /, /mission, and /session */
+
+body[data-magic-bento='1'] :is(.card, .cyber-card, .tour-box, .galaxy-card, .pipeline-card, .context-inspector-panel, .scrubber-card)::after {
+  display: none !important;
+}
+
+.mb-bento-card {
+  --mb-glow-rgb: 115, 158, 201;
+  --mb-glow-alpha: 0.72;
+  --mb-spot-alpha: 0.085;
+  --mb-spot-size: 300px;
+  --mb-border-size: 240px;
+  --mb-x: -999px;
+  --mb-y: -999px;
+  --mb-near: 0;
+  --mb-hot: 0;
+  --glow-x: 50%;
+  --glow-y: 50%;
+  --glow-intensity: 0;
+  --glow-radius: 300px;
+  border-radius: 18px !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  position: relative;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.mb-bento-card > :not(.magic-bento__light):not(.magic-bento__border):not(.mb-bento-fx) {
+  position: relative;
+  z-index: 2;
+}
+
+.mb-bento-card .magic-bento__light {
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.mb-bento-card .magic-bento__border {
+  z-index: 4;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+}
+
+.mb-bento-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mb-bento-particle {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.mb-bento-ripple {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(115, 158, 201, 0.34) 0%, rgba(255, 232, 219, 0.14) 45%, transparent 72%);
+  pointer-events: none;
+}
+
+.mb-global-spotlight {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 560px;
+  height: 560px;
+  margin-left: -280px;
+  margin-top: -280px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(115, 158, 201, 0.09) 0%,
+    rgba(115, 158, 201, 0.04) 36%,
+    transparent 70%
+  );
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* Dashboard (/) Bento Grid */
+.mb-bento-home .kpis-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.mb-bento-home .grid-12 {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 16px;
+  margin-bottom: 16px;
+  align-items: stretch;
+}
+
+.mb-bento-home .grid-12 > .cyber-card {
+  grid-column: auto !important;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.mb-bento-home > section.trace,
+.mb-bento-home > #aiIntelligenceSection,
+.mb-bento-home > .cyber-card {
+  margin-bottom: 16px;
+}
+
+/* Mission Control (/mission) Bento Grid */
+.mb-bento-mission {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.mb-bento-mission > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-bottom: 0 !important;
+}
+
+.mb-bento-mission > .kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.mb-bento-mission > #sec-pipeline {
+  grid-column: span 7;
+}
+
+.mb-bento-mission > #readiness-card {
+  grid-column: span 5;
+}
+
+.mb-bento-mission > #breakdown-card {
+  grid-column: span 7;
+}
+
+.mb-bento-mission > #transitions-card {
+  grid-column: span 5;
+}
+
+/* Session Forensics (/session) Bento Grid */
+.mb-bento-forensics.grid-forensics {
+  display: grid;
+  grid-template-columns: minmax(270px, 4fr) minmax(0, 8fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.mb-bento-forensics.grid-forensics > .card {
+  min-width: 0;
+}
+
+@media (max-width: 1099px) {
+  .mb-bento-home .kpis-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1023px) {
+  .mb-bento-home .grid-12 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mb-bento-mission {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .mb-bento-mission > #sec-pipeline,
+  .mb-bento-mission > #readiness-card,
+  .mb-bento-mission > #breakdown-card,
+  .mb-bento-mission > #transitions-card {
+    grid-column: 1 / -1;
+  }
+
+  .mb-bento-mission > .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .mb-bento-forensics.grid-forensics {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+}
+
+@media (max-width: 600px) {
+  .mb-bento-home .kpis-grid,
+  .mb-bento-mission > .kpis {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (hover: none), (pointer: coarse) {
+  .mb-global-spotlight,
+  .mb-bento-fx,
+  .magic-bento__light,
+  .magic-bento__border {
+    display: none !important;
+  }
+
+  .mb-bento-card {
+    transform: none !important;
+    will-change: auto;
+  }
+}

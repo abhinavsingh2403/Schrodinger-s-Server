@@ -37,3 +37,6 @@ sensor/personas/
 *.sqlite*
 state/
 sensor/state/
+
+# React + React Bits UI build workspace
+ui/node_modules/

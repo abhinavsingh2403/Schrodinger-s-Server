@@ -1,4 +1,6 @@
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="/ui/pillnav.bundle.css">
+<script src="/ui/pillnav.bundle.js" defer></script>
 <style>
 @font-face{font-family:Manrope;src:url(/landing/assets/manrope.woff2) format('woff2');font-display:swap}
 @media screen {
@@ -95,168 +97,12 @@
     border: 0;
     background: transparent;
     display: flex;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: center;
     gap: 10px;
     overflow: visible;
   }
-  .pill-brand-btn,
-  .pill-action-btn {
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    margin: 0;
-    border-radius: 50%;
-    flex: 0 0 auto;
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    color: #D5DCE6;
-    background: rgba(8, 10, 14, 0.74);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
-    backdrop-filter: blur(20px) saturate(140%);
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
-    transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
-  }
-  .pill-brand-btn svg {
-    width: 22px;
-    height: 22px;
-    display: block;
-    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .pill-brand-btn:hover svg,
-  .pill-brand-btn:focus-visible svg {
-    transform: rotate(180deg);
-  }
-  .pill-action-btn svg { width: 19px; height: 19px; display: block; }
-  .pill-brand-btn:hover,
-  .pill-action-btn:hover {
-    border-color: rgba(255, 255, 255, 0.24);
-    color: #FFFFFF;
-    background: rgba(86, 130, 177, 0.24);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
-  }
-  .pill-action-btn.active {
-    border-color: rgba(255, 255, 255, 0.24);
-    color: #FFFFFF;
-    background: rgba(86, 130, 177, 0.32);
-  }
-  .pill-capsule {
-    border-radius: 9999px;
-    padding: 5px;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    background: rgba(8, 10, 14, 0.74);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
-    backdrop-filter: blur(20px) saturate(140%);
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
-  }
-  body .topnav a.pill-item {
-    border-radius: 9999px;
-    padding: 8px 16px;
-    position: relative;
-    overflow: hidden;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    font: 600 13px/1.25 Manrope, system-ui, sans-serif;
-    letter-spacing: -0.01em;
-    white-space: nowrap;
-    text-decoration: none;
-    color: #D5DCE6;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    box-shadow: none;
-    transition: border-color 0.2s ease, background 0.2s ease;
-  }
-  body .topnav a.pill-item.active,
-  body .topnav a.pill-item[aria-current] {
-    background: rgba(86, 130, 177, 0.28);
-    border-color: rgba(115, 158, 201, 0.45);
-    color: #FFFFFF;
-    box-shadow: none;
-  }
-  .pill-hover-circle {
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    width: 140%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: #5682B1;
-    transform: translate(-50%, 62%) scale(0);
-    transform-origin: 50% 100%;
-    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-    pointer-events: none;
-    z-index: 1;
-  }
-  .pill-label-stack { position: relative; z-index: 2; display: inline-block; overflow: hidden; line-height: 1.25; }
-  .pill-label { display: block; color: #D5DCE6; transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
-  .pill-item.active .pill-label { color: #FFFFFF; }
-  .pill-label-hover {
-    position: absolute;
-    inset: 0;
-    display: block;
-    transform: translateY(115%);
-    color: #FFFFFF;
-    font-weight: 700;
-    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .pill-active-dot {
-    position: absolute;
-    bottom: 4px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: #FFE8DB;
-    z-index: 3;
-    pointer-events: none;
-  }
-  body .topnav a.pill-item:hover,
-  body .topnav a.pill-item:focus-visible {
-    text-decoration: none;
-    border-color: rgba(115, 158, 201, 0.45);
-    box-shadow: none;
-  }
-  body .topnav a.pill-item:hover .pill-hover-circle,
-  body .topnav a.pill-item:focus-visible .pill-hover-circle {
-    transform: translate(-50%, 35%) scale(1.15);
-  }
-  body .topnav a.pill-item:hover .pill-label,
-  body .topnav a.pill-item:focus-visible .pill-label { transform: translateY(-115%); }
-  body .topnav a.pill-item:hover .pill-label-hover,
-  body .topnav a.pill-item:focus-visible .pill-label-hover { transform: translateY(0); }
-
-  .pill-tooltip {
-    position: absolute;
-    top: calc(100% + 10px);
-    left: 50%;
-    transform: translateX(-50%) translateY(-4px);
-    padding: 4px 10px;
-    border-radius: 8px;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1.3;
-    color: #F2EFEA;
-    background: rgba(8, 10, 14, 0.94);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
-    white-space: nowrap;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.16s ease, transform 0.16s ease;
-    z-index: 70;
-  }
-  .pill-action-btn:hover .pill-tooltip,
-  .pill-action-btn:focus-visible .pill-tooltip { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   /* Page Stage & Transitions */
   @view-transition { navigation: auto; }
@@ -396,13 +242,13 @@
   body table td { border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
   body table tbody tr:hover { background: rgba(86, 130, 177, 0.14); }
 
-  body :is(input, select, button) {
+  body :is(input, select, button:not(.pill-nav__logo-link)) {
     border-radius: 8px;
     border: 1px solid rgba(255, 255, 255, 0.11);
     background: rgba(6, 8, 12, 0.78);
     color: var(--text-primary);
   }
-  body button:not(.pill-brand-btn):not(.pill-action-btn):hover {
+  body button:not(.pill-nav__logo-link):hover {
     border-color: rgba(115, 158, 201, 0.45);
     background: rgba(20, 26, 36, 0.9);
   }
@@ -441,28 +287,15 @@
   #switcher a[aria-current] { color: var(--accent); }
 
   @media (max-width: 960px) {
-    html body { --nav-pad-top: 132px; padding-top: var(--nav-pad-top, 132px); }
-    body nav.topnav { top: 10px; flex-wrap: wrap; }
-    .pill-capsule { flex-wrap: wrap; justify-content: center; border-radius: 22px; max-width: 100%; }
+    body nav.topnav { top: 10px; flex-wrap: nowrap; }
   }
-  @media (min-width: 781px) { #switcher .present-copy { display: none; } }
   @media (max-width: 540px) {
-    html body { --nav-pad-top: 168px; padding-top: var(--nav-pad-top, 168px); }
-    body nav.topnav { gap: 6px; }
-    .pill-brand-btn, .pill-action-btn { width: 38px; height: 38px; }
-    .pill-brand-btn { order: 1; }
-    .pill-action-btn { order: 2; }
-    .pill-capsule { order: 3; width: 100%; }
-    body .topnav a.pill-item { padding: 7px 11px; font-size: 12px; }
+    body nav.topnav { gap: 6px; flex-wrap: nowrap; }
     body header:is(.page-head, .mission-head, #banner) { padding: 18px; gap: 10px; min-height: 120px; }
     body header h1 { overflow-wrap: anywhere; }
   }
   @media (prefers-reduced-motion: reduce) {
     @view-transition { navigation: none; }
-    .pill-hover-circle, .pill-label-hover { display: none !important; }
-    .pill-brand-btn:hover svg, .pill-brand-btn:focus-visible svg { transform: none !important; }
-    body .topnav a.pill-item:hover .pill-label, body .topnav a.pill-item:focus-visible .pill-label { transform: none !important; color: #FFFFFF; }
-    body .topnav a.pill-item:hover, body .topnav a.pill-item:focus-visible { background: #5682B1; color: #FFFFFF; }
     .page-stage { animation: none !important; }
     .page-stage.is-leaving { opacity: 1; transform: none; transition: none !important; }
     body :is(.card, .cyber-card, .tour-box, .galaxy-card, .pipeline-card, .context-inspector-panel, .scrubber-card)::after { display: none !important; }
@@ -488,50 +321,11 @@
 }
 </style>
 <script>
-document.addEventListener('DOMContentLoaded', () => {
+(() => {
+function initObservatory() {
   const nav = document.querySelector('.topnav');
-  if (!nav) return;
-
-  const SVG_NS = 'http://www.w3.org/2000/svg';
-  function svgEl(tag, attrs) {
-    const node = document.createElementNS(SVG_NS, tag);
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-    return node;
-  }
-  function makeBrandSvg() {
-    const svg = svgEl('svg', {
-      viewBox: '0 0 24 24', width: '22', height: '22', fill: 'none',
-      stroke: 'currentColor', 'stroke-width': '1.6',
-      'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true'
-    });
-    svg.appendChild(svgEl('ellipse', { cx: '12', cy: '12', rx: '9', ry: '3.8', transform: 'rotate(0 12 12)' }));
-    svg.appendChild(svgEl('ellipse', { cx: '12', cy: '12', rx: '9', ry: '3.8', transform: 'rotate(60 12 12)' }));
-    svg.appendChild(svgEl('ellipse', { cx: '12', cy: '12', rx: '9', ry: '3.8', transform: 'rotate(120 12 12)' }));
-    svg.appendChild(svgEl('circle', { cx: '12', cy: '12', r: '1.5', fill: 'currentColor', stroke: 'none' }));
-    return svg;
-  }
-  function makeSearchSvg() {
-    const svg = svgEl('svg', {
-      viewBox: '0 0 24 24', width: '19', height: '19', fill: 'none',
-      stroke: 'currentColor', 'stroke-width': '1.8',
-      'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true'
-    });
-    svg.appendChild(svgEl('circle', { cx: '11', cy: '11', r: '7' }));
-    svg.appendChild(svgEl('line', { x1: '16.5', y1: '16.5', x2: '21', y2: '21' }));
-    return svg;
-  }
-  function makePresSvg() {
-    const svg = svgEl('svg', {
-      viewBox: '0 0 24 24', width: '19', height: '19', fill: 'none',
-      stroke: 'currentColor', 'stroke-width': '1.8',
-      'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true'
-    });
-    svg.appendChild(svgEl('rect', { x: '2', y: '4', width: '20', height: '13', rx: '2' }));
-    svg.appendChild(svgEl('line', { x1: '8', y1: '21', x2: '16', y2: '21' }));
-    svg.appendChild(svgEl('line', { x1: '12', y1: '17', x2: '12', y2: '21' }));
-    svg.appendChild(svgEl('polygon', { points: '10 8 15 10.5 10 13' }));
-    return svg;
-  }
+  if (!nav || nav.dataset.observatoryInit === '1') return;
+  nav.dataset.observatoryInit = '1';
 
   // Build Jump-to Switcher Dialog before transforming nav links so dialog clones clean link labels.
   const dialog = document.createElement('dialog');
@@ -558,6 +352,10 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.append(dialog);
 
   const present = document.getElementById('btn-presentation-mode');
+  if (present) {
+    present.hidden = true;
+    document.body.append(present);
+  }
   const copy = document.createElement('button');
   copy.className = 'present-copy';
   copy.onclick = () => { dialog.close(); if (present) present.click(); };
@@ -579,16 +377,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (target && e.key === 'ArrowDown') { e.preventDefault(); target.focus(); }
   };
 
-  const openBtn = document.createElement('button');
-  openBtn.type = 'button';
-  openBtn.className = 'pill-action-btn';
-  openBtn.setAttribute('aria-label', 'Jump to page (/)');
-  openBtn.setAttribute('aria-haspopup', 'dialog');
-  const openTip = document.createElement('span');
-  openTip.className = 'pill-tooltip';
-  openTip.textContent = 'Jump to /';
-  openBtn.replaceChildren(makeSearchSvg(), openTip);
-  openBtn.onclick = () => {
+  function openSwitcher() {
     copy.textContent = present ? (present.getAttribute('aria-label') || 'Presentation Mode') : 'Presentation Mode';
     sections.replaceChildren();
     for (const heading of document.querySelectorAll('h2')) {
@@ -607,7 +396,7 @@ document.addEventListener('DOMContentLoaded', () => {
     dialog.showModal();
     filter();
     input.focus();
-  };
+  }
 
   document.addEventListener('keydown', e => {
     if (dialog.open) {
@@ -620,74 +409,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (e.key === '/' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.target.closest('input,textarea,select,[contenteditable]')) {
       e.preventDefault();
-      openBtn.click();
+      openSwitcher();
     }
   }, true);
-
-  // Build Floating Pill Navbar
-  const brandBtn = document.createElement('button');
-  brandBtn.type = 'button';
-  brandBtn.className = 'pill-brand-btn';
-  brandBtn.setAttribute('aria-label', "Schrodinger's Server Dashboard");
-  brandBtn.appendChild(makeBrandSvg());
-
-  const capsule = document.createElement('div');
-  capsule.className = 'pill-capsule';
-  for (const link of Array.from(nav.querySelectorAll('a'))) {
-    const labelText = (link.textContent || '').trim();
-    link.classList.add('pill-item');
-    const circle = document.createElement('span');
-    circle.className = 'pill-hover-circle';
-    circle.setAttribute('aria-hidden', 'true');
-    const stack = document.createElement('span');
-    stack.className = 'pill-label-stack';
-    const label = document.createElement('span');
-    label.className = 'pill-label';
-    label.textContent = labelText;
-    const hoverLabel = document.createElement('span');
-    hoverLabel.className = 'pill-label-hover';
-    hoverLabel.setAttribute('aria-hidden', 'true');
-    hoverLabel.textContent = labelText;
-    stack.append(label, hoverLabel);
-    const parts = [circle, stack];
-    if (link.classList.contains('active')) {
-      const dot = document.createElement('span');
-      dot.className = 'pill-active-dot';
-      dot.setAttribute('aria-hidden', 'true');
-      parts.push(dot);
-    }
-    link.replaceChildren(...parts);
-    capsule.appendChild(link);
-  }
-
-  const navParts = [brandBtn, capsule, openBtn];
-  if (present) {
-    const labelText = (present.textContent || 'Presentation Mode').trim();
-    present.className = 'pill-action-btn';
-    present.style.marginLeft = '0';
-    present.setAttribute('aria-label', labelText);
-    const tip = document.createElement('span');
-    tip.className = 'pill-tooltip';
-    tip.textContent = labelText;
-    present.replaceChildren(makePresSvg(), tip);
-    navParts.push(present);
-  }
-  nav.replaceChildren(...navParts);
-  nav.classList.add('enhanced');
-
-  function syncNavPadding() {
-    if (document.body.classList.contains('presentation-mode')) return;
-    const h = nav.getBoundingClientRect().height;
-    if (h > 0) {
-      const topGap = window.innerWidth <= 960 ? 10 : 14;
-      document.body.style.setProperty('--nav-pad-top', (Math.ceil(h) + topGap + 16) + 'px');
-    }
-  }
-  syncNavPadding();
-  window.addEventListener('resize', () => { requestAnimationFrame(syncNavPadding); }, { passive: true });
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(syncNavPadding).catch(() => {});
-  }
 
   // Page Transitions
   const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -708,11 +432,68 @@ document.addEventListener('DOMContentLoaded', () => {
     stage.classList.add('is-leaving');
     navTimer = setTimeout(() => { navTimer = 0; window.location.href = url.href; }, 140);
   }
-  brandBtn.addEventListener('click', (e) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    e.preventDefault();
-    navigateWithTransition('/');
-  });
+
+  // Mount React Bits PillNav inside .topnav with only the Search trigger on the left and 6 routes.
+  const navLinks = Array.from(nav.querySelectorAll('a'));
+  const navItems = navLinks.map(link => ({
+    label: (link.textContent || '').trim(),
+    href: link.getAttribute('href') || '/'
+  }));
+  const activeLink = navLinks.find(link => link.classList.contains('active') || link.getAttribute('aria-current') === 'page');
+  const activeHref = activeLink ? (activeLink.getAttribute('href') || window.location.pathname) : window.location.pathname;
+
+  function syncNavPadding() {
+    if (document.body.classList.contains('presentation-mode')) return;
+    const h = nav.getBoundingClientRect().height;
+    if (h > 0) {
+      const topGap = window.innerWidth <= 960 ? 10 : 14;
+      document.body.style.setProperty('--nav-pad-top', (Math.ceil(h) + topGap + 16) + 'px');
+    }
+  }
+
+  function tryMountPillNav() {
+    if (typeof window.mountSchrodingerPillNav !== 'function') return false;
+    try {
+      window.mountSchrodingerPillNav({
+        nav,
+        items: navItems,
+        activeHref,
+        onSearchClick: openSwitcher,
+        onNavigate: navigateWithTransition
+      });
+    } catch (_) {
+      return false;
+    }
+    syncNavPadding();
+    requestAnimationFrame(syncNavPadding);
+    return true;
+  }
+
+  if (!tryMountPillNav()) {
+    window.__schrodingerPendingNav = () => { tryMountPillNav(); };
+  }
+
+  function tryMountMagicBento() {
+    if (typeof window.mountSchrodingerMagicBento !== 'function') return false;
+    try {
+      window.mountSchrodingerMagicBento({ pathname: window.location.pathname });
+    } catch (_) {
+      return false;
+    }
+    return true;
+  }
+
+  if (!tryMountMagicBento()) {
+    window.__schrodingerPendingBento = () => { tryMountMagicBento(); };
+  }
+
+  syncNavPadding();
+  requestAnimationFrame(syncNavPadding);
+  window.addEventListener('resize', () => { requestAnimationFrame(syncNavPadding); }, { passive: true });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(syncNavPadding).catch(() => {});
+  }
+
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -739,7 +520,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   if (!reducedQuery.matches) {
     document.addEventListener('pointermove', (ev) => {
-      if (reducedQuery.matches) return;
+      if (reducedQuery.matches || document.body.dataset.magicBento === '1') {
+        clearActiveCard();
+        return;
+      }
       const card = ev.target && ev.target.closest ? ev.target.closest(cardSelector) : null;
       if (activeCard && activeCard !== card) activeCard.style.setProperty('--spot-o', '0');
       activeCard = card;
@@ -867,5 +651,11 @@ document.addEventListener('DOMContentLoaded', () => {
       else if (!reducedQuery.matches && !rafId) { rafId = requestAnimationFrame(draw); }
     });
   } catch (_) {}
-});
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initObservatory);
+} else {
+  initObservatory();
+}
+})();
 </script>

@@ -1,0 +1,188 @@
+.pillnav-host {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.schrodinger-pillnav.pill-nav {
+  --pn-surface: rgba(8, 10, 14, 0.74);
+  --pn-solid: #080a0e;
+  --pn-blur: blur(20px) saturate(140%);
+  --pn-edge: rgba(255, 255, 255, 0.11);
+  --pn-rim: transparent;
+  --pn-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  --pn-text: #D5DCE6;
+  --pn-strong: #FFFFFF;
+  --pn-pill: #5682B1;
+  --pn-pill-ink: #FFFFFF;
+  --pn-pill-shadow: none;
+  --pn-dot: #FFE8DB;
+  --pn-ring: rgba(115, 158, 201, 0.85);
+  --pn-tile: rgba(255, 255, 255, 0.05);
+  --pn-tile-rim: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --pn-h: 44px;
+  --pn-pad: 4px;
+  --pn-inner: 36px;
+  --pn-x: 15px;
+  --pn-font: 13px;
+  --pn-gap: 10px;
+  --pn-mark: 19px;
+  --pn-item-gap: 4px;
+
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  font-family: Manrope, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.schrodinger-pillnav .pill-nav__rim {
+  display: none;
+}
+
+.schrodinger-pillnav {
+  --pn-pill: #FFFFFF;
+  --pn-pill-ink: #040609;
+}
+
+.schrodinger-pillnav .pill-nav__logo {
+  flex: 0 0 auto;
+  width: var(--pn-h);
+  height: var(--pn-h);
+  border-radius: 50%;
+  background: rgba(8, 10, 14, 0.74);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.schrodinger-pillnav .pill-nav__logo:hover,
+.schrodinger-pillnav .pill-nav__logo:focus-within {
+  border-color: rgba(255, 255, 255, 0.9);
+  background: #FFFFFF;
+}
+
+.schrodinger-pillnav .pill-nav__logo-link,
+.schrodinger-pillnav button.pill-nav__logo-link {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #D5DCE6;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.schrodinger-pillnav .pill-nav__logo:hover .pill-nav__logo-link,
+.schrodinger-pillnav button.pill-nav__logo-link:hover,
+.schrodinger-pillnav button.pill-nav__logo-link:focus-visible {
+  color: #040609;
+  background: transparent;
+  border-color: transparent;
+}
+
+.schrodinger-pillnav .pill-nav__bar {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  height: var(--pn-h);
+  padding: var(--pn-pad);
+  border-radius: 9999px;
+  background: rgba(8, 10, 14, 0.74);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.schrodinger-pillnav .pill-nav__bar::-webkit-scrollbar {
+  display: none;
+}
+
+.schrodinger-pillnav .pill-nav__track {
+  position: relative;
+  height: 100%;
+  width: max-content;
+  min-width: 100%;
+}
+
+.schrodinger-pillnav .pill-nav__list {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.schrodinger-pillnav .pill-nav__slot {
+  flex: 0 0 auto;
+}
+
+.schrodinger-pillnav[data-items='pill'] .pill-nav__item {
+  height: 100%;
+  padding: 0 var(--pn-x);
+  border: 0;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  color: #D5DCE6;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.schrodinger-pillnav[data-items='pill'] .pill-nav__item[aria-current='page'] {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.11);
+  color: #FFFFFF;
+}
+
+.schrodinger-pillnav[data-items='pill'] .pill-nav__item:hover,
+.schrodinger-pillnav[data-items='pill'] .pill-nav__item:focus-visible {
+  text-decoration: none;
+  border: 0;
+}
+
+.schrodinger-pillnav .pill-nav__fill {
+  background: #FFFFFF;
+}
+
+.schrodinger-pillnav .pill-nav__face-alt {
+  color: #040609;
+  font-weight: 700;
+}
+
+.schrodinger-pillnav .pill-nav__dot {
+  background: #FFE8DB;
+  bottom: 3px;
+}
+
+.schrodinger-pillnav[data-dot-lit] .pill-nav__dot {
+  background: #040609;
+}
+
+@media (max-width: 640px) {
+  .schrodinger-pillnav.pill-nav {
+    --pn-gap: 8px;
+    --pn-h: 40px;
+    --pn-inner: 32px;
+    --pn-x: 12px;
+    --pn-font: 12px;
+    --pn-mark: 17px;
+  }
+}
