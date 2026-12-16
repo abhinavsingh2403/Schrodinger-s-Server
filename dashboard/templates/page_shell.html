@@ -601,7 +601,9 @@ body .card:fullscreen{overflow:auto;max-height:none;padding:clamp(18px,5vw,96px)
 </style>
 </head>
 <body>
+<canvas id="vanta-fog-bg" aria-hidden="true"></canvas>
 <nav class="topnav" aria-label="Dashboard">{{primary}} <button id="btn-presentation-mode">Presentation Mode</button></nav>
+<div class="page-stage" style="max-width: 1280px; margin: 0 auto;">
 
 <main>
   <header class="page-head">
@@ -620,6 +622,7 @@ body .card:fullscreen{overflow:auto;max-height:none;padding:clamp(18px,5vw,96px)
   <div id="foot-left">SCHRÖDINGER'S SERVER &bull; RESEARCH DEFENSE ARTIFACT</div>
   <div id="foot-right">Scope: UNKNOWN &bull; Profile: UNKNOWN &bull; Mode: Loopback</div>
 </footer>
+</div>
 
 <script>
 'use strict';
@@ -2718,9 +2721,44 @@ async function initDeception() {
   ruleCard.append(ruleInspector, ruleButtonsWrap);
   container.appendChild(ruleCard);
 
-  // Section 3: "Same server, two personalities" T1/T2 cards & matched resource comparison
-  const personaCard = el('section', '', 'card');
-  personaCard.appendChild(el('h2', 'Same Server, Two Personalities: T1 Lite vs T2 Hardened'));
+  // Section 3: Interactive 3D "Two Realities" + preserved T1/T2 measured resource comparison
+  if (!document.getElementById('two-realities-css')) {
+    const trCss = document.createElement('link');
+    trCss.id = 'two-realities-css';
+    trCss.rel = 'stylesheet';
+    trCss.href = '/static/two-realities/two-realities.css';
+    document.head.appendChild(trCss);
+  }
+
+  const twoRealitiesCard = el('section', '', 'card tr-card');
+  twoRealitiesCard.id = 'two-realities-section';
+  twoRealitiesCard.appendChild(el('h2', 'Two Realities'));
+  const twoRealitiesHost = el('div', '', 'tr-host');
+  const twoRealitiesLoading = el('p', 'Initializing Two Realities 3D comparison...', 'muted mono');
+  twoRealitiesHost.appendChild(twoRealitiesLoading);
+  twoRealitiesCard.appendChild(twoRealitiesHost);
+  container.appendChild(twoRealitiesCard);
+
+  const switchDecisions = Array.isArray(switchRes?.body?.data?.decisions)
+    ? switchRes.body.data.decisions
+    : [];
+  const switchSourceLabel = (switchRes?.body?.data?.label) || 'LAB_DEMO_NOT_ML';
+
+  import('/static/two-realities/scene.js')
+    .then((mod) => {
+      twoRealitiesHost.replaceChildren();
+      mod.mountTwoRealities(twoRealitiesHost, {
+        decisions: switchDecisions,
+        sourceLabel: switchSourceLabel,
+      });
+    })
+    .catch(() => {
+      twoRealitiesLoading.textContent = 'Two Realities interactive module could not be loaded.';
+    });
+
+  // Preserved measured T1/T2 comparison & limitations directly beneath the visualization
+  const personaCard = el('section', '', 'card tr-research-card');
+  personaCard.appendChild(el('h3', 'Same Server, Two Personalities: T1 Lite vs T2 Hardened'));
 
   const pGrid = el('div', '', 'grid-2');
   pGrid.style.marginTop = '12px';
@@ -3110,23 +3148,52 @@ async function relatedEvidence(path) {
 }
 
 function enableFigureFocus() {
-  if(!document.fullscreenEnabled) return;
   for(const heading of document.querySelectorAll('#content .card > h2')){
     const panel = heading.parentElement;
+    const isTwoRealities = panel.classList.contains('tr-card');
+    if(!document.fullscreenEnabled && !isTwoRealities) continue;
     const expand = el('button','Expand ↗','expand-figure');
     const source = el('div','','figure-source');
     const update = () => {
-      const open = document.fullscreenElement === panel;
+      const open = document.fullscreenElement === panel || panel.classList.contains('is-expanded');
       expand.textContent = open ? 'Exit full screen' : 'Expand ↗';
       expand.setAttribute('aria-label', expand.textContent + ' · ' + heading.textContent);
+      expand.setAttribute('aria-expanded', String(open));
     };
     expand.onclick = async () => {
       source.textContent = document.getElementById('banner').textContent;
+      if(panel.classList.contains('is-expanded')){
+        panel.classList.remove('is-expanded');
+        panel.dispatchEvent(new CustomEvent('tr-expand-change', { detail: { expanded: false } }));
+        update();
+        return;
+      }
+      if(document.fullscreenElement === panel){
+        await document.exitFullscreen();
+        return;
+      }
       try {
-        if(document.fullscreenElement === panel) await document.exitFullscreen();
-        else await panel.requestFullscreen();
-      } catch { expand.textContent = 'Full screen unavailable'; }
+        if(!document.fullscreenEnabled) throw new Error('Fullscreen disabled');
+        await panel.requestFullscreen();
+      } catch {
+        if(isTwoRealities){
+          panel.classList.add('is-expanded');
+          panel.dispatchEvent(new CustomEvent('tr-expand-change', { detail: { expanded: true } }));
+          update();
+        } else {
+          expand.textContent = 'Full screen unavailable';
+        }
+      }
     };
+    if(isTwoRealities){
+      document.addEventListener('keydown', (e) => {
+        if(e.key === 'Escape' && panel.classList.contains('is-expanded')){
+          panel.classList.remove('is-expanded');
+          panel.dispatchEvent(new CustomEvent('tr-expand-change', { detail: { expanded: false } }));
+          update();
+        }
+      });
+    }
     panel.addEventListener('fullscreenchange',update);
     panel.prepend(expand,source);
     update();
