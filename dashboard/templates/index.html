@@ -290,15 +290,15 @@
         <div class="bar-bg"><div id="kpiBaseRateBar" class="bar-fill" style="width: 0%; background: #34d399;"></div></div>
       </div>
 
-      <!-- Card 3: Measured Tier Cost -->
+      <!-- Recorded benchmark, independent of the active session database. -->
       <div class="cyber-card">
         <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 11px; font-weight: 600; color: var(--subtle-gray); text-transform: uppercase;">Hardware Resources</span>
+          <span style="font-size: 11px; font-weight: 600; color: var(--subtle-gray); text-transform: uppercase;">Mean sensor memory</span>
           <span class="badge badge-recorded">RECORDED</span>
         </div>
         <div style="font-size: 24px; font-weight: 800; margin-top: 6px; color: #38bdf8;" class="font-mono" id="kpiYield">NOT MEASURED</div>
-        <div style="font-size: 11px; color: var(--subtle-gray);" class="font-mono" id="kpiYieldSub">Single-tier isolated cost: NOT MEASURED</div>
-        <div class="bar-bg"><div id="kpiYieldBar" class="bar-fill" style="width: 0%; background: #38bdf8;"></div></div>
+        <div style="font-size: 11px; color: var(--subtle-gray);" class="font-mono" id="kpiYieldSub">Checking recorded benchmark…</div>
+        <a style="font-size:12px" href="/evidence?id=cost_model">View benchmark →</a>
       </div>
 
       <!-- Card 4: Escalation Ratio -->
@@ -655,6 +655,23 @@
       if (!response.ok) throw new Error('HTTP ' + response.status);
       return response.json();
     }
+
+    async function loadSensorBenchmark() {
+      const memory = document.getElementById('kpiYield');
+      const detail = document.getElementById('kpiYieldSub');
+      try {
+        const {data} = await readPanel('/api/evidence/cost_model');
+        if (data?.sampling !== 'during_run' || !Number.isFinite(data.mean_memory_mb))
+          throw new Error('No during-run memory sample');
+        memory.textContent = data.mean_memory_mb.toFixed(2) + ' MB';
+        detail.textContent = (Number.isFinite(data.mean_cpu_pct) ? data.mean_cpu_pct.toFixed(2) + '% mean CPU · ' : '')
+          + 'Mixed tiers · recorded lab run';
+      } catch {
+        memory.textContent = 'NOT MEASURED';
+        detail.textContent = 'Recorded benchmark unavailable';
+      }
+    }
+    loadSensorBenchmark();
 
     async function loadVerdict() {
       try {

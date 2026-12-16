@@ -6,6 +6,15 @@ def template(name):
     return (Path(__file__).parent / "templates" / name).read_text(encoding="utf-8")
 
 
+def test_sensor_card_reads_recorded_benchmark_separately_from_session_stats():
+    html = template("index.html")
+    assert "readPanel('/api/evidence/cost_model')" in html
+    assert "data?.sampling !== 'during_run'" in html
+    assert "Number.isFinite(data.mean_memory_mb)" in html
+    assert "Mixed tiers · recorded lab run" in html
+    assert "memory.textContent = 'NOT MEASURED'" in html
+
+
 def test_profile_and_engine_mode_are_distinct():
     html = template("index.html")
     assert "k.active_decision_mode || 'UNKNOWN', ai.policy_profile || 'UNKNOWN'" in html
