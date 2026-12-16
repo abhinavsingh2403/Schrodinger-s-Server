@@ -4,7 +4,7 @@ import './bento-theme.css';
 
 const ALLOWED_ROUTES = new Set(['/', '/index.html', '/research', '/mission', '/session']);
 const INTERACTIVE_SELECTOR = 'a, button, input, select, textarea, canvas, summary, label, [role="button"]';
-const NO_TILT_SELECTOR = 'table, input, select, textarea, canvas, .scroll, #trace-steps, .scrubber-track-horiz, .proof-tree, .flow-nodes';
+const NO_TILT_SELECTOR = 'table, input, select, textarea, canvas, .scroll, #trace-steps, .scrubber-track-horiz, .proof-tree, .flow-nodes, #latency-chart, .checklist-grid, .tour-stepper';
 
 const PARTICLE_SPEC = [
   { x: 18, y: 24, dx: 14, dy: -18, color: '#FFE8DB' },
@@ -56,7 +56,7 @@ function collectCards(pathname, stage) {
   if (pathname === '/mission') {
     stage.classList.add('mb-bento-mission');
     return Array.from(
-      stage.querySelectorAll('.kpis > .card, #sec-galaxy, #tour-section, #sec-status-strip, #sec-pipeline, #summary-strip, #readiness-card, #breakdown-card, #transitions-card, section.card')
+      stage.querySelectorAll('#sec-galaxy.galaxy-card, #sec-pipeline.pipeline-card, #breakdown-card, #transitions-card, #latency-card, #readiness-card, #tour-section')
     );
   }
   if (pathname === '/session') {

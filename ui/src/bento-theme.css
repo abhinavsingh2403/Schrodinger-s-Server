@@ -122,40 +122,57 @@ body[data-magic-bento='1'] :is(.card, .cyber-card, .tour-box, .galaxy-card, .pip
   margin-bottom: 16px;
 }
 
-/* Mission Control (/mission) Bento Grid */
+/* Mission Control (/mission) Editorial Observatory + 4 Focal Bento Cards */
 .mb-bento-mission {
+  display: block;
+}
+
+.mb-bento-mission .mission-bento-grid {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
   gap: 16px;
+  margin: 0 0 18px;
   align-items: stretch;
 }
 
-.mb-bento-mission > * {
+.mb-bento-mission .mission-bento-grid > #sec-pipeline {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.mb-bento-mission .mission-bento-grid > #breakdown-card {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.mb-bento-mission .mission-bento-grid > #transitions-card {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.mb-bento-mission .mission-bento-grid > #sec-galaxy {
   grid-column: 1 / -1;
-  min-width: 0;
+  grid-row: 3;
+}
+
+.mb-bento-mission .mb-bento-card {
+  border-radius: 14px !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: linear-gradient(160deg, rgba(14, 19, 28, 0.72) 0%, rgba(7, 10, 16, 0.84) 100%) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  backdrop-filter: blur(14px) !important;
+  padding: 18px 20px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
   margin-bottom: 0 !important;
 }
 
-.mb-bento-mission > .kpis {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.mb-bento-mission > #sec-pipeline {
-  grid-column: span 7;
-}
-
-.mb-bento-mission > #readiness-card {
-  grid-column: span 5;
-}
-
-.mb-bento-mission > #breakdown-card {
-  grid-column: span 7;
-}
-
-.mb-bento-mission > #transitions-card {
-  grid-column: span 5;
+.mb-bento-mission .mission-bento-grid > #transitions-card .transitions-feed {
+  max-height: 220px;
+  overflow-y: auto;
 }
 
 /* Session Forensics (/session) Bento Grid */
@@ -181,32 +198,30 @@ body[data-magic-bento='1'] :is(.card, .cyber-card, .tour-box, .galaxy-card, .pip
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .mb-bento-mission {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-
-  .mb-bento-mission > #sec-pipeline,
-  .mb-bento-mission > #readiness-card,
-  .mb-bento-mission > #breakdown-card,
-  .mb-bento-mission > #transitions-card {
-    grid-column: 1 / -1;
-  }
-
-  .mb-bento-mission > .kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-
   .mb-bento-forensics.grid-forensics {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
 }
 
+@media (max-width: 959px) {
+  .mb-bento-mission .mission-bento-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+
+  .mb-bento-mission .mission-bento-grid > :is(#sec-pipeline, #breakdown-card, #transitions-card, #sec-galaxy) {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .mb-bento-mission .mb-bento-card {
+    padding: 16px !important;
+  }
+}
+
 @media (max-width: 600px) {
-  .mb-bento-home .kpis-grid,
-  .mb-bento-mission > .kpis {
+  .mb-bento-home .kpis-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
