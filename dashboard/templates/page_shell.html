@@ -598,6 +598,64 @@ body .card:fullscreen{overflow:auto;max-height:none;padding:clamp(18px,5vw,96px)
  .proof-tree .proof-node{padding:9px 12px}
  .proof-panel{margin-top:10px}
 }
+/* Crystal Archive: isolated from the dashboard's background and other figures. */
+#archive { --ice:#48dbff; --gold:#ffc35b; container-type:inline-size; color:#effaff;
+ background:radial-gradient(ellipse at 48% 58%,#14608d47,transparent 57%),#03101db3;
+ border:1px solid #609fc478; box-shadow:inset 0 1px 16px #47b6ff1a; }
+#archive h2 {font-size:clamp(24px,3cqw,38px);letter-spacing:-.04em;margin:0}
+#archive :is(button,input,.archive-link) {background:#0715239c;color:inherit;border:1px solid #7dbad359;border-radius:10px;padding:9px 12px;font:inherit;cursor:pointer}
+#archive input {width:100%;min-width:0;cursor:text}
+#archive :is(button,.archive-link):hover,#archive [aria-pressed=true],#archive [aria-current=true] {border-color:var(--ice);box-shadow:0 0 13px #04cbff52,inset 0 0 16px #08bfff36}
+#archive :focus-visible {outline:2px solid white;outline-offset:2px}
+#archive button:disabled {opacity:.36;cursor:default}
+#archive .archive-meta {font:12px monospace;color:#aac7db;margin:8px 0 16px;line-height:1.6}
+#archive .archive-grid {display:grid;align-items:center;grid-template-columns:24% 52% 24%;border-block:1px solid #75b7dd45;padding:16px 0}
+#archive .archive-grid>* {min-width:0}
+#archive .archive-list {max-height:clamp(300px,34cqw,480px);overflow:auto;padding:6px;scrollbar-width:thin}
+#archive .archive-person {width:100%;display:flex;gap:8px;align-items:center;text-align:left;margin:5px 0;padding:4px;min-height:70px;font:clamp(13px,1.35cqw,20px) monospace}
+#archive .archive-person canvas {width:32%;height:auto;flex:none}
+#archive small {color:#bfd5e4;display:block;font:14px system-ui;margin-top:6px}
+#archive .archive-scene {text-align:center;position:relative}
+#archive .archive-art {width:100%;height:auto;display:block;aspect-ratio:700/640;touch-action:manipulation}
+#archive .archive-info {padding-left:7%;border-left:1px solid #6392af66;overflow-wrap:anywhere}
+#archive .archive-info h3 {font:600 clamp(20px,2.4cqw,32px) monospace;margin:0}
+#archive .archive-row {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#archive .archive-controls {margin-top:20px;padding-top:16px;border-top:1px solid #6392af66;justify-content:space-between;font-size:14px;gap:4px}
+#archive .archive-controls button {padding:4px 10px;font-size:20px}
+#archive .archive-stages {max-height:210px;overflow:auto;margin:20px 0;padding:0}
+#archive .archive-step {display:flex;align-items:center;gap:12px;position:relative;padding:10px 0}
+#archive .archive-step:not(:last-child):after {content:'';position:absolute;left:6px;top:55%;height:100%;width:1px;background:#91b9d0}
+#archive .archive-dot {display:inline-block;width:13px;height:13px;position:relative;z-index:1;border-radius:100%;background:var(--tone);box-shadow:0 0 14px var(--tone)}
+#archive .archive-link {display:block;text-decoration:none;text-align:center}
+#archive .archive-history {padding-top:16px;gap:7px}
+#archive .archive-history strong {margin-right:auto}
+#archive .archive-history button {font:14px monospace;padding:8px 10px}
+#archive .archive-history [aria-current=true] {border-color:var(--tone);color:var(--tone);box-shadow:0 0 10px color-mix(in srgb,var(--tone) 45%,transparent)}
+#archive .archive-all {max-height:240px;overflow:auto;margin-top:14px}
+#archive .archive-all button {display:block;width:100%;text-align:left;margin:5px 0}
+#archive .archive-all[hidden] {display:none}
+#archive:fullscreen {background:#04111f;overflow:auto}
+#archive .archive-browser,#archive .archive-info {border:1px solid #6ca3c74a;border-radius:16px;padding:14px;background:#06172866}
+#archive .archive-info {padding:clamp(12px,1.6cqw,24px)}
+#archive .archive-scene {background:radial-gradient(ellipse at 50% 68%,#418aa932,transparent 68%)}
+#archive .archive-scene small {margin:0 0 8px}
+#archive .archive-link {border-color:#95e3ff;background:linear-gradient(160deg,#3a95af47,#081323ab)}
+#archive .archive-history button {min-width:38px}
+#archive .archive-history [aria-expanded] {margin-left:auto}
+#archive .archive-all button {overflow-wrap:anywhere}
+@container (max-width: 950px) {
+ #archive .archive-grid {grid-template-columns:60% 40%}
+ #archive .archive-browser {grid-column:1/-1}
+ #archive .archive-list {display:flex;gap:10px;max-height:none}
+ #archive .archive-person {flex:0 0 178px}
+}
+@container (max-width: 610px) {
+ #archive .archive-grid {display:block}
+ #archive .archive-info {padding:20px 0 0;border:none}
+ #archive .archive-art {height:auto}
+ #archive .archive-history strong {width:100%}
+}
+
 </style>
 </head>
 <body>
@@ -1494,6 +1552,92 @@ const RULE_EXPLANATIONS = {
   'rule_r7_decision_tree': 'Constant-score fallback labelled R7.' // gatekeeper/decision_api.py
 };
 
+// Local presentation data only. Replay stage patterns without copying measured
+// scores, timestamps or latencies. Keep every original session intact.
+function atlasSample(rows) {
+  const sessions=rows.slice();
+  const histories=new Map();
+  for(const row of rows){
+    const id=row.visitor_id || 'UNKNOWN';
+    if(!histories.has(id)) histories.set(id,[]);
+    histories.get(id).push(row);
+  }
+  function replay(row,visitor_id,session_id,returning_visitor){
+    const decisions=row.decisions.map(({stage,tier})=>({
+      visitor_id,session_id,stage,tier,provenance:'SYNTHETIC',
+      policy_profile:'DISPLAY_DEMO',score_source:'Demo stage replay'
+    }));
+    sessions.push({visitor_id,session_id,decisions,syntheticCopy:true,
+      stages:Object.fromEntries(decisions.map(d=>[d.stage,d.tier])),
+      reached_t2:row.reached_t2,returning_visitor});
+  }
+  const targets=[5,4,3,2,5,4,3,1,5,4,2,1];
+  let group=0;
+  for(let round=0;round<3;round++){
+    const copyId=(kind,id)=>kind+'_d'+round+'_'+id.slice(4)+'_'+archiveSeed(round+id).toString(16).padStart(8,'0');
+    for(const [id,history] of histories){
+      const visitor=round ? copyId('vis',id) : id;
+      if(round) history.forEach((s,i)=>replay(s,visitor,copyId('ses',s.session_id),i>0));
+      // Vary the length of each history while preserving existing repeat visits.
+      for(let i=history.length;i<targets[group%targets.length];i++){
+        const pattern=rows[(group+i)%rows.length];
+        const sid=copyId('ses',history[0].session_id+'_visit'+i);
+        replay(pattern,visitor,sid,true);
+      }
+      group++;
+    }
+  }
+  return sessions;
+}
+
+// Store just the display preference. A linked session carries its view explicitly.
+function atlasMode(rows){
+  const key='atlas.display.v2';
+  const requested=new URLSearchParams(location.search).get('demo');
+  const local=['127.0.0.1','localhost','[::1]'].includes(location.hostname);
+  let mode;
+  try {
+    if(requested==='triple'||requested==='off') localStorage.setItem(key,requested);
+    mode=localStorage.getItem(key);
+  } catch { /* Private browsing can disable storage. URL selection still works. */ }
+  if(requested==='triple'||requested==='off') return requested==='triple';
+  if(mode==='off') return false;
+  const labOnly=rows.length>0 && rows.every(s=>s.decisions?.length &&
+    s.decisions.every(d=>['SYNTHETIC','LAB'].includes(d.provenance)));
+  return local && (mode==='triple'||labOnly);
+}
+
+let atlasDemoActive=false;
+function atlasView(data,container,windowLabel){
+  const rows=Array.isArray(data?.sessions)?data.sessions:[];
+  const params=new URLSearchParams(location.search);
+  const demo=atlasMode(rows) && rows.length>0;
+  atlasDemoActive=demo;
+  const sessions=demo?atlasSample(rows):rows;
+  const summary=demo?'DEMO · '+rows.length+' recorded + '+(sessions.length-rows.length)+' synthetic sessions · Display only':'';
+  setBanner(data?.metadata,summary);
+  setStatus((demo?'Demo · ':'Recorded · ')+new Set(sessions.map(s=>s.visitor_id)).size+
+    ' visitors · '+sessions.length+' sessions'+windowLabel);
+  if(rows.length){
+    const bar=el('div','','tools');
+    bar.style.marginBottom='16px';
+    const toggle=el('a',demo?'Show recorded only':'Show demo with repeat visits','badge');
+    params.delete('id');
+    params.set('demo',demo?'off':'triple');
+    toggle.href=location.pathname+(params.size?'?'+params:'');
+    bar.append(toggle);
+    if(demo) bar.append(el('small','Demo histories include simulated return visits. Recorded data stays unchanged.'));
+    container.append(bar);
+  }
+  return {sessions,demo};
+}
+
+function atlasLink(path,id) {
+  const params=new URLSearchParams({id});
+  params.set('demo',atlasDemoActive?'triple':'off');
+  return path+'?'+params;
+}
+
 async function initSession() {
   const content = document.getElementById('content');
   content.replaceChildren(el('p', 'Loading recorded sessions and decision logs...', 'muted mono'));
@@ -1508,11 +1652,9 @@ async function initSession() {
   }
 
   const sData = sessRes.body;
-  setBanner(sData ? sData.metadata : null);
-  const sessions = (sData && Array.isArray(sData.sessions)) ? sData.sessions : [];
-  setStatus(`Loaded ${sessions.length} recorded sessions` + (sData?.recent_decision_limit ? ` (latest ${sData.recent_decision_limit} decisions)` : ""));
-
   const container = el('div');
+  const {sessions,demo} = atlasView(sData,container,
+    sData?.recent_decision_limit ? ` (latest ${sData.recent_decision_limit} decisions)` : "");
   const grid = el('div', '', 'grid-forensics');
 
   // Level 1: Left — Session Navigator
@@ -1789,7 +1931,8 @@ async function initSession() {
     scrubberBox.style.display = 'none';
 
     try {
-      const res = await fetchJson(`/api/session/${encodeURIComponent(sessionId)}`);
+      const copy = demo && sessions.find(s=>s.syntheticCopy && s.session_id===sessionId);
+      const res = copy ? {body:copy} : await fetchJson(`/api/session/${encodeURIComponent(sessionId)}`);
       if (request !== loadNumber) return;
       timelineMeta.replaceChildren();
 
@@ -1803,8 +1946,8 @@ async function initSession() {
       identity.append(el('summary', 'Session …' + sessionId.slice(-8) + ' · View identifiers'),
         el('p', sessionId, 'mono'), makeCopyButton(sessionId, 'Copy Session ID'));
       const visitorLink = el('a', 'Visitor …' + visitorId.slice(-8) + (returningVisitor ? ' · Returning' : '') + ' →');
-      visitorLink.href = '/visitors?id=' + encodeURIComponent(visitorId);
-      timelineMeta.append(visitorLink,identity,el('small','Recorded decisions only. Command details are unavailable.'));
+      visitorLink.href = atlasLink('/visitors',visitorId);
+      timelineMeta.append(visitorLink,identity,el('small',copy?'SYNTHETIC · Replayed stages only. No measured scores or timing.':'Recorded decisions only. Command details are unavailable.'));
 
       const decisions = (sData && Array.isArray(sData.decisions)) ? sData.decisions : [];
       currentDecisions = decisions;
@@ -1923,7 +2066,7 @@ async function initSession() {
       btn.type = 'button';
       btn.className = 'item-btn' + (activeSessionId === s.session_id ? ' selected' : '');
 
-      const idLine = el('div', 'Session …' + s.session_id.slice(-8), 'mono');
+      const idLine = el('div', (s.syntheticCopy?'Demo session …':'Session …') + s.session_id.slice(-8), 'mono');
       btn.title = s.session_id;
       idLine.style.fontWeight = '600';
       btn.appendChild(idLine);
@@ -1987,6 +2130,403 @@ async function initSession() {
 // =============================================================
 // 5. Visitor Atlas (/visitors)
 // =============================================================
+// A stable visual seed from the masked identifier. No biometrics or random data.
+function archiveSeed(id) {
+  let hash = 2166136261;
+  for (const c of id) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619);
+  return hash >>> 0;
+}
+
+function archivePage(total, index) {
+  const size = 5;
+  const start = Math.floor(index / size) * size;
+  return {start, end: Math.min(total, start + size)};
+}
+
+function archiveTier(session) {
+  const last = session.decisions?.at(-1)?.tier || Object.values(session.stages || {}).at(-1);
+  return last || (session.reached_t2 ? 'T2' : 'Unknown');
+}
+
+function archiveColor(tier) {
+  return tier === 'T1' ? '#41dbff' : tier === 'T2' ? '#ffc04d' : '#bda5ff';
+}
+
+// Crystal Archive uses a fixed oblique camera. Project each plate with the
+// same transform for drawing and picking, including during the lift.
+function archiveHit(plates,x,y){
+  for(let i=plates.length-1;i>=0;i--){
+    const p=plates[i], dx=x-p.x, dy=y-p.y;
+    const v=(dy-p.skew*dx)/(1+p.skew*p.lean);
+    if(v<=0 && v>=-p.h && Math.abs(dx+p.lean*v)<=p.w/2) return p;
+  }
+}
+
+function archivePaint(canvas,seed,nodes,selected,travel=1,previous=-1){
+  const c=canvas.getContext('2d');
+  if(!c) return [];
+  const scale=Math.min(canvas.width/700,canvas.height/640);
+  c.setTransform(1,0,0,1,0,0);
+  c.clearRect(0,0,canvas.width,canvas.height);
+  c.setTransform(scale,0,0,scale,canvas.width/2,canvas.height/2);
+  const mini=selected<0;
+  function metal(x,y,X,Y,...colors){
+    const g=c.createLinearGradient(x,y,X,Y);
+    colors.forEach((s,i)=>g.addColorStop(i/(colors.length-1),s));
+    return g;
+  }
+  function line(points,color,width=1,fill=null){
+    c.beginPath();
+    points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+    if(fill){c.closePath();c.fillStyle=fill;c.fill();}
+    c.strokeStyle=color;c.lineWidth=width;c.stroke();
+  }
+  function light(x,y,r,color,alpha=1){
+    c.save();c.translate(x,y);c.globalAlpha=alpha;
+    const g=c.createRadialGradient(0,0,0,0,0,r);
+    g.addColorStop(0,color);g.addColorStop(1,'transparent');
+    c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);c.restore();
+  }
+  function disk(x,y,r,color){
+    c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+  }
+  const alloy=['#080e15','#8298a5','#212f40','#060d16','#40546b','#101a28','#be9062','#352f2d','#090f19'];
+  const steel=metal(-290,0,301,0,...alloy);
+  const top=[[ -292,120],[-150,73],[278,124],[296,141],[296,160],[140,211],[-282,148],[-292,137]];
+  const slots=nodes.map((n,j)=>{
+    const x=(j-(nodes.length-1)/2)*94;
+    const lift=n.index===selected?travel:n.index===previous?1-travel:0;
+    return {...n,lift,base:x,foot:137+.115*x,x:x+lift*(Math.min(154,x+39)-x),
+      y:139+.115*x-110*lift,w:138+65*lift,h:222+58*lift+.22*x,
+      lean:.02+.16*lift,skew:.13+.047*lift};
+  });
+  if(!mini){
+    c.save();c.scale(1,.22);
+    light(-42,921,408,'#198acc',.59);light(124,963,237,'#ff9942',.54);
+    c.restore();
+    for(let j=0;j<95;j++){
+      const x=315*Math.sin(j*73.52),y=207+67*Math.cos(j*47);
+      const t=j%3?'#54dfff':'#ffa435';
+      line([[x,y],[x+Math.cos(j)*56,y+Math.sin(j)*11]],t+'24',.8);
+      if(j%4===0)light(x,y,8,t,.6);
+    }
+    c.save();c.translate(0,475);c.scale(1,-1);c.globalAlpha=.27;
+    line([[-284,196],[140,258],[294,209],[294,149],[140,200],[-284,142]],'#243746',1,steel);
+    c.restore();
+  }
+  // Machined dock, beveled cover, vents and recessed contacts.
+  line([[-292,132],[-291,207],[-279,218],[139,281],[292,230],[296,217],[296,152]],'#030609',4,'#060c15');
+  line([[-292,129],[-290,192],[-281,202],[140,266],[296,214],[296,146]],'#7491a3',1.4,steel);
+  line(top,'#a3c2d4',2,metal(-269,76,246,192,...alloy));
+  line([[-287,144],[140,208],[292,158]],'#ffffffae',1.8);
+  line([[-282,196],[140,259],[292,209]],'#020710',4);
+  for(let i=0;i<27;i++)line([[-285,151+i*1.6],[137,215+i*1.6]],'#ffffff0b',.6);
+  for(const x of [-243,44]){
+    const y=186+(x+243)*.15;
+    line([[x,y],[x+61,y+9]],'#08111c',9);
+    line([[x,y],[x+61,y+9]],'#ffb444',3);
+    light(x+28,y+4,29,'#ff9d2b',.53);
+  }
+  for(const [x,y] of [[-275,163],[151,228],[277,188]]){
+    disk(x,y,6,'#080d12');disk(x,y,4,'#ae9982');line([[x-2,y+2],[x+2,y-2]],'#1c2736',2);
+  }
+  for(const p of slots){
+    const x=p.base,y=p.foot+5;
+    line([[x-38,y+19],[x-30,y+22],[x+44,y-12],[x+37,y-19]],'#c8b89e',2,'#030914');
+    light(x,y,37,archiveColor(p.tier),.8);
+    if(p.lift){
+      for(const [w,color] of [[30,'#060910'],[24,steel],[13,'#152233'],[2,'#dfc3a6']])
+        line([[x,y],[p.x,p.y-4]],color,w);
+      disk(x,y,15,steel);disk(x,y,7,'#121b23');
+    }
+  }
+  function plate(p){
+    const {w,h,lift}=p;
+    const color=archiveColor(p.tier);
+    c.save();c.translate(p.x,p.y);c.transform(1,p.skew,-p.lean,1,0,0);
+    const rim=[[-w/2, -h+11],[-w/2+10,-h],[w/2-9,-h],[w/2,-h+10],[w/2,-9],[w/2-10,0],[-w/2+9,0],[-w/2,-10]];
+    const edge=metal(-70,-h,70,0,'#f5fcff',color,'#13334b',color,'#fff',color);
+    line(rim.map(([x,y])=>[x-9,y+4]),color,2,edge);
+    const glass=metal(-74,-h,70,0,color+'a2','#091a28f2','#101c29f8',color+'36','#0c1927f9','#10202dfa',color+'90');
+    line(rim,color,5,glass);
+    c.save();c.clip();
+    // Fine etched traces derived only from the masked identity and session.
+    const code=(seed+p.index*97)>>>0;
+    for(let j=0;j<(mini?8:32);j++){
+      const side=j%2?1:-1,x=side*(w/2-7-(j%7)*4),y=-12-((j*37+code)%(h-49));
+      const end=x-side*(10+j%6*3);
+      line([[x,0],[x,y+14],[end,y],[end,y-10]],color+'61',.8);
+      disk(end,y-10,1.6,color);
+    }
+    if(lift>.01 && !mini){
+      c.save();c.translate(0,-h*.52);c.scale(.92,1.24);
+      c.globalAlpha=lift;
+      light(0,0,98,color,.16*lift);
+      // A procedural whorl, never biometric data.
+      for(let j=0;j<30;j++){
+        const pts=[];
+        const start=j*Math.PI/15+code%7;
+        for(let k=0;k<=54;k++){
+          const u=k/54;
+          const a=start+2.6*u+.18*Math.sin(start+u*3);
+          const r=(9+72*u)*(1+.085*Math.sin(3*a+code%13));
+          pts.push([Math.cos(a)*r,Math.sin(a)*r]);
+        }
+        line(pts,color+'36',4);line(pts,j%4?color:'#fff4d3',1.2);
+        disk(...pts[39+j%15],1.55,'#fffbd7');
+      }
+      c.restore();
+    }
+    for(let j=0;j<90&&!mini;j++){
+      const x=Math.sin(j*87+code)*w*.47,y=-h*(.05+.9*((j*67)%91)/91);
+      disk(x,y,j%6 ? .53:1,color+'9d');
+    }
+    const shine=-h+lift*h;
+    c.fillStyle=metal(0,shine-105,0,shine+21,'#ffffff00','#ffffff0a','#ffffff48','#ffffff00');
+    c.fillRect(-w/2,-h,w,h);
+    c.restore();
+    line(rim,edge,2.8,'#ffffff03');
+    if(!mini){
+      c.font='bold 19px monospace';c.fillStyle='white';
+      c.fillText(String(p.index+1).padStart(2,'0'),lift>.5?w/2-45:-w/2+10,-h+30);
+      for(const [x,y] of [rim[1],rim[4],rim[7]]){
+        light(x,y,24,color,.8);disk(x,y,2.4,'white');
+      }
+    }
+    c.restore();
+  }
+  const plates=slots.slice().sort((a,b)=>a.lift-b.lift);
+  plates.forEach(plate);
+  for(const {base:x,foot:y,tier,index} of slots){
+    const tone=archiveColor(tier);
+    line([[x-35,y+18],[x+12,y+24],[x+37,y+15]],'#08111b',9);
+    line([[x-35,y+16],[x+12,y+22],[x+37,y+13]],steel,6);
+    line([[x-27,y+17],[x+6,y+21]],tone,2);
+    light(x,y+17,28,tone,.65);
+    if(!mini){
+      c.save();
+      c.translate(.82*x-67,207+.124*x);
+      c.transform(1,.15,0,1,0,0);
+      c.fillStyle='#050e19';
+      c.fillRect(-24,-16,48,29);
+      c.fillStyle=index===selected?tone:'#d7e1e9';
+      c.font='bold 20px monospace';
+      c.textAlign='center';
+      c.fillText(String(index+1).padStart(2,'0'),0,6);
+      c.restore();
+    }
+  }
+  return plates;
+}
+
+// The session number is chronological within the API's recorded decision window.
+function mountArchive(container, visitors, data, choose, demo) {
+  const panel=el('section','','card');
+  panel.id='archive';
+  const total=visitors.reduce((sum,v)=>sum+v.sessions.length,0);
+  const limit=data.recent_decision_limit;
+  panel.append(el('h2','SSH Session Archive'),el('div',
+    (demo?'DEMO · ':'RECORDED · ')+visitors.length+' visitors · '+total+' sessions'+
+    (limit?' · Latest '+limit+' decisions only':'')+
+    ' · One glass plate per session','archive-meta'));
+  container.append(panel);
+  if (!total) {
+    panel.append(el('p','No recorded sessions available.'));
+    return ()=>{};
+  }
+  function button(text,label,action) {
+    const b=el('button',text);
+    b.type='button';
+    b.setAttribute('aria-label',label);
+    b.onclick=action;
+    return b;
+  }
+  const grid=el('div','','archive-grid');
+  const browser=el('div','','archive-browser');
+  const find=el('input');
+  find.type='search';find.placeholder='Find visitor';
+  find.setAttribute('aria-label','Find masked visitor');
+  const list=el('div','','archive-list');
+  browser.append(find,list);
+  const scene=el('div','','archive-scene');
+  const canvas=el('canvas','','archive-art');
+  canvas.setAttribute('aria-hidden','true');
+  const legend=el('div','','archive-row');
+  legend.style.justifyContent='center';
+  const dot=tier=>{
+    const d=el('span','','archive-dot');
+    d.style.setProperty('--tone',archiveColor(tier));
+    return d;
+  };
+  legend.append(dot('T1'),'T1 Lite',dot('T2'),'T2 Hardened');
+  scene.append(canvas,el('small','Select a plate to inspect a session'),legend);
+  const info=el('div','','archive-info');
+  const title=el('h3'),status=el('small'),number=el('b'),date=el('small');
+  number.setAttribute('aria-live','polite');
+  const controls=el('div','','archive-row archive-controls');
+  const prev=button('‹','Previous session',()=>select(index-1));
+  const next=button('›','Next session',()=>select(index+1));
+  controls.append(prev,number,next);
+  const stages=el('ol','','archive-stages');
+  const link=el('a','Open session ↗','archive-link');
+  info.append(title,status,controls,date,stages,link);
+  grid.append(browser,scene,info);
+  const history=el('div','','archive-row archive-history');
+  const all=el('div','','archive-all');
+  all.hidden=true;
+  const toggle=button('View all','Toggle full session list',()=>{
+    all.hidden=!all.hidden;
+    toggle.setAttribute('aria-expanded',String(!all.hidden));
+    toggle.textContent=all.hidden?'View all':'Close list';
+    if(!all.hidden) all.querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
+  });
+  panel.append(grid,history,all);
+
+  let visitor,index=-1,seed=0,nodes=[],hits=[];
+  const names=new Map();
+  for(const v of visitors) {
+    let n=9;
+    while(n<v.id.length && visitors.some(other=>other!==v && other.id.startsWith(v.id.slice(0,n)))) n++;
+    names.set(v.id,v.id.slice(0,n));
+  }
+  const thumbnails=new IntersectionObserver(entries=>{
+    for(const entry of entries) if(entry.isIntersecting) {
+      const c=entry.target;
+      archivePaint(c,Number(c.dataset.seed),c.plates,-1);
+      thumbnails.unobserve(c);
+    }
+  },{root:list});
+  const cards=visitors.map(v=>{
+    const b=button('',v.id+', sessions: '+v.sessions.length,()=>choose(v.id));
+    b.className='archive-person';
+    const icon=el('canvas');
+    icon.width=160;icon.height=146;
+    icon.plates=v.sessions.slice(-5).map((s,i)=>({index:i,tier:archiveTier(s)}));
+    icon.dataset.seed=String(archiveSeed(v.id));
+    icon.setAttribute('aria-hidden','true');
+    const name=el('span',names.get(v.id));
+    name.append(el('small',v.sessions.length+(v.sessions.length===1?' session':' sessions')));
+    b.append(icon,name);
+    list.append(b);thumbnails.observe(icon);
+    return b;
+  });
+  const empty=el('small','No matching visitors.');
+  list.append(empty);
+  function filter(){
+    const q=find.value.trim().toLowerCase();
+    cards.forEach((c,i)=>c.style.display=visitors[i].id.toLowerCase().includes(q)?'':'none');
+    empty.style.display=cards.some(c=>!c.style.display)?'none':'block';
+    list.scrollTop=0;
+  }
+  filter();find.oninput=filter;
+
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  let frame=0,started=0,previous=-1,progress=1;
+  function paint(){
+    if(canvas.width && canvas.height)
+      hits=archivePaint(canvas,seed,nodes,index,progress,previous);
+  }
+  function tick(now){
+    const t=Math.min(1,Math.max(0,now-started)/620);
+    progress=t*t*(3-2*t);
+    paint();
+    if(t<1) frame=requestAnimationFrame(tick);
+  }
+  function lift(old){
+    cancelAnimationFrame(frame);
+    previous=old;
+    started=performance.now();
+    if(motion.matches){progress=1;paint();}
+    else tick(started);
+  }
+  motion.addEventListener('change',()=>{
+    if(motion.matches){cancelAnimationFrame(frame);progress=1;paint();}
+  });
+  new ResizeObserver(()=>{
+    const scale=Math.min(devicePixelRatio||1,2);
+    canvas.width=Math.round(canvas.clientWidth*scale);
+    canvas.height=Math.round(canvas.clientHeight*scale);
+    paint();
+  }).observe(canvas);
+  function hit(e){
+    const r=canvas.getBoundingClientRect();
+    const scale=Math.min(r.width/700,r.height/640);
+    return archiveHit(hits,(e.clientX-r.left-r.width/2)/scale,(e.clientY-r.top-r.height/2)/scale);
+  }
+  canvas.onpointermove=e=>{
+    const p=hit(e);
+    canvas.style.cursor=p?'pointer':'default';
+    canvas.title=p?'Session '+(p.index+1)+' · '+p.tier:'';
+  };
+  canvas.onclick=e=>{
+    const p=hit(e);
+    if(p && p.index!==index) select(p.index);
+  };
+  function stamp(s){
+    const raw=s.decisions?.[0]?.timestamp;
+    if(!raw || !Number.isFinite(Date.parse(raw))) return '';
+    return new Date(raw).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+  }
+  function sessionButton(i,full){
+    const s=visitor.sessions[i],tier=archiveTier(s);
+    const label=['Session '+(i+1),stamp(s),tier,s.session_id].filter(Boolean).join(' · ');
+    const b=button(full?label:String(i+1).padStart(2,'0'),label,()=>select(i));
+    b.title=label;
+    b.style.setProperty('--tone',archiveColor(tier));
+    b.setAttribute('aria-current',String(index===i));
+    return b;
+  }
+  function select(i){
+    const sessions=visitor.sessions;
+    if(!sessions[i]) return;
+    const old=index;
+    index=i;
+    const s=sessions[i];
+    number.textContent='Session '+(i+1)+' of '+sessions.length;
+    prev.disabled=i===0;next.disabled=i===sessions.length-1;
+    date.textContent=s.syntheticCopy?'SYNTHETIC · Stage replay':stamp(s);
+    link.href=atlasLink('/session',s.session_id);
+    stages.replaceChildren();
+    const rows=s.decisions?.length?s.decisions:Object.entries(s.stages||{}).map(([stage,tier])=>({stage,tier}));
+    for(const {stage,tier} of rows){
+      const li=el('li','','archive-step');
+      li.append(dot(tier),el('b',stage),tier==='T1'?'T1 Lite':tier==='T2'?'T2 Hardened':tier||'Unknown');
+      stages.append(li);
+    }
+    if(!rows.length) stages.append(el('li','No recorded stages'));
+    stages.scrollTop=0;
+    const {start,end}=archivePage(sessions.length,i);
+    nodes=[];
+    for(let j=start;j<end;j++) nodes.push({index:j,tier:archiveTier(sessions[j])});
+    const restore=history.contains(document.activeElement);
+    const from=Math.max(0,Math.min(i-5,sessions.length-12));
+    history.replaceChildren(el('strong','Session history'));
+    for(let j=from;j<Math.min(from+12,sessions.length);j++) history.append(sessionButton(j,false));
+    history.append(toggle);
+    if(restore) history.querySelector('[aria-current=true]').focus({preventScroll:true});
+    for(const b of all.querySelectorAll('[aria-current=true]')) b.setAttribute('aria-current','false');
+    all.children[i]?.setAttribute('aria-current','true');
+    if(!all.hidden) all.scrollTop=all.children[i].offsetTop-all.children[0].offsetTop;
+    lift(old);
+  }
+  return v=>{
+    if(!v || visitor===v) return;
+    visitor=v;seed=archiveSeed(v.id);index=-1;
+    title.textContent=names.get(v.id);title.title=v.id;
+    status.textContent=v.returning || v.sessions.length>1?'Returning visitor':'Single-session visitor';
+    const active=cards[visitors.indexOf(v)];
+    if(active.style.display==='none'){find.value='';filter();}
+    cards.forEach(b=>b.setAttribute('aria-pressed',String(b===active)));
+    if(document.activeElement!==active){
+      list.scrollTop=active.offsetTop-cards[0].offsetTop;
+      list.scrollLeft=active.offsetLeft-cards[0].offsetLeft;
+    }
+    all.hidden=true;toggle.textContent='View all';toggle.setAttribute('aria-expanded','false');
+    all.replaceChildren(...v.sessions.map((s,i)=>sessionButton(i,true)));
+    select(v.sessions.length-1);
+  };
+}
+
 async function initVisitors() {
   const content = document.getElementById('content');
   content.replaceChildren(el('p', 'Loading visitor telemetry and grouped session trajectories...', 'muted mono'));
@@ -2003,11 +2543,9 @@ async function initVisitors() {
   }
 
   const sData = sessRes.body;
-  setBanner(sData ? sData.metadata : null);
-  const sessions = (sData && Array.isArray(sData.sessions)) ? sData.sessions : [];
-  setStatus("Loaded sessions for visitor clustering" + (sData?.recent_decision_limit ? ` (latest ${sData.recent_decision_limit} decisions)` : ""));
-
   const container = el('div');
+  const {sessions,demo} = atlasView(sData,container,
+    sData?.recent_decision_limit ? ` (latest ${sData.recent_decision_limit} decisions)` : "");
 
   // Group sessions by visitor_id
   const visitorMap = new Map();
@@ -2068,13 +2606,20 @@ async function initVisitors() {
   // SVG Node Graph (Deterministic layout, capped nodes)
   let selectedVisitorId = new URLSearchParams(window.location.search).get('id') || (visitors.length ? visitors[0].id : null);
 
+  if (!visitorMap.has(selectedVisitorId)) selectedVisitorId = visitors[0]?.id;
+  const syncArchive = mountArchive(container,visitors,sData,vId=>{
+    renderFocusedVisitor(vId);
+    renderGraph();
+  },demo);
+  const directory = el('details');
+  directory.append(el('summary','Visitor directory and topology · '+(demo?'DEMO':'RECORDED')));
   const graphCard = el('section', '', 'card');
   graphCard.appendChild(el('h2', 'Visitors and their sessions'));
   const graphMeta = el('div', '', 'muted mono');
   graphMeta.style.marginBottom = '8px';
   const graphSvgWrap = el('div', '', 'constellation-wrap');
   graphCard.append(graphMeta, graphSvgWrap);
-  container.appendChild(graphCard);
+  directory.appendChild(graphCard);
 
   // Detail / Focused Visitor Card
   const focusCard = el('section', '', 'card');
@@ -2082,10 +2627,11 @@ async function initVisitors() {
   focusCard.appendChild(el('h2', 'Session history for this visitor'));
   const focusBody = el('div');
   focusCard.appendChild(focusBody);
-  container.appendChild(focusCard);
+  directory.appendChild(focusCard);
 
   function renderFocusedVisitor(vId) {
     selectedVisitorId = vId;
+    syncArchive(visitorMap.get(vId));
     const vObj = visitorMap.get(vId);
     if (!vObj) {
       focusBody.replaceChildren(el('p', 'Select a visitor from the constellation or catalog below to inspect historical session inheritance.', 'muted mono'));
@@ -2122,7 +2668,7 @@ async function initVisitors() {
       sBox.style.border = '1px solid ' + (s.reached_t2 ? 'var(--t2-border)' : 'var(--t1-border)');
 
       const sLink = document.createElement('a');
-      sLink.href = '/session?id=' + encodeURIComponent(s.session_id);
+      sLink.href = atlasLink('/session',s.session_id);
       sLink.textContent = 'Session ' + (idx + 1) + ': ' + s.session_id;
       sLink.className = 'mono';
       sLink.style.fontWeight = '700';
@@ -2252,7 +2798,7 @@ async function initVisitors() {
         sBox.style.cursor = 'pointer';
         sBox.setAttribute('aria-label', 'Open session ' + s.session_id);
         keyboardAction(sBox, () => {
-          window.location.href = '/session?id=' + encodeURIComponent(s.session_id);
+          window.location.href = atlasLink('/session',s.session_id);
         });
         svg.appendChild(sBox);
 
@@ -2353,7 +2899,8 @@ async function initVisitors() {
     renderFocusedVisitor(selectedVisitorId);
   }
 
-  container.appendChild(atlasCard);
+  directory.appendChild(atlasCard);
+  container.appendChild(directory);
 
   const takeaway = el('div', '', 'takeaway-banner');
   takeaway.appendChild(el('strong', 'Core Scientific Thesis: '));
