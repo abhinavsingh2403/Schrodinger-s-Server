@@ -1,0 +1,770 @@
+{
+  "generated_at_utc": "2026-12-14T14:13:21.400359+00:00",
+  "status": "COMPLETE_RETROSPECTIVE_PARQUET",
+  "base_rate": 0.085512,
+  "methods": {
+    "HYBRID": {
+      "operating_threshold": {
+        "threshold": 0.045197,
+        "accuracy": 0.073358,
+        "precision": 0.029951,
+        "recall": 0.313377,
+        "f1_score": 0.054676,
+        "selected_sessions": 90182,
+        "budget_utilization": 0.894725,
+        "confusion_matrix": {
+          "TP": 2701,
+          "FP": 87481,
+          "FN": 5918,
+          "TN": 4693
+        }
+      },
+      "budget_10pct_confusion_matrix": {
+        "TP": 2516.4563,
+        "FP": 7563.5437,
+        "FN": 6102.5437,
+        "TN": 84610.4563
+      },
+      "budgets": {
+        "1%": {
+          "budget": 0.01,
+          "selected_sessions": 1008,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.997018,
+          "recall": 0.116602,
+          "f1_score": 0.208787,
+          "fpr": 3.3e-05,
+          "tp": 1004.994,
+          "fp": 3.006,
+          "fn": 7614.006,
+          "tn": 92170.994,
+          "confusion_matrix": {
+            "TP": 1004.994,
+            "FP": 3.006,
+            "FN": 7614.006,
+            "TN": 92170.994
+          }
+        },
+        "5%": {
+          "budget": 0.05,
+          "selected_sessions": 5040,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.496993,
+          "recall": 0.290619,
+          "f1_score": 0.366768,
+          "fpr": 0.027504,
+          "tp": 2504.8449,
+          "fp": 2535.1551,
+          "fn": 6114.1551,
+          "tn": 89638.8449,
+          "confusion_matrix": {
+            "TP": 2504.8449,
+            "FP": 2535.1551,
+            "FN": 6114.1551,
+            "TN": 89638.8449
+          }
+        },
+        "10%": {
+          "budget": 0.1,
+          "selected_sessions": 10080,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.249648,
+          "recall": 0.291966,
+          "f1_score": 0.269154,
+          "fpr": 0.082057,
+          "tp": 2516.4563,
+          "fp": 7563.5437,
+          "fn": 6102.5437,
+          "tn": 84610.4563,
+          "confusion_matrix": {
+            "TP": 2516.4563,
+            "FP": 7563.5437,
+            "FN": 6102.5437,
+            "TN": 84610.4563
+          }
+        },
+        "20%": {
+          "budget": 0.2,
+          "selected_sessions": 20159,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.125982,
+          "recall": 0.29466,
+          "f1_score": 0.176501,
+          "fpr": 0.191153,
+          "tp": 2539.6769,
+          "fp": 17619.3231,
+          "fn": 6079.3231,
+          "tn": 74554.6769,
+          "confusion_matrix": {
+            "TP": 2539.6769,
+            "FP": 17619.3231,
+            "FN": 6079.3231,
+            "TN": 74554.6769
+          }
+        }
+      }
+    },
+    "ML_ONLY": {
+      "operating_threshold": {
+        "threshold": 0.045197,
+        "accuracy": 0.073358,
+        "precision": 0.029951,
+        "recall": 0.313377,
+        "f1_score": 0.054676,
+        "selected_sessions": 90182,
+        "budget_utilization": 0.894725,
+        "confusion_matrix": {
+          "TP": 2701,
+          "FP": 87481,
+          "FN": 5918,
+          "TN": 4693
+        }
+      },
+      "budget_10pct_confusion_matrix": {
+        "TP": 2516.4563,
+        "FP": 7563.5437,
+        "FN": 6102.5437,
+        "TN": 84610.4563
+      },
+      "budgets": {
+        "1%": {
+          "budget": 0.01,
+          "selected_sessions": 1008,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.997018,
+          "recall": 0.116602,
+          "f1_score": 0.208787,
+          "fpr": 3.3e-05,
+          "tp": 1004.994,
+          "fp": 3.006,
+          "fn": 7614.006,
+          "tn": 92170.994,
+          "confusion_matrix": {
+            "TP": 1004.994,
+            "FP": 3.006,
+            "FN": 7614.006,
+            "TN": 92170.994
+          }
+        },
+        "5%": {
+          "budget": 0.05,
+          "selected_sessions": 5040,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.496993,
+          "recall": 0.290619,
+          "f1_score": 0.366768,
+          "fpr": 0.027504,
+          "tp": 2504.8449,
+          "fp": 2535.1551,
+          "fn": 6114.1551,
+          "tn": 89638.8449,
+          "confusion_matrix": {
+            "TP": 2504.8449,
+            "FP": 2535.1551,
+            "FN": 6114.1551,
+            "TN": 89638.8449
+          }
+        },
+        "10%": {
+          "budget": 0.1,
+          "selected_sessions": 10080,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.249648,
+          "recall": 0.291966,
+          "f1_score": 0.269154,
+          "fpr": 0.082057,
+          "tp": 2516.4563,
+          "fp": 7563.5437,
+          "fn": 6102.5437,
+          "tn": 84610.4563,
+          "confusion_matrix": {
+            "TP": 2516.4563,
+            "FP": 7563.5437,
+            "FN": 6102.5437,
+            "TN": 84610.4563
+          }
+        },
+        "20%": {
+          "budget": 0.2,
+          "selected_sessions": 20159,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.125982,
+          "recall": 0.29466,
+          "f1_score": 0.176501,
+          "fpr": 0.191153,
+          "tp": 2539.6769,
+          "fp": 17619.3231,
+          "fn": 6079.3231,
+          "tn": 74554.6769,
+          "confusion_matrix": {
+            "TP": 2539.6769,
+            "FP": 17619.3231,
+            "FN": 6079.3231,
+            "TN": 74554.6769
+          }
+        }
+      }
+    },
+    "RULE_ONLY": {
+      "operating_threshold": {
+        "threshold": 0.65,
+        "accuracy": 0.914558,
+        "precision": 0.769231,
+        "recall": 0.00116,
+        "f1_score": 0.002317,
+        "selected_sessions": 13,
+        "budget_utilization": 0.000129,
+        "confusion_matrix": {
+          "TP": 10,
+          "FP": 3,
+          "FN": 8609,
+          "TN": 92171
+        }
+      },
+      "budget_10pct_confusion_matrix": {
+        "TP": 971.8194,
+        "FP": 9108.1806,
+        "FN": 7647.1806,
+        "TN": 83065.8194
+      },
+      "budgets": {
+        "1%": {
+          "budget": 0.01,
+          "selected_sessions": 1008,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.205399,
+          "recall": 0.024022,
+          "f1_score": 0.043013,
+          "fpr": 0.00869,
+          "tp": 207.0424,
+          "fp": 800.9576,
+          "fn": 8411.9576,
+          "tn": 91373.0424,
+          "confusion_matrix": {
+            "TP": 207.0424,
+            "FP": 800.9576,
+            "FN": 8411.9576,
+            "TN": 91373.0424
+          }
+        },
+        "5%": {
+          "budget": 0.05,
+          "selected_sessions": 5040,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.10852,
+          "recall": 0.063458,
+          "f1_score": 0.080085,
+          "fpr": 0.048745,
+          "tp": 546.9433,
+          "fp": 4493.0567,
+          "fn": 8072.0567,
+          "tn": 87680.9433,
+          "confusion_matrix": {
+            "TP": 546.9433,
+            "FP": 4493.0567,
+            "FN": 8072.0567,
+            "TN": 87680.9433
+          }
+        },
+        "10%": {
+          "budget": 0.1,
+          "selected_sessions": 10080,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.096411,
+          "recall": 0.112753,
+          "f1_score": 0.103943,
+          "fpr": 0.098815,
+          "tp": 971.8194,
+          "fp": 9108.1806,
+          "fn": 7647.1806,
+          "tn": 83065.8194,
+          "confusion_matrix": {
+            "TP": 971.8194,
+            "FP": 9108.1806,
+            "FN": 7647.1806,
+            "TN": 83065.8194
+          }
+        },
+        "20%": {
+          "budget": 0.2,
+          "selected_sessions": 20159,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.090356,
+          "recall": 0.211334,
+          "f1_score": 0.126589,
+          "fpr": 0.198945,
+          "tp": 1821.4874,
+          "fp": 18337.5126,
+          "fn": 6797.5126,
+          "tn": 73836.4874,
+          "confusion_matrix": {
+            "TP": 1821.4874,
+            "FP": 18337.5126,
+            "FN": 6797.5126,
+            "TN": 73836.4874
+          }
+        }
+      }
+    },
+    "DEFAULT": {
+      "operating_threshold": {
+        "threshold": 0.7,
+        "accuracy": 0.085512,
+        "precision": 0.085512,
+        "recall": 1.0,
+        "f1_score": 0.157551,
+        "selected_sessions": 100793,
+        "budget_utilization": 1.0,
+        "confusion_matrix": {
+          "TP": 8619,
+          "FP": 92174,
+          "FN": 0,
+          "TN": 0
+        }
+      },
+      "budget_10pct_confusion_matrix": {
+        "TP": 861.9599,
+        "FP": 9218.0401,
+        "FN": 7757.0401,
+        "TN": 82955.9599
+      },
+      "budgets": {
+        "1%": {
+          "budget": 0.01,
+          "selected_sessions": 1008,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.085512,
+          "recall": 0.010001,
+          "f1_score": 0.017907,
+          "fpr": 0.010001,
+          "tp": 86.196,
+          "fp": 921.804,
+          "fn": 8532.804,
+          "tn": 91252.196,
+          "confusion_matrix": {
+            "TP": 86.196,
+            "FP": 921.804,
+            "FN": 8532.804,
+            "TN": 91252.196
+          }
+        },
+        "5%": {
+          "budget": 0.05,
+          "selected_sessions": 5040,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.085512,
+          "recall": 0.050003,
+          "f1_score": 0.063106,
+          "fpr": 0.050003,
+          "tp": 430.9799,
+          "fp": 4609.0201,
+          "fn": 8188.0201,
+          "tn": 87564.9799,
+          "confusion_matrix": {
+            "TP": 430.9799,
+            "FP": 4609.0201,
+            "FN": 8188.0201,
+            "TN": 87564.9799
+          }
+        },
+        "10%": {
+          "budget": 0.1,
+          "selected_sessions": 10080,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.085512,
+          "recall": 0.100007,
+          "f1_score": 0.092193,
+          "fpr": 0.100007,
+          "tp": 861.9599,
+          "fp": 9218.0401,
+          "fn": 7757.0401,
+          "tn": 82955.9599,
+          "confusion_matrix": {
+            "TP": 861.9599,
+            "FP": 9218.0401,
+            "FN": 7757.0401,
+            "TN": 82955.9599
+          }
+        },
+        "20%": {
+          "budget": 0.2,
+          "selected_sessions": 20159,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.085512,
+          "recall": 0.200004,
+          "f1_score": 0.119802,
+          "fpr": 0.200004,
+          "tp": 1723.8342,
+          "fp": 18435.1658,
+          "fn": 6895.1658,
+          "tn": 73738.8342,
+          "confusion_matrix": {
+            "TP": 1723.8342,
+            "FP": 18435.1658,
+            "FN": 6895.1658,
+            "TN": 73738.8342
+          }
+        }
+      }
+    },
+    "R0_random": {
+      "operating_threshold": {
+        "threshold": 0.9,
+        "accuracy": 0.831546,
+        "precision": 0.088015,
+        "recall": 0.103608,
+        "f1_score": 0.095177,
+        "selected_sessions": 10146,
+        "budget_utilization": 0.100662,
+        "confusion_matrix": {
+          "TP": 893,
+          "FP": 9253,
+          "FN": 7726,
+          "TN": 82921
+        }
+      },
+      "budget_10pct_confusion_matrix": {
+        "TP": 888.0,
+        "FP": 9192.0,
+        "FN": 7731.0,
+        "TN": 82982.0
+      },
+      "budgets": {
+        "1%": {
+          "budget": 0.01,
+          "selected_sessions": 1008,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.089286,
+          "recall": 0.010442,
+          "f1_score": 0.018697,
+          "fpr": 0.009959,
+          "tp": 90.0,
+          "fp": 918.0,
+          "fn": 8529.0,
+          "tn": 91256.0,
+          "confusion_matrix": {
+            "TP": 90.0,
+            "FP": 918.0,
+            "FN": 8529.0,
+            "TN": 91256.0
+          }
+        },
+        "5%": {
+          "budget": 0.05,
+          "selected_sessions": 5040,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.089484,
+          "recall": 0.052326,
+          "f1_score": 0.066037,
+          "fpr": 0.049786,
+          "tp": 451.0,
+          "fp": 4589.0,
+          "fn": 8168.0,
+          "tn": 87585.0,
+          "confusion_matrix": {
+            "TP": 451.0,
+            "FP": 4589.0,
+            "FN": 8168.0,
+            "TN": 87585.0
+          }
+        },
+        "10%": {
+          "budget": 0.1,
+          "selected_sessions": 10080,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.088095,
+          "recall": 0.103028,
+          "f1_score": 0.094978,
+          "fpr": 0.099724,
+          "tp": 888.0,
+          "fp": 9192.0,
+          "fn": 7731.0,
+          "tn": 82982.0,
+          "confusion_matrix": {
+            "TP": 888.0,
+            "FP": 9192.0,
+            "FN": 7731.0,
+            "TN": 82982.0
+          }
+        },
+        "20%": {
+          "budget": 0.2,
+          "selected_sessions": 20159,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.088397,
+          "recall": 0.206753,
+          "f1_score": 0.123845,
+          "fpr": 0.199373,
+          "tp": 1782.0,
+          "fp": 18377.0,
+          "fn": 6837.0,
+          "tn": 73797.0,
+          "confusion_matrix": {
+            "TP": 1782.0,
+            "FP": 18377.0,
+            "FN": 6837.0,
+            "TN": 73797.0
+          }
+        }
+      }
+    },
+    "ConstantScoreControl": {
+      "operating_threshold": {
+        "threshold": 0.5,
+        "accuracy": 0.085512,
+        "precision": 0.085512,
+        "recall": 1.0,
+        "f1_score": 0.157551,
+        "selected_sessions": 100793,
+        "budget_utilization": 1.0,
+        "confusion_matrix": {
+          "TP": 8619,
+          "FP": 92174,
+          "FN": 0,
+          "TN": 0
+        }
+      },
+      "budget_10pct_confusion_matrix": {
+        "TP": 861.9599,
+        "FP": 9218.0401,
+        "FN": 7757.0401,
+        "TN": 82955.9599
+      },
+      "budgets": {
+        "1%": {
+          "budget": 0.01,
+          "selected_sessions": 1008,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.085512,
+          "recall": 0.010001,
+          "f1_score": 0.017907,
+          "fpr": 0.010001,
+          "tp": 86.196,
+          "fp": 921.804,
+          "fn": 8532.804,
+          "tn": 91252.196,
+          "confusion_matrix": {
+            "TP": 86.196,
+            "FP": 921.804,
+            "FN": 8532.804,
+            "TN": 91252.196
+          }
+        },
+        "5%": {
+          "budget": 0.05,
+          "selected_sessions": 5040,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.085512,
+          "recall": 0.050003,
+          "f1_score": 0.063106,
+          "fpr": 0.050003,
+          "tp": 430.9799,
+          "fp": 4609.0201,
+          "fn": 8188.0201,
+          "tn": 87564.9799,
+          "confusion_matrix": {
+            "TP": 430.9799,
+            "FP": 4609.0201,
+            "FN": 8188.0201,
+            "TN": 87564.9799
+          }
+        },
+        "10%": {
+          "budget": 0.1,
+          "selected_sessions": 10080,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.085512,
+          "recall": 0.100007,
+          "f1_score": 0.092193,
+          "fpr": 0.100007,
+          "tp": 861.9599,
+          "fp": 9218.0401,
+          "fn": 7757.0401,
+          "tn": 82955.9599,
+          "confusion_matrix": {
+            "TP": 861.9599,
+            "FP": 9218.0401,
+            "FN": 7757.0401,
+            "TN": 82955.9599
+          }
+        },
+        "20%": {
+          "budget": 0.2,
+          "selected_sessions": 20159,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.085512,
+          "recall": 0.200004,
+          "f1_score": 0.119802,
+          "fpr": 0.200004,
+          "tp": 1723.8342,
+          "fp": 18435.1658,
+          "fn": 6895.1658,
+          "tn": 73738.8342,
+          "confusion_matrix": {
+            "TP": 1723.8342,
+            "FP": 18435.1658,
+            "FN": 6895.1658,
+            "TN": 73738.8342
+          }
+        }
+      }
+    },
+    "ShuffledLabelControl": {
+      "operating_threshold": {
+        "threshold": 0.045197,
+        "accuracy": 0.17273,
+        "precision": 0.085483,
+        "recall": 0.894419,
+        "f1_score": 0.156051,
+        "selected_sessions": 90182,
+        "budget_utilization": 0.894725,
+        "confusion_matrix": {
+          "TP": 7709,
+          "FP": 82473,
+          "FN": 910,
+          "TN": 9701
+        }
+      },
+      "budget_10pct_confusion_matrix": {
+        "TP": 882.7116,
+        "FP": 9197.2884,
+        "FN": 7736.2884,
+        "TN": 82976.7116
+      },
+      "budgets": {
+        "1%": {
+          "budget": 0.01,
+          "selected_sessions": 1008,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.091145,
+          "recall": 0.01066,
+          "f1_score": 0.019087,
+          "fpr": 0.009939,
+          "tp": 91.8743,
+          "fp": 916.1257,
+          "fn": 8527.1257,
+          "tn": 91257.8743,
+          "confusion_matrix": {
+            "TP": 91.8743,
+            "FP": 916.1257,
+            "FN": 8527.1257,
+            "TN": 91257.8743
+          }
+        },
+        "5%": {
+          "budget": 0.05,
+          "selected_sessions": 5040,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.089921,
+          "recall": 0.052582,
+          "f1_score": 0.06636,
+          "fpr": 0.049762,
+          "tp": 453.203,
+          "fp": 4586.797,
+          "fn": 8165.797,
+          "tn": 87587.203,
+          "confusion_matrix": {
+            "TP": 453.203,
+            "FP": 4586.797,
+            "FN": 8165.797,
+            "TN": 87587.203
+          }
+        },
+        "10%": {
+          "budget": 0.1,
+          "selected_sessions": 10080,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.087571,
+          "recall": 0.102415,
+          "f1_score": 0.094413,
+          "fpr": 0.099782,
+          "tp": 882.7116,
+          "fp": 9197.2884,
+          "fn": 7736.2884,
+          "tn": 82976.7116,
+          "confusion_matrix": {
+            "TP": 882.7116,
+            "FP": 9197.2884,
+            "FN": 7736.2884,
+            "TN": 82976.7116
+          }
+        },
+        "20%": {
+          "budget": 0.2,
+          "selected_sessions": 20159,
+          "total_sessions": 100793,
+          "total_positives": 8619,
+          "total_negatives": 92174,
+          "precision": 0.086395,
+          "recall": 0.20207,
+          "f1_score": 0.12104,
+          "fpr": 0.199811,
+          "tp": 1741.6434,
+          "fp": 18417.3566,
+          "fn": 6877.3566,
+          "tn": 73756.6434,
+          "confusion_matrix": {
+            "TP": 1741.6434,
+            "FP": 18417.3566,
+            "FN": 6877.3566,
+            "TN": 73756.6434
+          }
+        }
+      }
+    }
+  }
+}

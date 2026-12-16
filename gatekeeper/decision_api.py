@@ -28,14 +28,29 @@ from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 from typing import Any
 
+from gatekeeper.decision_explainer import build_decision_explanation
+from gatekeeper.decision_modes import DECISION_MODE_DEFAULT, resolve_decision_mode
 from gatekeeper.feature_extractor import SessionFeatureExtractor
 from gatekeeper.features import stage_vector, STAGE_ALLOWED_FEATURES
+from gatekeeper.hybrid_engine import (
+    HybridDecisionEngine,
+    extract_canonical_s3_vector,
+    validate_s3_model_artifact,
+)
 from gatekeeper.policy import EscalationPolicy, SessionBudget, RANK_TO_TIER, TIER_RANK
 from gatekeeper.visitor_memory import VisitorMemory, derive_visitor_id, get_masked_id
 
 LISTEN_BACKLOG = 256  # Allow simultaneous sensor connections to queue while the server accepts them.
 MAX_REQUEST_BYTES = 64 * 1024
 VALID_PROVENANCES = frozenset({"SYNTHETIC", "LAB", "LIVE", "UNKNOWN"})
+CANONICAL_SCORE_SOURCES = frozenset({
+    "ml_model_s3",
+    "rule_r7_decision_tree",
+    "rule_r1_login_success",
+    "rule_r2_pty_requested",
+    "rule_r6_failed_logins",
+    "rule_r0_random",
+})
 
 try:
     from analysis.exp0_rules import PurePythonLogisticRegression
@@ -58,6 +73,8 @@ class DecisionEngine:
         model_path: str | Path | None = None,
         memory: VisitorMemory | None = None,
         lab_mode: bool = False,
+        decision_mode: str | None = None,
+        hybrid_config_path: str | Path | None = None,
     ) -> None:
         self.db_path = str(db_path or getattr(memory, 'db_path', 'gatekeeper/gatekeeper.db'))
         if isinstance(salt, str):
@@ -66,13 +83,31 @@ class DecisionEngine:
             self.salt = salt or os.environ.get("VISITOR_SALT", "schrodinger-dev-salt-2026").encode("utf-8")
         self.memory = memory or VisitorMemory(self.db_path, salt=self.salt)
         self.lab_mode = lab_mode
+        if lab_mode:
+            if decision_mode is not None and decision_mode.strip().upper() != DECISION_MODE_DEFAULT:
+                raise ValueError("Cannot combine lab_mode=True with experimental decision_mode; LAB_DEMO uses dedicated mechanism profile")
+            self.decision_mode = DECISION_MODE_DEFAULT
+        else:
+            self.decision_mode = resolve_decision_mode(decision_mode, config_path=hybrid_config_path)
         self.policy_profile = 'LAB_DEMO' if lab_mode else 'DEFAULT'
         self.policy = policy or (EscalationPolicy(config_path=Path(__file__).resolve().parent.parent / 'config/policy_lab.yaml')
                                  if lab_mode else EscalationPolicy(threshold_t2=0.50, threshold_t3=0.85))
+        # Preserve the original rule S3 threshold (0.65 in policy.yaml) before _load_model
+        # overwrites thresholds_v2["S3"] with the calibrated ML threshold (~0.045197).
+        base_rule_s3_th = float(self.policy.get_threshold_t2("S3"))
+        from gatekeeper.decision_modes import parse_hybrid_policy_yaml
+        self.hybrid_cfg = parse_hybrid_policy_yaml(hybrid_config_path)
+        self.hybrid_engine = HybridDecisionEngine(
+            {**self.hybrid_cfg.get("hybrid", {}), "rule_threshold_s3": base_rule_s3_th}
+        )
         self.model = model
         self.model_metadata: dict[str, Any] = {}
         if self.model is None:
             self._load_model(model_path)
+        self.model_validation = validate_s3_model_artifact(self.model, self.model_metadata)
+        self.model_valid = self.model_validation.valid
+        if not self.model_valid:
+            self.model = None
         # Windows busy retries exhausted the write deadline under bursts. On Linux
         # a separate queue increased the number of sensor deadline misses.
         self._writer = Lock() if os.name == "nt" else nullcontext()
@@ -86,9 +121,14 @@ class DecisionEngine:
             if cand.is_file():
                 try:
                     loaded_model, metadata = PurePythonLogisticRegression.load_json(cand)
+                    validation = validate_s3_model_artifact(loaded_model, metadata)
+                    if not validation.valid:
+                        self.model = None
+                        self.model_metadata = dict(metadata) if isinstance(metadata, dict) else {}
+                        return
                     self.model = loaded_model
                     self.model_metadata = metadata
-                    calibrated_th = float(metadata.get("threshold_10pct_budget", 0.045197))
+                    calibrated_th = float(validation.threshold_t2)
                     if not self.lab_mode:
                         self.policy.thresholds_v2["S3"] = calibrated_th
                     return
@@ -110,10 +150,13 @@ class DecisionEngine:
             if cand.is_file():
                 try:
                     loaded_model, metadata = PurePythonLogisticRegression.load_json(cand)
+                    validation = validate_s3_model_artifact(loaded_model, metadata)
+                    if not validation.valid:
+                        continue
                     self.model = loaded_model
                     self.model_metadata = metadata
                     # Calibrated 10% escalation budget threshold from validation set
-                    calibrated_th = float(metadata.get("threshold_10pct_budget", 0.045197))
+                    calibrated_th = float(validation.threshold_t2)
                     if not self.lab_mode:
                         self.policy.thresholds_v2["S3"] = calibrated_th
                     return
@@ -172,6 +215,36 @@ class DecisionEngine:
                     conn.execute("ALTER TABLE decision_log ADD COLUMN policy_profile TEXT NOT NULL DEFAULT 'UNKNOWN' CHECK(policy_profile IN ('UNKNOWN','DEFAULT','LAB_DEMO'))")
                 if 'score_source' not in cols:
                     conn.execute("ALTER TABLE decision_log ADD COLUMN score_source TEXT NOT NULL DEFAULT 'UNKNOWN'")
+                if 'decision_mode' not in cols:
+                    conn.execute("ALTER TABLE decision_log ADD COLUMN decision_mode TEXT NOT NULL DEFAULT 'DEFAULT'")
+                conn.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS decision_explanations (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        decision_id INTEGER NOT NULL UNIQUE,
+                        decision_mode TEXT NOT NULL DEFAULT 'DEFAULT',
+                        model_id TEXT NOT NULL DEFAULT 'None',
+                        model_version TEXT NOT NULL DEFAULT 'unknown',
+                        ml_score REAL,
+                        ml_threshold REAL,
+                        rule_recommendation TEXT NOT NULL DEFAULT 'T1',
+                        ml_recommendation TEXT,
+                        previous_tier TEXT NOT NULL DEFAULT 'T1',
+                        mandatory_tier_floor TEXT NOT NULL DEFAULT 'T1',
+                        proposed_tier TEXT NOT NULL DEFAULT 'T1',
+                        final_tier TEXT NOT NULL DEFAULT 'T1',
+                        budget_blocked INTEGER NOT NULL DEFAULT 0,
+                        reason_codes_json TEXT NOT NULL DEFAULT '[]',
+                        decision_reason TEXT NOT NULL DEFAULT '',
+                        ml_influence_status TEXT NOT NULL DEFAULT 'NOT_ELIGIBLE',
+                        fallback_used INTEGER NOT NULL DEFAULT 0,
+                        fallback_reason TEXT,
+                        feature_contributions_json TEXT
+                    )
+                    """
+                )
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_expl_decision_id ON decision_explanations(decision_id)")
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_expl_mode ON decision_explanations(decision_mode)")
                 if conn.execute("PRAGMA user_version").fetchone()[0] == 0:
                     conn.execute("PRAGMA user_version = 1")
         except Exception:
@@ -179,7 +252,7 @@ class DecisionEngine:
 
     def score_features(self, stage: str, features: dict[str, Any]) -> tuple[float, str, str]:
         """Score stage features using loaded model or pre-declared heuristic fallback.
-        
+
         Returns (score, score_source, model_name).
         """
         if self.lab_mode:
@@ -188,93 +261,20 @@ class DecisionEngine:
                 return 1.0, 'LAB_DEMO_NOT_ML_s5_command_count', 'LAB_DEMO_NOT_ML'
             requested = stage == 'S3' and features.get('s3_has_pty', features.get('has_pty', 0)) > 0
             return float(requested), 'lab_pty_mechanism', 'LAB_DEMO_NOT_ML'
-        # 1. Learned ML model (S3 Post-Auth Channel Setup)
-        if self.model is not None and stage == "S3":
-            try:
-                feature_names = self.model_metadata.get("features", [
-                    "cnt_session_connect",
-                    "cnt_client_version",
-                    "cnt_client_kex",
-                    "cnt_client_fingerprint",
-                    "cnt_login_failed",
-                    "cnt_login_success",
-                    "cnt_client_size",
-                    "cnt_client_var",
-                    "cnt_session_params",
-                ])
-                aliases = self.model_metadata.get("feature_aliases", {})
-                normalized = {}
-                for fname in feature_names:
-                    val = None
-                    if fname in features:
-                        val = features[fname]
-                    elif fname in aliases:
-                        for alt in aliases[fname]:
-                            if alt in features:
-                                val = features[alt]
-                                break
-                    try:
-                        f_val = float(val) if val is not None else 0.0
-                    except (ValueError, TypeError):
-                        f_val = 0.0
-                    normalized[fname] = f_val
-                if feature_names != STAGE_ALLOWED_FEATURES['S3']:
-                    raise ValueError('Saved model feature schema does not match canonical S3')
-                row = stage_vector('S3', normalized)
-
-                if hasattr(self.model, "predict_proba_single"):
-                    score = self.model.predict_proba_single(row)
-                elif hasattr(self.model, "predict_proba"):
-                    score = float(self.model.predict_proba([row])[0][1])
-                else:
-                    score = 0.0
-
-                mname = self.model_metadata.get("model_name", "LogisticRegression(C=0.01)")
-                return float(score), "ml_model_s3", mname
-            except Exception:
-                pass
-
-        # 2. Custom model injected with predict_proba
-        if self.model is not None and hasattr(self.model, "predict_proba") and not isinstance(self.model, PurePythonLogisticRegression):
-            try:
-                score = float(self.model.predict_proba([list(features.values())])[0][1])
-                return score, "custom_model", "CustomModel"
-            except Exception:
-                pass
-
-        # 3. Placeholder heuristic scores, not fitted rule probabilities.
-        # In particular, the R7-labelled branch below does not execute a trained tree.
-        has_success = features.get("s2_has_success", features.get("cnt_login_success", features.get("login_success", 0)))
-        failed_logins = features.get("s2_failed_logins", features.get("cnt_login_failed", features.get("n_login_failed", 0)))
-        has_pty = features.get("s3_has_pty", features.get("has_pty", 0))
-
-        if stage in ("S0", "S1"):
-            return 0.05, "rule_r0_random", "R0_random"
-
-        elif stage == "S2":
-            if has_success > 0:
-                return 0.70, "rule_r1_login_success", "R1_login_success"
-            if failed_logins > 3:
-                return 0.40, "rule_r6_failed_logins", "R6_failed_logins"
-            return 0.10, "rule_r7_decision_tree", "R7_decision_tree"
-
-        elif stage == "S3":
-            if has_pty > 0:
-                return 0.80, "rule_r2_pty_requested", "R2_pty_requested"
-            if failed_logins > 0:
-                return 0.35, "rule_r6_failed_logins", "R6_failed_logins"
-            return 0.1151, "rule_r6_failed_logins", "R6_failed_logins"
-
-        elif stage in ("S4", "S5"):
-            if (
-                features.get("s4_cmd1_has_pipe", 0) > 0
-                or features.get("s4_cmd1_has_chain", 0) > 0
-                or features.get("chaining_ops_count", 0) > 0
-            ):
-                return 0.85, "heuristic_command_chain", "HeuristicCommand"
-            return 0.20, "heuristic_command_base", "HeuristicCommand"
-
-        return 0.05, "rule_r0_random", "R0_random"
+        rec = self.hybrid_engine.recommend(
+            session_id="",
+            stage=stage,
+            features=features,
+            current_tier="T1",
+            visitor_profile=None,
+            model=self.model,
+            model_metadata=self.model_metadata,
+            model_validation=self.model_validation,
+            policy=self.policy,
+            decision_mode=self.decision_mode,
+            t3_enabled=bool(self.policy.t3_enabled),
+        )
+        return float(rec.score), rec.score_source, rec.model_name
 
     def decide(
         self,
@@ -304,27 +304,161 @@ class DecisionEngine:
             # 1. Visitor memory lookup
             visitor = self.memory.get_visitor(ip)
 
-            # 2. Score computation
-            score, score_source, model_name = self.score_features(stage, feats)
+            # 2 & 3. Stage-aware score computation & recommendation
+            if self.lab_mode:
+                score, score_source, model_name = self.score_features(stage, feats)
+                target_tier = self.policy.decide_tier(
+                    current_tier=current_tier,
+                    model_score=score,
+                    visitor_profile=visitor,
+                    stage=stage,
+                )
+                prev_tier = current_tier if current_tier in TIER_RANK else "T1"
+                mem_tier = (visitor or {}).get("highest_tier_served", "T1")
+                floor_rank = max(TIER_RANK[prev_tier], TIER_RANK.get(mem_tier, 1))
+                mandatory_floor = RANK_TO_TIER[min(2, floor_rank) if not self.policy.t3_enabled else floor_rank]
+                proposed_tier = target_tier
+                threshold_applied = float(self.policy.get_threshold_t2(stage))
+                model_id = model_name
+                model_version = "lab_demo_not_ml"
+                ml_score = None
+                ml_threshold = None
+                ml_rec = None
+                rule_rec = target_tier
+                rule_source = score_source
+                model_available = False
+                fallback_used = False
+                fallback_reason = None
+                reason_codes = ["VISITOR_MEMORY_RETAINED"] if TIER_RANK.get(mem_tier, 1) > 1 else ["RULE_RECOMMENDATION"]
+                lr_contributions = None
+            else:
+                rec = self.hybrid_engine.recommend(
+                    session_id=session_id,
+                    stage=stage,
+                    features=feats,
+                    current_tier=current_tier,
+                    visitor_profile=visitor,
+                    model=self.model,
+                    model_metadata=self.model_metadata,
+                    model_validation=self.model_validation,
+                    policy=self.policy,
+                    decision_mode=self.decision_mode,
+                    t3_enabled=bool(self.policy.t3_enabled),
+                )
+                score = rec.score
+                score_source = rec.score_source
+                model_name = rec.model_name
+                # Respect custom EscalationPolicy threshold_t2 overrides while preserving upward-only semantics.
+                if (
+                    self.decision_mode == DECISION_MODE_DEFAULT
+                    and not (stage == "S3" and self.model is not None)
+                ):
+                    target_tier = self.policy.decide_tier(
+                        current_tier=current_tier,
+                        model_score=score,
+                        visitor_profile=visitor,
+                        stage=stage,
+                    )
+                else:
+                    target_tier = rec.proposed_tier
+                prev_tier = rec.previous_tier
+                mandatory_floor = rec.mandatory_floor
+                proposed_tier = target_tier
+                threshold_applied = rec.threshold_applied
+                model_id = rec.model_id
+                model_version = rec.model_version
+                ml_score = rec.ml_score
+                ml_threshold = rec.ml_threshold
+                ml_rec = rec.ml_recommendation
+                rule_rec = rec.rule_recommendation
+                rule_source = rec.rule_source
+                model_available = rec.model_available
+                fallback_used = rec.fallback_used
+                fallback_reason = rec.fallback_reason
+                reason_codes = list(rec.reason_codes)
+                lr_contributions = rec.lr_contributions
 
-            # 3. Policy evaluation (monotone upward-only)
-            target_tier = self.policy.decide_tier(
-                current_tier=current_tier,
-                model_score=score,
-                visitor_profile=visitor,
-                stage=stage,
-            )
-            # One transaction admits the session and logs its decision atomically.
+            # One transaction admits the session, logs decision, and persists explanation atomically.
             with self._connection() as conn:
-                target_tier, budget = self.budget.apply(session_id, target_tier, current_tier,
+                target_tier, budget = self.budget.apply(
+                    session_id,
+                    target_tier,
+                    current_tier,
                     (visitor or {}).get('highest_tier_served', 'T1'),
-                    self.policy.max_escalation_fraction, connection=conn)
+                    self.policy.max_escalation_fraction,
+                    connection=conn,
+                )
+                if budget.get("blocked") and "BUDGET_BLOCKED" not in reason_codes:
+                    reason_codes.append("BUDGET_BLOCKED")
                 latency_ms = (time.perf_counter() - start_time) * 1000.0
-                conn.execute(
+                cur = conn.execute(
                     """INSERT INTO decision_log (
-                        session_id, visitor_id, stage, score, tier_decided, latency_ms, timestamp, provenance, policy_profile, score_source
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                    (session_id, visitor_id, stage, score, target_tier, latency_ms, now, provenance, self.policy_profile, score_source))
+                        session_id, visitor_id, stage, score, tier_decided, latency_ms, timestamp,
+                        provenance, policy_profile, score_source, decision_mode
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (
+                        session_id, visitor_id, stage, score, target_tier, latency_ms, now,
+                        provenance, self.policy_profile, score_source, self.decision_mode,
+                    ),
+                )
+                explanation = build_decision_explanation(
+                    session_id=session_id,
+                    visitor_id=masked_id,
+                    timestamp=now,
+                    stage=stage,
+                    decision_mode=self.decision_mode,
+                    model_id=model_id,
+                    model_version=model_version,
+                    ml_score=ml_score,
+                    ml_threshold=ml_threshold,
+                    rule_recommendation=rule_rec,
+                    ml_recommendation=ml_rec,
+                    previous_tier=prev_tier,
+                    mandatory_tier_floor=mandatory_floor,
+                    proposed_tier=proposed_tier,
+                    final_tier=target_tier,
+                    budget_status=budget,
+                    reason_codes=reason_codes,
+                    rule_source=rule_source,
+                    model_available=model_available,
+                    fallback_used=fallback_used,
+                    fallback_reason=fallback_reason,
+                    latency_ms=latency_ms,
+                    provenance=provenance,
+                    lr_contributions=lr_contributions,
+                )
+                conn.execute(
+                    """INSERT INTO decision_explanations (
+                        decision_id, decision_mode,
+                        model_id, model_version, ml_score, ml_threshold,
+                        rule_recommendation, ml_recommendation,
+                        previous_tier, mandatory_tier_floor, proposed_tier, final_tier,
+                        budget_blocked, reason_codes_json, decision_reason,
+                        ml_influence_status, fallback_used, fallback_reason,
+                        feature_contributions_json
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (
+                        int(cur.lastrowid),
+                        self.decision_mode,
+                        model_id,
+                        model_version,
+                        ml_score,
+                        ml_threshold,
+                        rule_rec,
+                        ml_rec,
+                        prev_tier,
+                        mandatory_floor,
+                        proposed_tier,
+                        target_tier,
+                        1 if budget.get("blocked") else 0,
+                        json.dumps(reason_codes),
+                        explanation["decision_reason"],
+                        explanation["ml_influence_status"],
+                        1 if fallback_used else 0,
+                        fallback_reason,
+                        json.dumps(lr_contributions) if lr_contributions is not None else None,
+                    ),
+                )
 
             return {
                 "session_id": session_id,
@@ -333,7 +467,7 @@ class DecisionEngine:
                 "score": round(score, 4),
                 "score_source": score_source,
                 "model_name": model_name,
-                "threshold_applied": round(self.policy.get_threshold_t2(stage), 4),
+                "threshold_applied": round(threshold_applied, 4),
                 "tier": target_tier,
                 "target_tier": target_tier,
                 "latency_ms": round(latency_ms, 3),
@@ -341,6 +475,18 @@ class DecisionEngine:
                 "budget": budget,
                 "policy_profile": self.policy_profile,
                 "provenance": provenance,
+                "decision_mode": self.decision_mode,
+                "ml_score": round(ml_score, 6) if ml_score is not None else None,
+                "ml_threshold": round(ml_threshold, 6) if ml_threshold is not None else None,
+                "rule_recommendation": rule_rec,
+                "ml_recommendation": ml_rec,
+                "previous_tier": prev_tier,
+                "mandatory_tier_floor": mandatory_floor,
+                "proposed_tier": proposed_tier,
+                "fallback_used": fallback_used,
+                "reason_codes": reason_codes,
+                "ml_influence_status": explanation["ml_influence_status"],
+                "explanation": explanation,
             }
 
         except Exception:
@@ -354,6 +500,7 @@ class DecisionEngine:
             except sqlite3.Error:
                 pass
             latency_ms = (time.perf_counter() - start_time) * 1000.0
+            final_fail_tier = RANK_TO_TIER[floor]
             return {
                 "session_id": session_id,
                 "visitor_id": masked_id,
@@ -362,11 +509,14 @@ class DecisionEngine:
                 "score_source": "fail_cheap_fallback",
                 "model_name": "None",
                 "policy_profile": self.policy_profile,
+                "decision_mode": self.decision_mode,
                 "threshold_applied": 0.50,
-                "tier": RANK_TO_TIER[floor],
-                "target_tier": RANK_TO_TIER[floor],
+                "tier": final_fail_tier,
+                "target_tier": final_fail_tier,
                 "latency_ms": round(latency_ms, 3),
                 "fail_cheap": True,
+                "fallback_used": True,
+                "reason_codes": ["FALLBACK"],
                 "provenance": provenance,
             }
 

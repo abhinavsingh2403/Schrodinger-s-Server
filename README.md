@@ -280,3 +280,12 @@ All external datasets, academic papers, and security frameworks are tracked with
 
 Dashboard (/), Mission Control (/mission), Session Forensics (/session), Visitor Atlas (/visitors), Deception Engine (/deception) and Model & Research (/ml). The Evidence & Proof footer links to Evidence Vault, Resource Observatory, Replay, Detector and Lab Console.
 The populated demo in [the runbook](docs/DEMO_RUNBOOK.md) uses scripted inputs labelled SYNTHETIC.
+
+---
+
+## 11. Experimental AI-Driven Hybrid Decision Engine (`ai-engine`)
+
+An opt-in stage-aware Hybrid Decision Engine is documented in [`docs/HYBRID_ENGINE.md`](docs/HYBRID_ENGINE.md) and [`docs/HYBRID_VIVA_QA.md`](docs/HYBRID_VIVA_QA.md):
+- **Modes**: `DEFAULT` (application default), `RULE_ONLY`, `ML_ONLY`, `HYBRID` (`DECISION_MODE=HYBRID`).
+- **Explainability & Influence**: Log-odds Logistic Regression attributions (`gatekeeper/decision_explainer.py`), read-only counterfactual ML influence (`analysis/ml_influence.py`), and read-only dashboard telemetry (`/api/ai-intelligence`).
+- **Evaluation**: `python -m analysis.evaluate_hybrid --output-dir results/hybrid` writes reproducible outputs to [`results/hybrid/EVALUATION_REPORT.md`](results/hybrid/EVALUATION_REPORT.md).

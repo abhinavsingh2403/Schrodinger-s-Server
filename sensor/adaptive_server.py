@@ -172,6 +172,7 @@ class AdaptiveSessionAdapter:
         on_tier_changed: Optional[Any] = None,
         *,
         provenance: str,
+        s5_command_boundary: int | None = None,
     ) -> None:
         if provenance not in ("SYNTHETIC", "LAB", "LIVE", "UNKNOWN"):
             raise ValueError(f"Invalid provenance {provenance!r}; must be one of ('SYNTHETIC', 'LAB', 'LIVE', 'UNKNOWN')")
@@ -179,6 +180,11 @@ class AdaptiveSessionAdapter:
         self.session_id = session_id
         self.prefix_log = None
         self.provenance = provenance
+        if s5_command_boundary is not None:
+            self.s5_command_boundary = max(2, int(s5_command_boundary))
+        else:
+            mode = getattr(decision_engine, "decision_mode", None) or os.environ.get("DECISION_MODE", "DEFAULT")
+            self.s5_command_boundary = 3 if str(mode).strip().upper() == "HYBRID" else 2
         if isinstance(decision_engine, str):
             from gatekeeper.decision_api import GatekeeperClient
             self.decision_engine = GatekeeperClient(base_url=decision_engine)
@@ -264,17 +270,43 @@ class AdaptiveSessionAdapter:
         self._evaluate_stage("S2", features)
 
     def on_command_received(self, cmd: str) -> None:
-        """Event handler: Shell command input received (Stage S4 or S5)."""
+        """Event handler: Shell command input received (Stage S4 or S5).
+
+        In DEFAULT/LAB_DEMO mode (s5_command_boundary=2), preserves legacy 2nd-command S5 dispatch.
+        In experimental HYBRID mode (s5_command_boundary=3), aligns S5 to the documented 3rd command
+        and ignores post-3rd command features when evaluating S5.
+        """
         clean_cmd = cmd.strip()
         self.commands_history.append(clean_cmd)
+        cmd_count = len(self.commands_history)
 
-        stage = "S4" if len(self.commands_history) == 1 else "S5"
+        if getattr(self, "s5_command_boundary", 2) >= 3:
+            if cmd_count == 1:
+                stage = "S4"
+                eval_cmds = self.commands_history[:1]
+            elif cmd_count == self.s5_command_boundary:
+                stage = "S5"
+                eval_cmds = self.commands_history[: self.s5_command_boundary]
+            else:
+                return
+            features = {
+                "session_command_count": len(eval_cmds),
+                "s5_cmd_count": len(eval_cmds),
+                "cmd_length": len(clean_cmd),
+                "token_count": len(clean_cmd.split()),
+                "chaining_ops_count": sum(c.count(";") + c.count("&&") + c.count("|") for c in eval_cmds),
+                "distinct_cmd_ratio": len(set(eval_cmds)) / len(eval_cmds),
+            }
+            self._evaluate_stage(stage, features)
+            return
+
+        stage = "S4" if cmd_count == 1 else "S5"
         features = {
-            "session_command_count": len(self.commands_history),
+            "session_command_count": cmd_count,
             "cmd_length": len(clean_cmd),
             "token_count": len(clean_cmd.split()),
             "chaining_ops_count": clean_cmd.count(";") + clean_cmd.count("&&") + clean_cmd.count("|"),
-            "distinct_cmd_ratio": len(set(self.commands_history)) / len(self.commands_history),
+            "distinct_cmd_ratio": len(set(self.commands_history)) / cmd_count,
         }
         self._evaluate_stage(stage, features)
 

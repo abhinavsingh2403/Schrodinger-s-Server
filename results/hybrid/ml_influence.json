@@ -1,0 +1,1111 @@
+{
+  "generated_at_utc": "2026-12-14T14:13:21.400359+00:00",
+  "operational_replay_by_mode": {
+    "DEFAULT": {
+      "read_only_verified": true,
+      "ml_mode": "HYBRID",
+      "fallback_mode": "RULE_ONLY",
+      "total_decisions": 150,
+      "eligible_decisions": 150,
+      "recommendation_changes": 70,
+      "recommendation_influence_rate_pct": 46.6667,
+      "final_tier_changes": 65,
+      "final_admitted_tier_influence_rate_pct": 43.3333,
+      "ml_influence_rate_pct": 43.3333,
+      "ml_triggered_upgrades": 40,
+      "rule_triggered_upgrades": 20,
+      "memory_triggered_upgrades": 12,
+      "budget_blocked_ml_recommendations": 0,
+      "model_fallback_count": 0,
+      "model_fallback_frequency_pct": 0.0,
+      "labeled_eligible_decisions": 0,
+      "additional_valuable_sessions_identified": null,
+      "valuable_sessions_missed": null,
+      "scientific_caveat": "ML influence rate quantifies how often ML diverges from the non-ML fallback under identical conditions; divergence alone does not prove higher predictive accuracy.",
+      "sample_pairs": [
+        {
+          "session_id": "sess_synth_base_0000",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.165072,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0000",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.165085,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0001",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.044976,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0002",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.044976,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0003",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.045124,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0004",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.165068,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0004",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.165081,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0005",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0006",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.045124,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0007",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0008",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.164598,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0008",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.164612,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0009",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.045124,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0010",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0011",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0012",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.165072,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0012",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.165085,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0013",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0014",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.04483,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0015",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.045124,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0016",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.165068,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0016",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.165081,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0017",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0018",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.045124,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0019",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        }
+      ]
+    },
+    "RULE_ONLY": {
+      "read_only_verified": true,
+      "ml_mode": "RULE_ONLY",
+      "fallback_mode": "RULE_ONLY",
+      "total_decisions": 150,
+      "eligible_decisions": 150,
+      "recommendation_changes": 50,
+      "recommendation_influence_rate_pct": 33.3333,
+      "final_tier_changes": 0,
+      "final_admitted_tier_influence_rate_pct": 0.0,
+      "ml_influence_rate_pct": 0.0,
+      "ml_triggered_upgrades": 0,
+      "rule_triggered_upgrades": 45,
+      "memory_triggered_upgrades": 12,
+      "budget_blocked_ml_recommendations": 0,
+      "model_fallback_count": 0,
+      "model_fallback_frequency_pct": 0.0,
+      "labeled_eligible_decisions": 0,
+      "additional_valuable_sessions_identified": null,
+      "valuable_sessions_missed": null,
+      "scientific_caveat": "ML influence rate quantifies how often ML diverges from the non-ML fallback under identical conditions; divergence alone does not prove higher predictive accuracy.",
+      "sample_pairs": [
+        {
+          "session_id": "sess_synth_base_0000",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0000",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0001",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0002",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0003",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0004",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0004",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0005",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0006",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0007",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0008",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0008",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0009",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0010",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0011",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0012",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0012",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0013",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0014",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0015",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0016",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0016",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0017",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0018",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0019",
+          "ml_recommendation": null,
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": null,
+          "ml_threshold": null,
+          "budget_blocked": false
+        }
+      ]
+    },
+    "ML_ONLY": {
+      "read_only_verified": true,
+      "ml_mode": "HYBRID",
+      "fallback_mode": "RULE_ONLY",
+      "total_decisions": 150,
+      "eligible_decisions": 150,
+      "recommendation_changes": 70,
+      "recommendation_influence_rate_pct": 46.6667,
+      "final_tier_changes": 62,
+      "final_admitted_tier_influence_rate_pct": 41.3333,
+      "ml_influence_rate_pct": 41.3333,
+      "ml_triggered_upgrades": 32,
+      "rule_triggered_upgrades": 17,
+      "memory_triggered_upgrades": 11,
+      "budget_blocked_ml_recommendations": 0,
+      "model_fallback_count": 0,
+      "model_fallback_frequency_pct": 0.0,
+      "labeled_eligible_decisions": 0,
+      "additional_valuable_sessions_identified": null,
+      "valuable_sessions_missed": null,
+      "scientific_caveat": "ML influence rate quantifies how often ML diverges from the non-ML fallback under identical conditions; divergence alone does not prove higher predictive accuracy.",
+      "sample_pairs": [
+        {
+          "session_id": "sess_synth_base_0000",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.165072,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0000",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.165085,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0001",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.044976,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0002",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.044976,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0003",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.045124,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0004",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.165068,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0004",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.165081,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0005",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0006",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.045124,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0007",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0008",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.164598,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0008",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.164612,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0009",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.045124,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0010",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0011",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0012",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.165072,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0012",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.165085,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0013",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0014",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.04483,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0015",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.045124,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0016",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.165068,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0016",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.165081,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0017",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0018",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.045124,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0019",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        }
+      ]
+    },
+    "HYBRID": {
+      "read_only_verified": true,
+      "ml_mode": "HYBRID",
+      "fallback_mode": "RULE_ONLY",
+      "total_decisions": 150,
+      "eligible_decisions": 150,
+      "recommendation_changes": 70,
+      "recommendation_influence_rate_pct": 46.6667,
+      "final_tier_changes": 62,
+      "final_admitted_tier_influence_rate_pct": 41.3333,
+      "ml_influence_rate_pct": 41.3333,
+      "ml_triggered_upgrades": 32,
+      "rule_triggered_upgrades": 17,
+      "memory_triggered_upgrades": 11,
+      "budget_blocked_ml_recommendations": 0,
+      "model_fallback_count": 0,
+      "model_fallback_frequency_pct": 0.0,
+      "labeled_eligible_decisions": 0,
+      "additional_valuable_sessions_identified": null,
+      "valuable_sessions_missed": null,
+      "scientific_caveat": "ML influence rate quantifies how often ML diverges from the non-ML fallback under identical conditions; divergence alone does not prove higher predictive accuracy.",
+      "sample_pairs": [
+        {
+          "session_id": "sess_synth_base_0000",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.165072,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0000",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.165085,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0001",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.044976,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0002",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.044976,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0003",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.045124,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0004",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.165068,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0004",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.165081,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0005",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0006",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.045124,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0007",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0008",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.164598,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0008",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.164612,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0009",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.045124,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0010",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0011",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0012",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.165072,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0012",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.165085,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0013",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0014",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.04483,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0015",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.045124,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0016",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.165068,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0016",
+          "ml_recommendation": "T2",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T2",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.165081,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0017",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0018",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T2",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T2",
+          "ml_score": 0.045124,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        },
+        {
+          "session_id": "sess_synth_base_0019",
+          "ml_recommendation": "T1",
+          "fallback_recommendation": "T1",
+          "ml_final_tier": "T1",
+          "fallback_final_tier": "T1",
+          "ml_score": 0.045123,
+          "ml_threshold": 0.045197,
+          "budget_blocked": false
+        }
+      ]
+    }
+  },
+  "heldout_historical_10pct": {
+    "eligible_s3_sessions": 100793,
+    "budget_10pct_slots": 10080,
+    "recommendation_divergences": 90173,
+    "recommendation_influence_rate_pct": 89.4636,
+    "budget_selection_divergences": 4292,
+    "final_admitted_tier_influence_rate_pct": 4.2582,
+    "additional_valuable_sessions_identified_vs_rule": 2144,
+    "valuable_sessions_missed_vs_rule": 1074
+  }
+}

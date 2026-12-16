@@ -16,11 +16,13 @@ from gatekeeper.feature_extractor import SessionFeatureExtractor
 
 class LifecycleBridge:
     """Keep one decision state per SSH transport, including pre-authentication events."""
-    def __init__(self, client, personas=None, provenance='LAB'):
+    def __init__(self, client, personas=None, provenance='LAB', decision_mode=None):
         from sensor.adaptive_server import PersonaManager
         self.client = client
         self.personas = personas or PersonaManager()
         self.provenance = provenance
+        mode = decision_mode or getattr(client, 'decision_mode', None) or os.getenv('DECISION_MODE', 'DEFAULT')
+        self.s5_command_boundary = 3 if str(mode).strip().upper() == 'HYBRID' else 2
         from sensor.prefix_log import PrefixLog
         self.prefix = PrefixLog(os.getenv("SENSOR_PREFIX_LOG"))
         self.sessions = {}
@@ -33,7 +35,8 @@ class LifecycleBridge:
         name = event.get('eventid')
         if name == 'cowrie.session.connect' and sid not in self.sessions:
             self.sessions[sid] = (AdaptiveSessionAdapter(str(event['src_ip']), str(sid),
-                self.client, self.personas, provenance=self.provenance), SessionFeatureExtractor())
+                self.client, self.personas, provenance=self.provenance,
+                s5_command_boundary=self.s5_command_boundary), SessionFeatureExtractor())
         if sid not in self.sessions:
             return
         adapter, extractor = self.sessions[sid]

@@ -379,6 +379,55 @@
       </div>
     </div>
 
+    <!-- Tier 2.5: AI Decision Intelligence -->
+    <section class="cyber-card" id="aiIntelligenceSection" aria-label="AI Decision Intelligence">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--card-border);">
+        <div>
+          <h2 style="font-size: 15px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px;">
+            AI Decision Intelligence
+            <span class="badge" id="aiSourceBadge">UNKNOWN</span>
+            <span class="badge badge-recorded" id="aiEvalStatusBadge">NOT RUN</span>
+          </h2>
+          <p style="font-size: 11px; color: var(--subtle-gray); margin: 4px 0 0 0;">
+            Read-only Hybrid Decision Engine telemetry, paired counterfactual ML influence, budget accounting, and LR log-odds attribution
+          </p>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 14px;" class="font-mono">
+        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Active Decision Mode</div><div id="aiMode" style="font-size: 15px; font-weight: 700; color: var(--neon-cyan);">NO DATA</div></div>
+        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Active ML Model</div><div id="aiModel" style="font-size: 13px; font-weight: 700; color: #e2e8f0;">NO DATA</div></div>
+        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Model Availability</div><div id="aiModelAvail" style="font-size: 15px; font-weight: 700; color: #34d399;">NO DATA</div></div>
+        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">ML Influence Rate</div><div id="aiInfluenceRate" style="font-size: 15px; font-weight: 700; color: #fbbf24;">NO DATA</div></div>
+        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">ML-Triggered Upgrades</div><div id="aiMlUpgrades" style="font-size: 15px; font-weight: 700; color: #34d399;">NO DATA</div></div>
+        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Rule-Triggered Upgrades</div><div id="aiRuleUpgrades" style="font-size: 15px; font-weight: 700; color: #38bdf8;">NO DATA</div></div>
+        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Budget-Blocked</div><div id="aiBudgetBlocked" style="font-size: 15px; font-weight: 700; color: #fb923c;">NO DATA</div></div>
+        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Average Decision Latency</div><div id="aiAvgLatency" style="font-size: 15px; font-weight: 700; color: #34d399;">NO DATA</div></div>
+        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Model Fallback Count</div><div id="aiFallbackCount" style="font-size: 15px; font-weight: 700; color: #f87171;">NO DATA</div></div>
+        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Budget Utilization</div><div id="aiBudgetUtil" style="font-size: 15px; font-weight: 700; color: #c084fc;">NO DATA</div></div>
+      </div>
+
+      <!-- Expandable Decision Details Panel -->
+      <details id="aiDetailsPanel" class="cyber-inner" style="margin-top: 14px; padding: 12px;">
+        <summary style="cursor: pointer; font-weight: 700; font-size: 12px;" class="font-mono">
+          Expandable Decision Explanation &amp; Feature Attribution Panel
+        </summary>
+        <div id="aiDecisionDetailsBody" style="margin-top: 12px; font-size: 12px; color: var(--subtle-gray);" class="font-mono">
+          NO DATA
+        </div>
+      </details>
+
+      <!-- Real Evaluation Comparison & Plots -->
+      <details id="aiEvalSection" class="cyber-inner" style="margin-top: 12px; padding: 12px;">
+        <summary style="cursor: pointer; font-weight: 700; font-size: 12px;" class="font-mono">
+          Policy &amp; Model Comparison Artifacts (results/hybrid/)
+        </summary>
+        <div id="aiEvalBody" style="margin-top: 12px; font-size: 12px; color: var(--subtle-gray);" class="font-mono">
+          NOT RUN
+        </div>
+      </details>
+    </section>
+
     <!-- Tier 3: Decision Stream Table -->
     <div class="cyber-card">
       <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--card-border);">
@@ -814,6 +863,139 @@
         td.textContent = 'NO DATA';
         tr.appendChild(td);
         tbody.replaceChildren(tr);
+      }
+      // 4. AI Decision Intelligence API
+      try {
+        const aiRes = await fetch('/api/ai-intelligence', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+        if (aiRes.ok) {
+          const ai = await aiRes.json();
+          const k = ai.kpis || {};
+          const setText = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = (val === null || val === undefined || val === '') ? 'NO DATA' : String(val);
+          };
+          setText('aiSourceBadge', ai.source || 'UNKNOWN');
+          setText('aiMode', k.active_decision_mode || 'UNKNOWN');
+          setText('aiModel', k.active_ml_model || 'NO DATA');
+          setText('aiModelAvail', k.model_availability || 'UNAVAILABLE');
+          setText('aiInfluenceRate', k.ml_influence_rate_pct !== null && k.ml_influence_rate_pct !== undefined ? k.ml_influence_rate_pct + '%' : 'NO DATA');
+          setText('aiMlUpgrades', k.ml_triggered_upgrades ?? 'NO DATA');
+          setText('aiRuleUpgrades', k.rule_triggered_upgrades ?? 'NO DATA');
+          setText('aiBudgetBlocked', k.budget_blocked_recommendations ?? 'NO DATA');
+          setText('aiAvgLatency', k.average_decision_latency_ms !== null && k.average_decision_latency_ms !== undefined ? k.average_decision_latency_ms + ' ms' : 'NO DATA');
+          setText('aiFallbackCount', k.model_fallback_count ?? 'NO DATA');
+          setText('aiBudgetUtil', k.budget_utilization_pct !== null && k.budget_utilization_pct !== undefined ? k.budget_utilization_pct + '%' : 'NO DATA');
+
+          const detailsBody = document.getElementById('aiDecisionDetailsBody');
+          const decs = Array.isArray(ai.decisions) ? ai.decisions : [];
+          if (detailsBody) {
+            if (decs.length === 0) {
+              detailsBody.textContent = 'NO DATA';
+            } else {
+              const list = document.createElement('div');
+              list.style.display = 'grid';
+              list.style.gap = '8px';
+              for (const row of decs.slice(0, 12)) {
+                const det = document.createElement('details');
+                det.style.padding = '8px';
+                det.style.border = '1px solid var(--card-border)';
+                det.style.borderRadius = '6px';
+                const sum = document.createElement('summary');
+                sum.style.cursor = 'pointer';
+                sum.textContent = row.visitor_id + ' | ' + row.stage + ' | ' + row.previous_tier + ' -> ' + row.final_tier + ' | ' + row.budget_status + ' | ' + row.decision_mode;
+                det.appendChild(sum);
+
+                const box = document.createElement('div');
+                box.style.marginTop = '8px';
+                box.style.lineHeight = '1.6';
+                const metaLine = document.createElement('div');
+                metaLine.textContent = 'ML Score: ' + (row.ml_score !== null && row.ml_score !== undefined ? row.ml_score : 'N/A') +
+                  ' | Threshold: ' + (row.applied_threshold !== null && row.applied_threshold !== undefined ? row.applied_threshold : 'N/A') +
+                  ' | Rule Rec: ' + (row.rule_recommendation || 'UNKNOWN') +
+                  ' | ML Rec: ' + (row.ml_recommendation || 'N/A');
+                const explLine = document.createElement('div');
+                explLine.textContent = 'Explanation: ' + (row.decision_explanation || 'NO DATA');
+                box.append(metaLine, explLine);
+                if (Array.isArray(row.important_features) && row.important_features.length > 0) {
+                  const featLine = document.createElement('div');
+                  featLine.style.color = '#38bdf8';
+                  featLine.textContent = 'Top Features (log-odds): ' + row.important_features.join('; ');
+                  box.appendChild(featLine);
+                }
+                det.appendChild(box);
+                list.appendChild(det);
+              }
+              detailsBody.replaceChildren(list);
+            }
+          }
+
+          const ev = ai.evaluation || {};
+          const evBadge = document.getElementById('aiEvalStatusBadge');
+          const evBody = document.getElementById('aiEvalBody');
+          if (evBadge) evBadge.textContent = ev.status === 'ok' ? 'RECORDED / SYNTHETIC' : 'NOT RUN';
+          if (evBody) {
+            if (ev.status !== 'ok') {
+              evBody.textContent = 'NOT RUN';
+            } else {
+              const wrap = document.createElement('div');
+              const modes = (ev.operational_replay && ev.operational_replay.modes) || {};
+              const tbl = document.createElement('table');
+              const thead = document.createElement('thead');
+              const htr = document.createElement('tr');
+              for (const h of ['Mode', 'S2', 'S3 ML', 'S4/S5', 'Budget%', 'ML Inf%', 'p50 ms']) {
+                const th = document.createElement('th');
+                th.textContent = h;
+                htr.appendChild(th);
+              }
+              thead.appendChild(htr);
+              tbl.appendChild(thead);
+              const tb = document.createElement('tbody');
+              for (const mName of Object.keys(modes)) {
+                const m = modes[mName];
+                const up = m.upgrades_by_stage || {};
+                const tr = document.createElement('tr');
+                const cells = [
+                  mName,
+                  String(up.S2 ?? 0),
+                  String(up.S3 ?? 0),
+                  String((up.S4 ?? 0) + (up.S5 ?? 0)),
+                  String(m.actual_budget_utilization_pct ?? 0) + '%',
+                  String((m.ml_influence && m.ml_influence.final_admitted_tier_influence_rate_pct) ?? 0) + '%',
+                  String((m.latency_ms && m.latency_ms.p50) ?? 'N/A'),
+                ];
+                for (const c of cells) {
+                  const td = document.createElement('td');
+                  td.textContent = c;
+                  tr.appendChild(td);
+                }
+                tb.appendChild(tr);
+              }
+              tbl.appendChild(tb);
+              wrap.appendChild(tbl);
+
+              if (Array.isArray(ev.available_plots) && ev.available_plots.length > 0) {
+                const pGrid = document.createElement('div');
+                pGrid.style.display = 'grid';
+                pGrid.style.gridTemplateColumns = 'repeat(auto-fit, minmax(260px, 1fr))';
+                pGrid.style.gap = '10px';
+                pGrid.style.marginTop = '12px';
+                for (const pname of ev.available_plots) {
+                  const img = document.createElement('img');
+                  img.src = '/api/hybrid/plots/' + pname;
+                  img.alt = pname.replace('.png', '').replace(/_/g, ' ');
+                  img.style.width = '100%';
+                  img.style.borderRadius = '6px';
+                  img.style.border = '1px solid var(--card-border)';
+                  pGrid.appendChild(img);
+                }
+                wrap.appendChild(pGrid);
+              }
+              evBody.replaceChildren(wrap);
+            }
+          }
+        }
+      } catch (e) {
+        ok = false;
       }
       return ok;
     }

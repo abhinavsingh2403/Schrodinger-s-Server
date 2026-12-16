@@ -102,8 +102,8 @@ All non-trivial design decisions, architectural choices, and departures from pla
 - **Decision**: Implemented `analysis/simulate_arms.py` using DuckDB streaming over `data/session_aggregation.jsonl.gz`. Evaluates yield, INR cost, and yield-per-rupee across 50,000 real-world sessions.
 - **Scientific Audit & Caveats (Remediated 2026-11-12)**:
   1. **Oracle Hindsight Policy**: Arm D as simulated uses whole-session retrospective counters (`files >= 1 or pivots >= 1` for T3, `cmds >= 2` for T2), which are the exact components forming the `value = 1` target label. It functions as an empirical **oracle upper bound** (hindsight policy), not an online early-stage gatekeeper.
-  2. **Uniform Yield Modeling Trade-off**: Under the modeling assumption that honeypot persona does not alter attacker behavior (uniform yield across arms = 2,371.3), Arm A (Static T1) is mathematically cheapest per yield unit (₹3.98 cost -> 595.7 Yield/₹ vs ₹86.70 cost -> 27.4 Yield/₹ for Arm D). Arm D is ~21.7x more expensive than Arm A under uniform yield. Its ~29.6x efficiency multiplier exists solely when contrasted against static unpruned full virtualization (Arm C: ₹2,564.68).
-  3. **Cost Model Status**: Costs are nominal estimates (T1 ₹0.0001/sec, T2 ₹0.0002/sec, T3 ₹0.002/sec, VM boot ₹0.50) pending empirical KVM measurements from Spike S2.
+  2. **Uniform Yield Modeling Trade-off**: Under the modeling assumption that honeypot persona does not alter attacker behavior (uniform yield across arms = 2,371.3), Arm A (Static T1) is mathematically cheapest per yield unit (â¹3.98 cost -> 595.7 Yield/â¹ vs â¹86.70 cost -> 27.4 Yield/â¹ for Arm D). Arm D is ~21.7x more expensive than Arm A under uniform yield. Its ~29.6x efficiency multiplier exists solely when contrasted against static unpruned full virtualization (Arm C: â¹2,564.68).
+  3. **Cost Model Status**: Costs are nominal estimates (T1 â¹0.0001/sec, T2 â¹0.0002/sec, T3 â¹0.002/sec, VM boot â¹0.50) pending empirical KVM measurements from Spike S2.
 - **Alternatives considered**: Theoretical spreadsheet simulation without empirical session traces (rejected: violates AGENTS.md Rule 2 "No fabricated results").
 - **Why**: Anchored in empirical public data traces, adhering to frozen cost and yield definitions, with clear disclosures preventing misrepresentation.
 - **Consequences**: Results saved to `results/arm_simulation.json`. Verified with 2 unit tests in `analysis/test_simulate_arms.py`.
@@ -124,14 +124,14 @@ All non-trivial design decisions, architectural choices, and departures from pla
 ### 2026-11-12: Purging Cross-Split Source IPs and Survivorship Bias in Validation/Test Sets
 - **Status**: ACCEPTED
 - **Owner**: P2 / Analytics Lead
-- **Context**: EXPERIMENT0.md §3 mandates strict disjoint source IP assignment across temporal splits: any source IP that appears in multiple periods is allocated exclusively to the earliest period's fold and purged from all subsequent folds (`src_ip NOT IN (SELECT DISTINCT src_ip FROM earlier_folds)`).
+- **Context**: EXPERIMENT0.md Â§3 mandates strict disjoint source IP assignment across temporal splits: any source IP that appears in multiple periods is allocated exclusively to the earliest period's fold and purged from all subsequent folds (`src_ip NOT IN (SELECT DISTINCT src_ip FROM earlier_folds)`).
 - **Decision**: Enforce disjoint source IP allocation via DuckDB SQL in `analysis/exp0_train.py` and log purged session counts.
 - **Scientific Trade-offs & Survivorship Bias**:
   1. **Bias Rationale**: Eliminating cross-split source IPs prevents optimistic data leakage from recurring bots or multi-session scanning campaigns that repeat identical handshake and authentication features.
   2. **Distributional Shift**: Persistent, high-activity attackers that scan repeatedly over weeks are systematically assigned to earlier folds (train). As a consequence, validation and test splits are disproportionately skewed toward novel, ephemeral, or single-session scanners. This represents a known survivorship bias that models must generalize across.
   3. **Sample Collapse under Subsampling**: If a sample limit (e.g. 1,000 rows) is drawn chronologically, validation and test folds may collapse to 0 rows if all sampled IPs were active in earlier days. Full-day extraction or date-filtered stratified sampling must be used.
 - **Alternatives considered**: Random source IP split without temporal order (rejected: causes severe temporal look-ahead leakage); Non-disjoint temporal split (rejected: causes cluster correlation leakage).
-- **Why**: Highest scientific rigor against data leakage per AGENTS.md Rule 15 and EXPERIMENT0.md §3.
+- **Why**: Highest scientific rigor against data leakage per AGENTS.md Rule 15 and EXPERIMENT0.md Â§3.
 - **Consequences**: Documented in `DECISIONS.md` and tracked in `results/exp0/rules_summary.json` and `EXP0_RESULT.md`.
 
 ### 2026-11-12: Pre-Registration Desynchronization and Tagging of exp0-v2 / eval-v2
@@ -150,7 +150,7 @@ All non-trivial design decisions, architectural choices, and departures from pla
 - **Status**: ACCEPTED
 - **Owner**: All (P1/P2/P3)
 - **Context**: Comprehensive peer-review audit of branch `trainmodel` identified critical flaws:
-  1. **Feature Leakage**: Whole-session `duration` (`last_seen - first_seen`) was improperly included in early ML candidate training (S1–S3), serving as an oracle proxy for `v_full`.
+  1. **Feature Leakage**: Whole-session `duration` (`last_seen - first_seen`) was improperly included in early ML candidate training (S1âS3), serving as an oracle proxy for `v_full`.
   2. **Table Delta Discrepancy**: $\Delta_k$ in `results/exp0/table.csv` did not equal $\text{Recall}(\text{ML}) - \text{Recall}(\text{Best Rule})$ due to rule scoring falling back to `R0_random` for non-R1/R2 rules.
   3. **Unconnected Policy Config**: `config/policy.yaml` thresholds ($\tau_{v2}, \tau_{v3}$) and 10% budget ceiling were not loaded by `gatekeeper/policy.py`.
   4. **Pre-Registration Observation Timing**: Tags `exp0-v2` and `eval-v2` were created after initial test set metrics had already been inspected.
@@ -201,7 +201,7 @@ All non-trivial design decisions, architectural choices, and departures from pla
   1. **Gatekeeper REST Service & Client**: Added `GatekeeperHTTPHandler`, `GatekeeperServer`, and `GatekeeperClient` with endpoints `/health`, `/decide`, `/record_session`, and CLI entry point (`python -m gatekeeper.decision_api --host 0.0.0.0 --port 5000`). Tested via live ephemeral HTTP test suite.
   2. **Cowrie In-Process Event Hooks**: Inherited Conch's `SSHSessionForCowrieUser` in `sensor/adaptive_server.py`, wiring `on_kex_completed`, `on_auth_completed`, `getPty` (terminal allocation), `openShell`/`execCommand`, and `closed` (session closing and visitor memory recording). Implemented `_on_tier_escalated` updating `self.server.hostname`, applying filesystem overlay, and updating `avatar.environ["HOSTNAME"]`.
   3. **Port & Compose Wiring**: Updated `infra/cowrie.cfg` to `0.0.0.0:2222`. Configured `docker-compose.yml` to run gatekeeper server, expose port 5000, add health check, and mount `../sensor` into Cowrie.
-  4. **Corrected Sparse Cluster Bootstrap**: Rewrote bootstrap in `analysis/exp0_train.py` to resample all 8,305 source-IP clusters (including 7,606 zero-positive clusters), dynamically recalculate the top-10% budget cutoff on each draw, and execute 10,000 resamples per `EXPERIMENT0.md §10` using $O(\text{sparse bins})$ integer tuples.
+  4. **Corrected Sparse Cluster Bootstrap**: Rewrote bootstrap in `analysis/exp0_train.py` to resample all 8,305 source-IP clusters (including 7,606 zero-positive clusters), dynamically recalculate the top-10% budget cutoff on each draw, and execute 10,000 resamples per `EXPERIMENT0.md Â§10` using $O(\text{sparse bins})$ integer tuples.
   5. **Empirical Gate 0 Outcome**:
      - Stage S1 (Handshake): Best rule R0 test recall = 9.70%, ML = 5.72%, $\Delta_1 = -3.98$ pp (CI: $[-9.22, -1.04]$ pp). ML does not help before auth.
      - Stage S2 (Authentication): Best rule R7 test recall = 56.32%, ML = 54.97%, $\Delta_2 = -1.35$ pp (CI: $[-4.22, 0.00]$ pp). Simple auth rules dominate.
@@ -439,13 +439,13 @@ A outcome: all repeated runs passed unchanged on both platforms; retain existing
 
 Before remediation: the Windows full-suite timing assertion fails again while all isolated repeats pass. Choose an explicit Windows-only default skip for the environment-sensitive timing benchmark, with opt-in measurement retained; keep WSL enforcement and numerical thresholds unchanged. This does not prove a specific OS subsystem cause.
 
-### 2026-11-14 — Independent lab scenario memory
+### 2026-11-14 â Independent lab scenario memory
 Use the existing decision API --db option with a new temporary database and sensor state per scenario. This also resets the durable budget ledger; retain its default admission rules. Reject salt/source overrides because they change visitor identity semantics. Capture stored scores and distinguish historical evidence from current replay; missing historical inputs remain unverified.
 
-### 2026-11-14 — Honest interactive demo scope
+### 2026-11-14 â Honest interactive demo scope
 Document event-driven opportunities and visible filesystem overlays from the launcher. Use separate fresh databases for independent sessions; describe T2 as conditional on unchanged policy and budget. Reject a guaranteed escalation narrative because the recorded fresh-scenario run does not establish it.
 
-### 2026-11-14 — Historical S2 evidence audit
+### 2026-11-14 â Historical S2 evidence audit
 Inspect the retained SQLite database read-only and export only stage, score, tier and schema evidence. Replay the pre-durable-budget policy using recorded scores, explicitly assuming fresh counters and T1 memory. Do not infer a recovered runtime snapshot from mutable visitor rows; distinguish reproducible explanation from proven historical process state.
 
 ### 2026-11-14: Explicit SYNTHETIC provenance labeling for offline UI test probes
@@ -498,42 +498,42 @@ SUPERSEDED by 2026-11-15: Fail-closed provenance enforcement and removal of LAB 
 - **Why**: Strict separation between loopback lab executions and authenticated public-facing VPS trials ensures zero misattribution in decision logs and dashboards.
 - **Consequences**: Decisions made via `run_sensor.py` are labeled `'LAB'` by default. Only an explicit `--provenance LIVE` invocation during the internet-facing deployment can emit `'LIVE'` decisions.
 
-### 2026-11-15 — Capture lab policy evidence before redesign
+### 2026-11-15 â Capture lab policy evidence before redesign
 Run each existing attacker unchanged with isolated temporary state and a fresh lab-policy database. Record masked decision rows and replay Cowrie events through both the shared extractor and the actual lifecycle adapter, distinguishing their command-stage vectors. This observation step selects no trigger and changes no policy.
 
-### 2026-11-15 — LAB_DEMO semantic trigger (supersedes prior lab thresholds)
+### 2026-11-15 â LAB_DEMO semantic trigger (supersedes prior lab thresholds)
 Choose PTY requested at S3 as the sole lab trigger, scored as a binary mechanism indicator. Successful authentication alone and command length/token count do not qualify. Captured interactive requests PTY; bot_like and transfer_like do not. Transfer_like remains T1: current adapter inputs do not identify transfer semantics and we reject tuning command lengths to distinguish it. No S5 evidence exists in these separate-command sessions. This is a LAB-only mechanism demonstration, not ML evidence. Lab thresholds win over model calibration; default policy and scoring stay unchanged.
 
-### 2026-11-15 — Persist engine-selected policy profile
+### 2026-11-15 â Persist engine-selected policy profile
 Record DEFAULT or LAB_DEMO from engine construction, never client input. Migrate old rows as UNKNOWN and constrain stored values. Return the profile even on fail-cheap responses so policy provenance remains explicit.
 
-### 2026-11-15 — Launcher identity from unified config
+### 2026-11-15 â Launcher identity from unified config
 Apply verified Cowrie environment keys from config/identity.yaml before initialization, with repository honeyfs resolved at runtime. Parse the required top-level scalar identity fields without a new dependency. Kernel build text uses the declared distro/release identity, since no build timestamp is declared; do not invent one. Capture actual SSH output before and after; no infra or honeyfs edits.
 The real identity check showed contents_path alone did not expose os-release: pinned Cowrie init_honeyfs only maps existing regular virtual files. Add the os-release virtual entry during launcher filesystem initialization and map its existing honeyfs bytes; no generated identity file or upstream source change.
 
-### 2026-11-15 — Record live policy proof sources
+### 2026-11-15 â Record live policy proof sources
 Persist score_source alongside policy_profile so the live proof reports actual decision provenance rather than inferred sources. Keep original observation fixtures intact; write revised default and lab runs into a separate generated proof. Existing source values migrate as UNKNOWN.
 
-### 2026-11-15 � Documentation alignment
+### 2026-11-15  Documentation alignment
 Correct launcher provenance choices to LAB only and evidence log paths to the state directory. Mark prior demo/provenance statements superseded without deleting their history. API provenance is client supplied; LIVE exclusion is launcher-level enforcement only.
 
-### 2026-11-15 — S3 score diagnosis and identity build declaration
+### 2026-11-15 â S3 score diagnosis and identity build declaration
 Compare captured DEFAULT adapter vectors with extractor/offline vectors and recompute frozen model scores; do not change weights or default behaviour. Report full precision to distinguish rounded-equal scores. Extend the scripted file check to DEFAULT and retain actual stdout/stderr. Task F explicitly authorizes adding kernel_build_string to config/identity.yaml; use the supplied declaration rather than constructing it from distro/release. Existing os-release mapping already works and no custom pickle is needed.
 The repository's identity-consistency test requires config/identity.yaml and sensor/identity.yaml to be identical. Mirror the explicitly requested kernel_build_string field into the sensor copy; this minimal dependent edit preserves the existing identity invariant. No infra or honeyfs change.
 
-### 2026-11-15 — Dashboard policy profile visibility
+### 2026-11-15 â Dashboard policy profile visibility
 Read engine-stored policy_profile independently of traffic provenance. Normalize missing/invalid profiles to UNKNOWN; aggregate distinct profiles as MIXED, including known-plus-unknown rows. Empty data stays UNKNOWN. Preserve legacy rows using a read-only schema fallback; show a separate policy summary badge and per-decision profile. LAB_DEMO is explicitly a mechanism demo, not ML evidence.
 
-### 2026-11-15 — Source binding for distinct lab visitors
+### 2026-11-15 â Source binding for distinct lab visitors
 Accept numeric IPv4 loopback source addresses only; use OpenSSH -b and preserve existing password transport. No DNS resolution for source addresses. Fresh lab proof compares masked visitors for two explicitly bound loopback clients.
 
-### 2026-11-15 — Declared same-connection S5 demo trigger
+### 2026-11-15 â Declared same-connection S5 demo trigger
 LAB_DEMO only: at S5 a session command count of at least three yields binary escalation, retaining existing PTY-at-S3 demo behaviour and monotone policy. Configure the count in policy_lab.yaml before outcomes. Sensor adapter must supply the actual per-connection command count; default score logic ignores that added field. Slow recon uses no PTY and one SSH process; visibility probes share each command input line, so the measured unit is a Cowrie command-input event. Label scores LAB_DEMO_NOT_ML.
 
-### 2026-11-16 — Database-checked showcase and read-only ticker
+### 2026-11-16 â Database-checked showcase and read-only ticker
 Run four loopback scenes against one fresh lab database. Judge scenes from stored decisions and visitor session counts, not narrative attacker output. Mid-session success requires both tiers under one session ID. Ticker reads schema defensively and masks stored identifiers; cleanup belongs to the existing process-owning lab context. Persist only masked scene summaries.
 
-### 2026-11-16 — Measure concurrency before changing HTTP handling
+### 2026-11-16 â Measure concurrency before changing HTTP handling
 Probe loopback DEFAULT-profile simulated decisions at the requested concurrency levels. Separate HTTP round trip from persisted engine compute time; use an observation deadline longer than the unchanged sensor timeout to count exceedances. Only test a threaded server in an isolated subprocess if serial measurements show queue growth/errors. Adopt a production change only if that controlled comparison supports single-threaded handling as the cause; otherwise retain HTTPServer and report the limitation.
 Controlled before-change comparison in results/cost/concurrency_probe_before.json supports serial handling as a contributing cause: the isolated threaded variant removes connection-reset errors and reduces round-trip exceedances. Adopt only ThreadingHTTPServer; per-request engine/memory SQLite connections and atomic budget transaction already exist. Residual high-concurrency exceedances mean the fixed sensor timeout is not guaranteed at peak load; do not claim the whole problem solved or tune backlog/timeout without another task.
 2026-11-24: Only a fixed-destination edge joins the publication bridge. The sensor, gatekeeper and dashboard use the internal network. Dashboard mounts the DB volume read-only. Forwarding hides the original client address from Cowrie.
@@ -542,6 +542,17 @@ Controlled before-change comparison in results/cost/concurrency_probe_before.jso
 2026-11-25: Compare a single authenticated hostname query under the same LAB_DEMO profile with and without a PTY. The DEFAULT bot sequence combines multiple sessions with an admission budget that changes as the ledger grows. Matching commands, session counts and pacing supports a workload comparison while leaving persona-only cost unresolved.
 2026-11-25: For the offline feasibility probe, use the first authentication outcome and the first and third command events in complete same-day sessions. Exclude a boundary tied with any other event when counting usable prefixes. This avoids inferring an event order from tied timestamps and keeps the established distinct-command outcome.
 
-### 2026-12-09 — Dashboard connectivity inside Compose
+### 2026-12-09 â Dashboard connectivity inside Compose
 
 The dashboard image binds to the internal service name `dashboard` and checks the fixed `gatekeeper:5000` health endpoint. The edge owns the loopback-published ports. A wildcard bind would also permit direct native exposure, so native launches retain the loopback restriction. The image includes the files in the dashboard evidence catalog.
+
+### 2026-12-14: Stage-Aware AI-Driven Hybrid Decision Engine (`ai-engine`)
+
+- **Status**: ACCEPTED (experimental opt-in; `DEFAULT` preserved as application default)
+- **Context**: Baseline diagnosis (`results/hybrid/baseline.json`, 120 synthetic sessions) confirmed that in `DEFAULT` mode `R1_login_success` returns `0.70` at `S2` against `tau_v2.S2 = 0.70`, consuming all discretionary 10% escalation slots at authentication before `S3` `models/model_s3.json` can influence tier assignment (`0/12` slots left for `S3`). Additionally, live `AdaptiveSessionAdapter` fired `S5` on command 2 rather than Experiment 1's 3rd-command boundary, and `exp-1` `s3_precmd_v4` uses 34 features/loaders absent from `landing-page`.
+- **Decision**:
+  1. Introduce opt-in decision modes (`DEFAULT`, `RULE_ONLY`, `ML_ONLY`, `HYBRID`) in `gatekeeper/decision_modes.py` and `config/hybrid_policy.yaml`, keeping `DEFAULT` default and `LAB_DEMO_NOT_ML` untouched.
+  2. Implement `gatekeeper/hybrid_engine.py` separating pure recommendation logic from `SessionBudget.apply`, preventing `S2` login success alone from spending discretionary upgrades in `HYBRID`, validating `models/model_s3.json` schema/threshold (`0.045197`), preserving the `0.65` rule threshold separately from the calibrated ML threshold, and enforcing the 3rd-command `S5` boundary in `HYBRID`.
+  3. Keep `exp-1` V4 in shadow-compatibility inspection only (`inspect_v4_shadow_compatibility`) without merging `exp-1` or replacing `models/model_s3.json`.
+  4. Add `gatekeeper/decision_explainer.py` (structured reason codes + exact additive LR log-odds contributions) and atomic SQLite `decision_explanations` table linked via `decision_id` while preserving `PRAGMA user_version = 1` and privacy invariants (no raw IP or duplicate `session_id` storage).
+  5. Add read-only counterfactual ML influence (`analysis/ml_influence.py`), automated evaluation (`analysis/evaluate_hybrid.py`), and read-only dashboard AI Decision Intelligence (`dashboard/app.py`, `dashboard/templates/index.html`).
