@@ -13,6 +13,13 @@ import pytest
 INFRA_DIR = Path(__file__).resolve().parent
 
 
+def test_dashboard_image_includes_navigation_assets():
+    dockerfile = (INFRA_DIR / "Dockerfile.dashboard").read_text(encoding="utf-8")
+    for name in ("pillnav.bundle.js", "pillnav.bundle.css"):
+        assert (INFRA_DIR.parent / "ui" / "dist" / name).is_file()
+        assert f"ui/dist/{name}" in dockerfile
+
+
 def test_cowrie_config_safety_rules():
     """Verify SAFETY.md: Telnet must be disabled and outbound connections blocked."""
     cfg_path = INFRA_DIR / "cowrie.cfg"
