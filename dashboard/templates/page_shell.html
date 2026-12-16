@@ -661,15 +661,24 @@ body .card:fullscreen{overflow:auto;max-height:none;padding:clamp(18px,5vw,96px)
 <body>
 <canvas id="vanta-fog-bg" aria-hidden="true"></canvas>
 <nav class="topnav" aria-label="Dashboard">{{primary}} <button id="btn-presentation-mode">Presentation Mode</button></nav>
-<div class="page-stage" style="max-width: 1280px; margin: 0 auto;">
+<div class="page-stage">
 
 <main>
   <header class="page-head">
+    <div style="width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px;">
+      <div class="eyebrow-bar">
+        <span class="eyebrow-seg active">Observatory</span>
+        <span class="eyebrow-seg">Deception Telemetry</span>
+        <span class="eyebrow-seg">Audit Artifacts</span>
+      </div>
+      <div style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 14px;">
+        <a href="/landing/">View project story →</a>
+        <div id="page-status" class="muted mono" role="status" aria-live="polite">NO DATA · waiting for API</div>
+      </div>
+    </div>
     <div>
-      <div class="muted mono" style="font-size: 11px; letter-spacing: 0.05em;">SCHRÖDINGER'S SERVER · RESEARCH OBSERVATORY &nbsp; <a href="/landing/" style="font: 600 14px system-ui; color: #87c6b9; letter-spacing: normal;">View project story →</a></div>
       <h1>{{title}}</h1>
     </div>
-    <div id="page-status" class="muted mono" role="status" aria-live="polite">NO DATA · waiting for API</div>
   </header>
   <p id="banner">Scope UNKNOWN · Policy profile UNKNOWN</p>
   <div id="content" aria-live="polite">NO DATA · No evidence loaded.</div>

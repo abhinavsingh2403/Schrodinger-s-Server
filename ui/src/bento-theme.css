@@ -1,4 +1,4 @@
-/* Scoped Magic Bento layout & dark glass theme for /, /mission, and /session */
+/* Scoped Magic Bento layout & dark glass theme across dashboard routes */
 
 body[data-magic-bento='1'] :is(.card, .cyber-card, .tour-box, .galaxy-card, .pipeline-card, .context-inspector-panel, .scrubber-card)::after {
   display: none !important;
@@ -18,8 +18,8 @@ body[data-magic-bento='1'] :is(.card, .cyber-card, .tour-box, .galaxy-card, .pip
   --glow-y: 50%;
   --glow-intensity: 0;
   --glow-radius: 300px;
-  border-radius: 18px !important;
-  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 14px !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
   position: relative;
   overflow: hidden;
   transform-style: preserve-3d;
@@ -94,12 +94,12 @@ body[data-magic-bento='1'] :is(.card, .cyber-card, .tour-box, .galaxy-card, .pip
   will-change: transform, opacity;
 }
 
-/* Dashboard (/) Bento Grid */
+/* Dashboard (/) Hairline KPI Strip + Bento Grid */
 .mb-bento-home .kpis-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 16px;
+  gap: 0;
+  margin-bottom: 20px;
 }
 
 .mb-bento-home .grid-12 {
@@ -223,7 +223,7 @@ body[data-magic-bento='1'] :is(.card, .cyber-card, .tour-box, .galaxy-card, .pip
 @media (max-width: 600px) {
   .mb-bento-home .kpis-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: 0;
   }
 }
 

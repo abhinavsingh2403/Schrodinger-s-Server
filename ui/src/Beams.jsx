@@ -313,6 +313,7 @@ export const Beams = ({
   opacity = 1,
   lightMode = false,
   backgroundColor,
+  timeOffset = 0,
   paused = false,
   dpr,
   className = '',
@@ -343,6 +344,7 @@ export const Beams = ({
     fade: clamp(fade, 0, 1),
     opacity: clamp(opacity, 0, 1),
     lightMode,
+    timeOffset: Math.max(0, Number(timeOffset) || 0),
     paused,
     dpr
   };
@@ -417,7 +419,7 @@ export const Beams = ({
     const view = { width: 1, height: 1, fieldWidth: 1, fieldHeight: 1 };
     const pointer = { x: 0, y: 0, inside: false };
     const state = {
-      clock: 0,
+      clock: (Math.max(0, Number(settingsRef.current.timeOffset) || 0)) * (Number(settingsRef.current.speed) || 1),
       intro: settingsRef.current.intro && !reduce ? 0 : 1,
       reach: 0,
       x: 0,

@@ -3,7 +3,27 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import Beams from './Beams.jsx';
 
+const BEAMS_EPOCH_KEY = 'schrodinger_beams_epoch_ms';
 const mountedRoots = new WeakMap();
+
+function getInitialTimeOffset() {
+  if (typeof window === 'undefined') return 0;
+  const now = Date.now();
+  let epochMs = now;
+  try {
+    const storage = window.sessionStorage;
+    if (storage) {
+      const raw = storage.getItem(BEAMS_EPOCH_KEY);
+      const parsed = raw ? Number(raw) : NaN;
+      if (Number.isFinite(parsed) && parsed > 0 && parsed <= now) {
+        epochMs = parsed;
+      } else {
+        storage.setItem(BEAMS_EPOCH_KEY, String(now));
+      }
+    }
+  } catch (_) {}
+  return Math.max(0, (now - epochMs) * 0.001) % 36000;
+}
 
 function getReducedMotion() {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -19,6 +39,7 @@ function getDocumentHidden() {
 function ObservatoryBeams() {
   const [reducedMotion, setReducedMotion] = useState(getReducedMotion);
   const [docHidden, setDocHidden] = useState(getDocumentHidden);
+  const [initialTimeOffset] = useState(getInitialTimeOffset);
 
   useEffect(() => {
     const mediaQuery =
@@ -75,6 +96,7 @@ function ObservatoryBeams() {
       intro={false}
       quality={0.6}
       dpr={1.25}
+      timeOffset={initialTimeOffset}
       paused={reducedMotion || docHidden}
       style={{ width: '100%', height: '100%' }}
     />

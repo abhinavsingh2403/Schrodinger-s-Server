@@ -71,11 +71,7 @@
       margin-bottom: 16px;
     }
     .cyber-card::before {
-      content: '';
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(0, 255, 65, 0.2), transparent);
+      display: none;
     }
 
     .cyber-inner {
@@ -92,11 +88,7 @@
     }
 
     .cyber-grid-bg {
-      background-image: 
-        radial-gradient(circle at 50% 0%, rgba(0, 255, 65, 0.03) 0%, transparent 60%),
-        linear-gradient(to right, rgba(26, 38, 57, 0.25) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(26, 38, 57, 0.25) 1px, transparent 1px);
-      background-size: 100% 100%, 36px 36px, 36px 36px;
+      background-color: #040609;
     }
 
     .kpis-grid {
@@ -215,25 +207,28 @@
 <body class="cyber-grid-bg">
   <canvas id="vanta-fog-bg" aria-hidden="true"></canvas>
   <nav class="topnav" aria-label="Dashboard">{{primary}} <button id="btn-presentation-mode">Presentation Mode</button></nav>
-  <div class="page-stage" style="max-width: 1280px; margin: 0 auto;">
+  <div class="page-stage">
 
     <!-- Top Status Bar & Header -->
     <header id="banner" class="cyber-card">
-      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px; width: 100%;">
         <div>
-          <a href="/landing/" style="font: 600 14px system-ui; color: #87c6b9; letter-spacing: normal;">View project story →</a>
-          <h1 style="font-size: 22px; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 8px;">
-            Schrödinger's Server
-          </h1>
-          <p style="font-size: 13px; color: var(--subtle-gray); margin: 6px 0 0 0;">
+          <div class="eyebrow-bar" style="margin-bottom: 10px;">
+            <span class="eyebrow-seg active">Overview</span>
+            <span class="eyebrow-seg">Gatekeeper Telemetry</span>
+            <span class="eyebrow-seg">Recorded &amp; Lab</span>
+          </div>
+          <h1>Schrödinger's Server</h1>
+          <p class="hero-subtitle" style="margin: 0;">
             Trace a session through the SSH honeypot and inspect the evidence behind each decision.
           </p>
         </div>
 
-        <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;" class="font-mono legend">
-          <div style="display: flex; align-items: center; gap: 6px; padding: 6px 10px;" class="cyber-inner">
+        <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px;" class="font-mono legend">
+          <a href="/landing/">View project story →</a>
+          <div style="display: flex; align-items: center; gap: 6px; padding: 5px 11px;" class="cyber-inner">
             <span class="pulse-cyber"></span>
-            <span style="font-size: 11px; font-weight: 700; color: #34d399;" id="headerEngineMode">GATEKEEPER UNKNOWN</span>
+            <span style="font-size: 11px; font-weight: 700; color: #B8D4EE;" id="headerEngineMode">GATEKEEPER UNKNOWN</span>
           </div>
         </div>
       </div>
@@ -266,9 +261,9 @@
           <span style="font-size: 11px; font-weight: 600; color: var(--subtle-gray); text-transform: uppercase;">Recorded Attacks</span>
           <span class="badge badge-recorded">RECORDED</span>
         </div>
-        <div style="font-size: 24px; font-weight: 800; margin-top: 6px;" class="font-mono" id="kpiTotal">NO DATA</div>
+        <div style="margin-top: 6px;" class="kpi-value" id="kpiTotal">NO DATA</div>
         <div style="font-size: 11px; color: var(--subtle-gray);" class="font-mono" id="kpiTotalSub">NO DATA</div>
-        <div class="bar-bg"><div id="kpiTotalBar" class="bar-fill" style="width: 0%; background: #38bdf8;"></div></div>
+        <div class="bar-bg"><div id="kpiTotalBar" class="bar-fill" style="width: 0%; background: #739EC9;"></div></div>
       </div>
 
       <!-- Card 2: Value Base Rate -->
@@ -277,9 +272,9 @@
           <span style="font-size: 11px; font-weight: 600; color: var(--subtle-gray); text-transform: uppercase;">Base Rate (Value=1)</span>
           <span class="badge badge-recorded">RECORDED</span>
         </div>
-        <div style="font-size: 24px; font-weight: 800; margin-top: 6px; color: #34d399;" class="font-mono" id="kpiBaseRate">NO DATA</div>
+        <div style="margin-top: 6px;" class="kpi-value" id="kpiBaseRate">NO DATA</div>
         <div style="font-size: 11px; color: var(--subtle-gray);" class="font-mono" id="kpiBaseRateSub">NO DATA</div>
-        <div class="bar-bg"><div id="kpiBaseRateBar" class="bar-fill" style="width: 0%; background: #34d399;"></div></div>
+        <div class="bar-bg"><div id="kpiBaseRateBar" class="bar-fill" style="width: 0%; background: #739EC9;"></div></div>
       </div>
 
       <!-- Card 3: Measured Tier Cost -->
@@ -288,9 +283,9 @@
           <span style="font-size: 11px; font-weight: 600; color: var(--subtle-gray); text-transform: uppercase;">Hardware Resources</span>
           <span class="badge badge-recorded">RECORDED</span>
         </div>
-        <div style="font-size: 24px; font-weight: 800; margin-top: 6px; color: #38bdf8;" class="font-mono" id="kpiYield">NOT MEASURED</div>
+        <div style="margin-top: 6px;" class="kpi-value" id="kpiYield">NOT MEASURED</div>
         <div style="font-size: 11px; color: var(--subtle-gray);" class="font-mono" id="kpiYieldSub">Single-tier isolated cost: NOT MEASURED</div>
-        <div class="bar-bg"><div id="kpiYieldBar" class="bar-fill" style="width: 0%; background: #38bdf8;"></div></div>
+        <div class="bar-bg"><div id="kpiYieldBar" class="bar-fill" style="width: 0%; background: #5682B1;"></div></div>
       </div>
 
       <!-- Card 4: Escalation Ratio -->
@@ -299,9 +294,9 @@
           <span style="font-size: 11px; font-weight: 600; color: var(--subtle-gray); text-transform: uppercase;">Escalation Rate</span>
           <span class="badge badge-lab" id="kpiEscalationBadge">LAB</span>
         </div>
-        <div style="font-size: 24px; font-weight: 800; margin-top: 6px; color: #fbbf24;" class="font-mono" id="kpiEscalation">NO DATA</div>
+        <div style="margin-top: 6px;" class="kpi-value" id="kpiEscalation">NO DATA</div>
         <div style="font-size: 11px; color: var(--subtle-gray);" class="font-mono" id="kpiEscalationSub">NO DATA</div>
-        <div class="bar-bg"><div id="kpiEscalationBar" class="bar-fill" style="width: 0%; background: #fbbf24;"></div></div>
+        <div class="bar-bg"><div id="kpiEscalationBar" class="bar-fill" style="width: 0%; background: #FFE8DB;"></div></div>
       </div>
 
       <!-- Card 5: P95 Decision Latency -->
@@ -310,9 +305,9 @@
           <span style="font-size: 11px; font-weight: 600; color: var(--subtle-gray); text-transform: uppercase;">Gatekeeper Latency</span>
           <span class="badge badge-lab" id="kpiLatencyBadge">LAB</span>
         </div>
-        <div style="font-size: 24px; font-weight: 800; margin-top: 6px; color: #34d399;" class="font-mono" id="kpiLatency">NO DATA</div>
+        <div style="margin-top: 6px;" class="kpi-value" id="kpiLatency">NO DATA</div>
         <div style="font-size: 11px; color: var(--subtle-gray);" class="font-mono" id="kpiLatencySub">&lt; 50 ms engine compute time</div>
-        <div class="bar-bg"><div id="kpiLatencyBar" class="bar-fill" style="width: 0%; background: #34d399;"></div></div>
+        <div class="bar-bg"><div id="kpiLatencyBar" class="bar-fill" style="width: 0%; background: #739EC9;"></div></div>
       </div>
     </div>
 
