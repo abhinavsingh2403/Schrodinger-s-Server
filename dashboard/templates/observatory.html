@@ -323,9 +323,15 @@
     width: 100% !important;
     margin: 0 !important;
   }
+  #gradual-blur-root {
+    pointer-events: none;
+  }
+  body.presentation-mode #gradual-blur-root {
+    display: none !important;
+  }
 }
 @media print {
-  #vanta-fog-bg, #beams-bg, .topnav, #switcher { display: none !important; }
+  #vanta-fog-bg, #beams-bg, #gradual-blur-root, .topnav, #switcher { display: none !important; }
   .page-stage { animation: none !important; opacity: 1 !important; transform: none !important; }
   :is(.card, .cyber-card, .galaxy-card, .pipeline-card, .scrubber-card, .context-inspector-panel) {
     background: #fff !important;
@@ -576,6 +582,20 @@ function initObservatory() {
       window.__schrodingerPendingBeams = () => { tryMountBeams(); };
     }
   } catch (_) {}
+
+  function tryMountGradualBlur() {
+    if (typeof window.mountSchrodingerGradualBlur !== 'function') return false;
+    try {
+      window.mountSchrodingerGradualBlur({ pathname: window.location.pathname });
+    } catch (_) {
+      return false;
+    }
+    return true;
+  }
+
+  if (!tryMountGradualBlur()) {
+    window.__schrodingerPendingGradualBlur = () => { tryMountGradualBlur(); };
+  }
 }
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initObservatory);
