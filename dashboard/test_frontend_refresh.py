@@ -33,3 +33,14 @@ def test_late_evidence_responses_cannot_replace_newer_selection():
     success, failure = inspect.split("catch (e)")
     assert success.index("await fetchJson") < success.index("request !== inspection") < success.index("const payload")
     assert "request !== inspection" in failure
+
+
+def test_mission_flow_has_a_connector_per_transition_and_manual_controls():
+    html = template("live.html")
+    flow = html.split('<section id="sec-pipeline"', 1)[1].split("</section>", 1)[0]
+    assert "body .mb-bento-mission > #sec-pipeline{grid-column:1 / -1}" in html
+    assert flow.count("data-note=") == 5
+    assert flow.count('class="flow-link"') == 4
+    assert 'aria-controls="session-flow"' in flow
+    assert "flowVisible && !flowStarted && !reduceMotion.matches" in html
+    assert "flowPlaying && flowVisible && !document.hidden" in html
