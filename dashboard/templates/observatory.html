@@ -113,12 +113,6 @@
     margin: 0 auto;
     animation: pageStageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .page-stage.is-leaving {
-    opacity: 0;
-    transform: translateY(-4px);
-    transition: opacity 140ms ease, transform 140ms ease;
-    pointer-events: none;
-  }
   @keyframes pageStageEnter {
     from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: none; }
@@ -140,8 +134,6 @@
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 16px;
     background: linear-gradient(155deg, rgba(14, 20, 30, 0.72) 0%, rgba(7, 9, 14, 0.84) 100%);
-    -webkit-backdrop-filter: blur(18px) saturate(135%);
-    backdrop-filter: blur(18px) saturate(135%);
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
     margin: 0 0 18px;
     min-height: 168px;
@@ -184,8 +176,6 @@
   /* Glassmorphism Surfaces & Cards */
   body :is(.card, .cyber-card, .tour-box, .galaxy-card, .pipeline-card, .status-strip, .summary-strip, .context-inspector-panel, .scrubber-card, .trace) {
     background: linear-gradient(155deg, rgba(16, 22, 32, 0.64) 0%, rgba(7, 9, 13, 0.78) 100%);
-    -webkit-backdrop-filter: blur(18px) saturate(135%);
-    backdrop-filter: blur(18px) saturate(135%);
     border: 1px solid rgba(255, 255, 255, 0.09);
     border-radius: 14px;
     position: relative;
@@ -297,7 +287,6 @@
   @media (prefers-reduced-motion: reduce) {
     @view-transition { navigation: none; }
     .page-stage { animation: none !important; }
-    .page-stage.is-leaving { opacity: 1; transform: none; transition: none !important; }
     body :is(.card, .cyber-card, .tour-box, .galaxy-card, .pipeline-card, .context-inspector-panel, .scrubber-card)::after { display: none !important; }
     header:is(.mission-head, .page-head, #banner)::before { animation: none !important; }
   }
@@ -415,22 +404,9 @@ function initObservatory() {
 
   // Page Transitions
   const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const stage = document.querySelector('.page-stage');
-  let navTimer = 0;
-  function clearLeaving() {
-    if (navTimer) { clearTimeout(navTimer); navTimer = 0; }
-    if (stage) stage.classList.remove('is-leaving');
-  }
-  window.addEventListener('pageshow', clearLeaving);
+  // Let the browser start navigation immediately. The destination handles its entrance.
   function navigateWithTransition(href) {
-    if (!href) return;
-    let url;
-    try { url = new URL(href, window.location.href); } catch (_) { return; }
-    if (url.origin !== window.location.origin) { window.location.href = href; return; }
-    if (reducedQuery.matches || !stage) { window.location.href = url.href; return; }
-    clearLeaving();
-    stage.classList.add('is-leaving');
-    navTimer = setTimeout(() => { navTimer = 0; window.location.href = url.href; }, 140);
+    if (href) window.location.assign(href);
   }
 
   // Mount React Bits PillNav inside .topnav with only the Search trigger on the left and 6 routes.
@@ -626,30 +602,50 @@ function initObservatory() {
     const currentFogTime = () => (baseElapsed + Math.max(0, (performance.now() - perfOrigin) * 0.001)) % 36000.0;
 
     function applyResize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      // Fog is low frequency. Upscale a small buffer independently of text and charts.
+      const dpr = Math.min(.5, 480 / Math.max(innerWidth, innerHeight, 1));
       const w = Math.max(1, Math.floor(window.innerWidth * dpr));
       const h = Math.max(1, Math.floor(window.innerHeight * dpr));
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       gl.viewport(0, 0, w, h);
       gl.uniform2f(uRes, w, h);
     }
-    applyResize();
-    let resizeRaf = 0;
-    window.addEventListener('resize', () => {
-      if (!resizeRaf) resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; applyResize(); gl.uniform1f(uTime, currentFogTime()); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
-    }, { passive: true });
-    let rafId = 0;
+    // Keep the last fog frame composited while scrolling. Resume from elapsed
+    // time without running a refresh-rate loop for this slow-moving decoration.
+    let frame = 0, timer = 0, dirty = true;
+    function cancelFog() {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      frame = timer = 0;
+    }
+    function scheduleFog() {
+      timer = 0;
+      if (!document.hidden && !frame && (dirty || !reducedQuery.matches)) {
+        frame = requestAnimationFrame(draw);
+      }
+    }
     function draw() {
-      rafId = 0;
+      frame = 0;
+      if (document.hidden) return;
+      if (dirty) { applyResize(); dirty = false; }
       gl.uniform1f(uTime, currentFogTime());
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      if (!reducedQuery.matches && !document.hidden) rafId = requestAnimationFrame(draw);
+      if (!reducedQuery.matches) timer = setTimeout(scheduleFog, 65);
     }
-    draw();
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } }
-      else if (!reducedQuery.matches && !rafId) { rafId = requestAnimationFrame(draw); }
-    });
+    function syncFog() {
+      cancelFog();
+      dirty = true;
+      scheduleFog();
+    }
+    window.addEventListener('scroll', () => {
+      if (dirty || reducedQuery.matches || document.hidden) return;
+      cancelFog();
+      timer = setTimeout(scheduleFog, 160);
+    }, { passive: true });
+    window.addEventListener('resize', syncFog, { passive: true });
+    document.addEventListener('visibilitychange', syncFog);
+    reducedQuery.addEventListener('change', syncFog);
+    scheduleFog();
   } catch (_) {}
 }
 if (document.readyState === 'loading') {

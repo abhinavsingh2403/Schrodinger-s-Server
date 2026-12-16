@@ -488,7 +488,8 @@ export function mountTwoRealities(hostEl, options = {}) {
   function syncRendererSize() {
     const w = Math.max(1, stageEl.clientWidth);
     const h = Math.max(1, stageEl.clientHeight);
-    const maxDpr = lowHardware ? 1.5 : 2;
+    // Limit the total shaded area, particularly on high-DPI displays.
+    const maxDpr = Math.min(lowHardware ? 1 : 1.5, Math.sqrt(1100000 / (w * h)));
     const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
@@ -560,12 +561,16 @@ export function mountTwoRealities(hostEl, options = {}) {
     renderer.setScissorTest(false);
   }
 
+  let scrollUntil = 0;
+  const pauseDuringScroll = () => { scrollUntil = performance.now() + 130; };
+  window.addEventListener('scroll', pauseDuringScroll, { passive: true });
+
   function tick(now) {
     rafId = requestAnimationFrame(tick);
     const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTs) * 0.001));
     lastTs = now;
 
-    if (document.hidden || !inViewport || contextLost) return;
+    if (document.hidden || !inViewport || contextLost || (now < scrollUntil && !needsRender)) return;
 
     const reduced = reducedQuery.matches;
     comparison.setReducedMotion(reduced);
@@ -618,6 +623,7 @@ export function mountTwoRealities(hostEl, options = {}) {
     comparison,
     replay,
     dispose() {
+      window.removeEventListener('scroll', pauseDuringScroll);
       if (rafId) cancelAnimationFrame(rafId);
       if (resizeObserver) resizeObserver.disconnect();
       if (intersectionObserver) intersectionObserver.disconnect();

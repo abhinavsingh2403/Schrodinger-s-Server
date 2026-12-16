@@ -102,3 +102,15 @@ def test_unrelated_routes_remain_isolated_from_two_realities():
         assert status == 200
         # Other shells should not eagerly inject the stylesheet tag outside initDeception
         assert '<link id="two-realities-css"' not in body.decode("utf-8")
+
+
+def test_decorative_rendering_yields_to_scroll():
+    _, _, body = _render("/deception")
+    html = body.decode("utf-8")
+    assert "480 / Math.max(innerWidth, innerHeight, 1)" in html
+    assert "setTimeout(scheduleFog, 160)" in html
+    assert "if (document.hidden) return" in html
+    assert "navTimer" not in html
+    _, _, scene = _render("/static/two-realities/scene.js")
+    assert b"now < scrollUntil && !needsRender" in scene
+    assert b"removeEventListener('scroll', pauseDuringScroll)" in scene
