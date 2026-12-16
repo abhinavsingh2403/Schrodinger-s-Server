@@ -44,3 +44,14 @@ def test_mission_flow_has_a_connector_per_transition_and_manual_controls():
     assert 'aria-controls="session-flow"' in flow
     assert "flowVisible && !flowStarted && !reduceMotion.matches" in html
     assert "flowPlaying && flowVisible && !document.hidden" in html
+
+
+def test_replay_connects_observed_decisions_without_filling_missing_tiers():
+    shell = template("page_shell.html")
+    assert "const tierOf = d => d.tier_decided || d.tier || 'UNKNOWN'" in shell
+    assert "if (idx) node.appendChild(drawHop(prevTier, tier))" in shell
+    assert "Number.isFinite(d.latency_ms)" in shell
+    assert "Playback uses equal steps" in shell
+    assert "slider.disabled = playBtn.disabled = speedBtn.disabled = !last" in shell
+    assert "if (scrubberIndex === currentDecisions.length - 1) setScrubberIndex(0)" in shell
+    assert "scrubberTrackHoriz.children[scrubberIndex].focus" in shell

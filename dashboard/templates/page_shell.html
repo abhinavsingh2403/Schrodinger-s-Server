@@ -528,12 +528,59 @@ body.presentation-mode .kpi-value { font-size: 36px; }
 .grid-forensics .tools{flex-wrap:wrap;gap:8px}
 .grid-forensics .scroll{max-height:60vh}
 .grid-forensics .tools>*{max-width:100%;overflow-wrap:anywhere}
-.grid-forensics .scrubber-track-horiz{height:auto;padding:10px 0;overflow-x:auto;gap:12px}
-.grid-forensics .scrubber-stage-node{flex:1;min-width:55px;border-radius:10px;background:#102631;border:1px solid #325461;padding:10px;gap:6px}
-.grid-forensics .scrubber-stage-node:has(.escalated){background:#32281f;border-color:#93673a}
-.grid-forensics .scrubber-stage-node:has(.active){box-shadow:inset 0 0 0 2px var(--accent)}
-.grid-forensics .scrubber-node-dot{width:40px;height:40px;font-size:16px}
-.grid-forensics .scrubber-node-dot.escalated{color:#ffd599;background:#422f1e}
+#forensics-scrubber-box{--lite:#80e2ce;--rich:#ffc481;min-width:0;margin-top:14px}
+.replay-heading{display:flex;align-items:center;flex-wrap:wrap;gap:14px;font-size:13px}
+.replay-heading strong{margin-right:auto;font-size:16px}
+.replay-heading span::before{content:'';display:inline-block;width:8px;height:8px;background:currentColor;border-radius:50%;margin-right:6px}
+.replay-heading .lite{color:var(--lite)}
+.replay-heading .rich{color:var(--rich)}
+.grid-forensics .scrubber-track-horiz{margin:16px 0 6px;overflow-x:auto;scrollbar-width:thin;isolation:isolate;background:#07131e;border:1px solid #263744;border-radius:14px}
+.grid-forensics .scrubber-stage-node{
+  --ink:#c2cad5;--lane:50%;flex:1 0 74px;height:200px;justify-content:space-between;
+  padding:12px 0;gap:0;z-index:auto;outline-offset:-4px;
+  background:linear-gradient(#243645 1px,transparent 1px) 0 64px/100% 72px repeat-y;
+}
+.scrubber-stage-node[data-tier=T1]{--ink:var(--lite);--lane:68%}
+.scrubber-stage-node[data-tier=T2]{--ink:var(--rich);--lane:32%}
+.scrubber-stage-node[aria-pressed=true]::before,.scrubber-stage-node:hover::before{
+  content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(currentColor,transparent 88%);color:var(--ink);opacity:.12
+}
+.scrubber-stage-node strong{font-size:15px;color:#c5d6e1}
+.scrubber-stage-node[aria-pressed=true] strong{color:var(--ink)}
+.scrubber-stage-node small{font:12px/1.4 ui-monospace,monospace;color:#c4d4e1}
+.grid-forensics .scrubber-node-dot{
+  position:absolute;z-index:2;top:var(--lane);left:50%;transform:translate(-50%,-50%);
+  width:40px;height:40px;font:700 14px ui-monospace,monospace;color:var(--ink);border-color:var(--ink);background:#0b1c29
+}
+.grid-forensics .scrubber-node-dot.active{background:var(--ink);color:#07141b;box-shadow:0 0 0 5px #ffffff1c,0 0 24px color-mix(in srgb,var(--ink) 35%,transparent)}
+.replay-arc{position:absolute;left:-50%;top:0;width:100%;height:100%;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;pointer-events:none}
+.replay-arc path{vector-effect:non-scaling-stroke}
+.scrubber-stage-node.future .replay-arc{stroke-dasharray:5 7;opacity:.45}
+.scrubber-stage-node.future .scrubber-node-dot{border-style:dotted}
+.replay-caption{font-size:12px;color:#b6c8d7}
+.replay-controls input{min-width:80px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){
+  #forensics-scrubber-box,#forensics-scrubber-box *{transition:none!important;animation:none!important}
+}
+#forensics-scrubber-box .replay-controls button:first-child{background:#a2e7dc;color:#062121;min-width:92px}
+#forensics-scrubber-box .replay-controls button:disabled{opacity:.5;cursor:default}
+#escalation-callout{flex-wrap:wrap;gap:8px;line-height:1.5;font-size:13px}
+@media(prefers-reduced-motion:no-preference){
+  .scrubber-stage-node.advancing .replay-arc path{stroke-dasharray:1;animation:draw-hop var(--hop) ease-in-out both}
+  .scrubber-stage-node.advancing .active{animation:receive-hop .32s var(--hop) ease-out}
+  @keyframes draw-hop{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  @keyframes receive-hop{50%{transform:translate(-50%,-50%) scale(1.16)}}
+}
+@media(max-width:600px){
+  #forensics-scrubber-box{padding:10px!important}
+  .replay-heading{gap:8px;font-size:12px}
+  .replay-heading strong{width:100%}
+  #forensics-scrubber-box .replay-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:5px}
+  .replay-controls input{grid-column:1/-1;grid-row:2;width:100%;margin:0}
+  #forensics-scrubber-box .replay-controls button.btn{padding:9px 3px;min-width:0;font-size:12px}
+  .grid-forensics .scrubber-stage-node{flex-basis:68px}
+  .scrubber-stage-node small{font-size:11px}
+}
 .grid-forensics summary{color:var(--accent);cursor:pointer;padding:10px 0}
 .decision-readout{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .decision-readout h3{margin:0 auto 0 0}
@@ -1581,24 +1628,26 @@ async function initSession() {
   scrubberBox.id = 'forensics-scrubber-box';
   scrubberBox.style.display = 'none';
 
-  const scrubberTitleRow = el('div', '', 'tools');
-  scrubberTitleRow.appendChild(el('strong', 'Select a stage', 'mono'));
-  const speedBtn = el('button', '1x Speed', 'btn');
+  const scrubberTitleRow = el('div', '', 'replay-heading');
+  const counter = el('strong');
+  scrubberTitleRow.append(counter, el('span','T1 Lite','lite'), el('span','T2 Hardened','rich'));
+  const speedBtn = el('button', '1×', 'btn');
   speedBtn.type = 'button';
-  speedBtn.setAttribute('aria-label', 'Toggle replay speed');
-  let playbackSpeed = 800; // ms per step
+  speedBtn.setAttribute('aria-label', 'Playback speed 1×. Switch to 2×');
+  let playbackSpeed = 1600; // ms per step
   speedBtn.addEventListener('click', () => {
     const resume = isPlaying;
     if (resume) playBtn.click();
-    playbackSpeed = playbackSpeed === 800 ? 400 : 800;
+    playbackSpeed = playbackSpeed === 1600 ? 800 : 1600;
     if (resume) playBtn.click();
-    speedBtn.textContent = playbackSpeed === 400 ? '2x Speed' : '1x Speed';
+    speedBtn.textContent = playbackSpeed === 800 ? '2×' : '1×';
+    speedBtn.setAttribute('aria-label', 'Playback speed ' + speedBtn.textContent + '. Switch to ' + (playbackSpeed === 800 ? '1×' : '2×'));
   });
-  scrubberTitleRow.appendChild(speedBtn);
+
   scrubberBox.appendChild(scrubberTitleRow);
 
   const scrubberTrackHoriz = el('div', '', 'scrubber-track-horiz');
-  scrubberBox.appendChild(scrubberTrackHoriz);
+  scrubberBox.append(scrubberTrackHoriz, el('div','Recorded decisions · Engine time per decision · Playback uses equal steps','replay-caption'));
 
   // Controls Row: Play/Pause, Step Back, Step Forward, Slider
   const controlsRow = el('div', '', 'tools');
@@ -1621,7 +1670,8 @@ async function initSession() {
   slider.setAttribute('aria-label', 'Scrubber position slider');
   slider.style.flex = '1';
 
-  controlsRow.append(playBtn, prevBtn, nextBtn, slider);
+  controlsRow.classList.add('replay-controls');
+  controlsRow.append(playBtn, prevBtn, nextBtn, slider, speedBtn);
   scrubberBox.appendChild(controlsRow);
 
   // Escalation Moment Callout
@@ -1647,37 +1697,52 @@ async function initSession() {
   let isPlaying = false;
   let playTimer = null;
 
-  function flashHighlight() {
-    timelineCard.classList.remove('highlight-300ms');
-    inspectorCard.classList.remove('highlight-300ms');
-    void timelineCard.offsetWidth; // trigger reflow
-    timelineCard.classList.add('highlight-300ms');
-    inspectorCard.classList.add('highlight-300ms');
-    setTimeout(() => {
-      timelineCard.classList.remove('highlight-300ms');
-      inspectorCard.classList.remove('highlight-300ms');
-    }, 300);
+  const tierOf = d => d.tier_decided || d.tier || 'UNKNOWN';
+  const lane = tier => tier === 'T1' ? 68 : tier === 'T2' ? 32 : 50;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // Connect adjacent records in order, including repeated stages and gaps.
+  function drawHop(from, to) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class','replay-arc');
+    svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('viewBox','0 0 100 100');
+    svg.setAttribute('preserveAspectRatio','none');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', `M0 ${lane(from)} C58 ${lane(from)} 42 ${lane(to)} 100 ${lane(to)}`);
+    path.setAttribute('pathLength','1');
+    svg.appendChild(path);
+    return svg;
   }
 
   function setScrubberIndex(idx) {
     if (!currentDecisions.length) return;
-    if (idx < 0) idx = 0;
-    if (idx >= currentDecisions.length) idx = currentDecisions.length - 1;
+    const last = currentDecisions.length - 1;
+    idx = Math.max(0, Math.min(idx, last));
+    const advance = isPlaying && idx === scrubberIndex + 1;
     scrubberIndex = idx;
-    slider.value = String(idx);
-
-    // Update node highlights
-    const nodes = scrubberTrackHoriz.querySelectorAll('.scrubber-node-dot');
-    nodes.forEach((n, i) => {
-      n.classList.toggle('active', i === idx);
-    });
-
     const activeDec = currentDecisions[idx];
-    const prevTier = idx > 0 ? (currentDecisions[idx - 1].tier_decided || currentDecisions[idx - 1].tier || 'T1') : null;
-    const isEscalation = prevTier !== null && prevTier !== (activeDec.tier_decided || activeDec.tier) && (activeDec.tier_decided === 'T2' || activeDec.tier === 'T2');
-
-    if (isEscalation) {
-      flashHighlight();
+    const isEscalation = idx > 0 && tierOf(currentDecisions[idx-1]) === 'T1' && tierOf(activeDec) === 'T2';
+    counter.textContent = `Decision ${idx+1} of ${currentDecisions.length} · ${activeDec.stage}`;
+    slider.value = String(idx);
+    slider.setAttribute('aria-valuetext', counter.textContent + ' · ' + tierOf(activeDec));
+    prevBtn.disabled = idx === 0;
+    nextBtn.disabled = idx === last;
+    slider.disabled = playBtn.disabled = speedBtn.disabled = !last;
+    scrubberTrackHoriz.style.setProperty('--hop', playbackSpeed * 0.45 + 'ms');
+    const nodes = scrubberTrackHoriz.children;
+    for (let i = 0; i < nodes.length; i++) {
+      nodes[i].setAttribute('aria-pressed', String(i === idx));
+      nodes[i].classList.toggle('future', i > idx);
+      nodes[i].classList.toggle('advancing', advance && i === idx);
+      nodes[i].querySelector('.scrubber-node-dot').classList.toggle('active', i === idx);
+    }
+    const node = nodes[idx];
+    if (node.offsetLeft < scrubberTrackHoriz.scrollLeft ||
+        node.offsetLeft + node.offsetWidth > scrubberTrackHoriz.scrollLeft + scrubberTrackHoriz.clientWidth) {
+      scrubberTrackHoriz.scrollTo({left:node.offsetLeft - (scrubberTrackHoriz.clientWidth-node.offsetWidth)/2,
+        behavior:reduced.matches ? 'instant' : 'smooth'});
     }
 
     // Highlight timeline row
@@ -1690,43 +1755,41 @@ async function initSession() {
     renderInspector(activeDec, isEscalation, currentSessionMeta);
   }
 
+  function pauseReplay() {
+    clearInterval(playTimer);
+    isPlaying = false;
+    playBtn.textContent = '▶ Play';
+  }
   playBtn.addEventListener('click', () => {
-    if (isPlaying) {
-      clearInterval(playTimer);
-      isPlaying = false;
-      playBtn.textContent = '▶ Play';
-    } else {
-      isPlaying = true;
-      playBtn.textContent = '⏸ Pause';
-      if (scrubberIndex >= currentDecisions.length - 1) scrubberIndex = -1;
-      playTimer = setInterval(() => {
-        if (scrubberIndex < currentDecisions.length - 1) {
-          setScrubberIndex(scrubberIndex + 1);
-        } else {
-          clearInterval(playTimer);
-          isPlaying = false;
-          playBtn.textContent = '▶ Play';
-        }
-      }, playbackSpeed);
-    }
+    if (isPlaying) return pauseReplay();
+    if (currentDecisions.length < 2) return;
+    if (scrubberIndex === currentDecisions.length - 1) setScrubberIndex(0);
+    isPlaying = true;
+    playBtn.textContent = '⏸ Pause';
+    playTimer = setInterval(() => {
+      setScrubberIndex(scrubberIndex + 1);
+      if (scrubberIndex === currentDecisions.length - 1) pauseReplay();
+    }, playbackSpeed);
   });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseReplay(); });
 
   prevBtn.addEventListener('click', () => {
-    if (isPlaying) { clearInterval(playTimer); isPlaying = false; playBtn.textContent = '▶ Play'; }
+    pauseReplay();
     setScrubberIndex(scrubberIndex - 1);
   });
   nextBtn.addEventListener('click', () => {
-    if (isPlaying) { clearInterval(playTimer); isPlaying = false; playBtn.textContent = '▶ Play'; }
+    pauseReplay();
     setScrubberIndex(scrubberIndex + 1);
   });
   slider.addEventListener('input', () => {
-    if (isPlaying) { clearInterval(playTimer); isPlaying = false; playBtn.textContent = '▶ Play'; }
+    pauseReplay();
     setScrubberIndex(parseInt(slider.value, 10));
   });
 
   document.addEventListener('keydown', e => {
     if (e.target && ['input', 'select', 'textarea'].includes(e.target.tagName.toLowerCase())) return;
     if (e.target.closest('button,a,summary,dialog,[role="button"]') || document.body.classList.contains('presentation-mode')) return;
+    if (['ArrowLeft','ArrowRight'].includes(e.key)) pauseReplay();
     if (e.key === 'ArrowRight') setScrubberIndex(scrubberIndex + 1);
     if (e.key === 'ArrowLeft') setScrubberIndex(scrubberIndex - 1);
     if (e.key === ' ') {
@@ -1742,7 +1805,7 @@ async function initSession() {
       return;
     }
 
-    const tier = dec.tier_decided || dec.tier || 'T1';
+    const tier = tierOf(dec);
     const stageName = `Stage ${dec.stage}`;
 
     const summary = el('div','','decision-readout');
@@ -1846,18 +1909,25 @@ async function initSession() {
       // Find escalation moment if any
       let escalationEvent = null;
       decisions.forEach((d, idx) => {
-        const tier = d.tier_decided || d.tier || 'T1';
-        const prevTier = idx > 0 ? (decisions[idx-1].tier_decided || decisions[idx-1].tier || 'T1') : null;
-        if (prevTier !== null && prevTier !== tier && (tier === 'T2' || tier === 'T3')) {
+        const tier = tierOf(d);
+        const prevTier = idx > 0 ? tierOf(decisions[idx-1]) : null;
+        if (prevTier === 'T1' && tier === 'T2') {
           escalationEvent = { stage: d.stage, from: prevTier, to: tier, rule: d.score_source, demoLabel: d.demo_label, idx: idx };
         }
 
         const node = el('div', '', 'scrubber-stage-node');
-        node.setAttribute('aria-label', `Stage ${d.stage}: ${tier}`);
-        const dot = el('div', d.stage, 'scrubber-node-dot' + (tier === 'T2' ? ' escalated' : (idx === 0 ? ' active' : '')));
-        const sub = el('span', tier, 'muted mono');
-        sub.style.fontSize = '14px';
-        node.append(dot, sub);
+        node.dataset.tier = tier;
+        const time = Number.isFinite(d.latency_ms) ? d.latency_ms.toFixed(2) + ' ms' : 'NO DATA';
+        node.setAttribute('aria-label', `Decision ${idx+1}, stage ${d.stage}, ${tier}, engine time ${time}`);
+        if (idx) node.appendChild(drawHop(prevTier, tier));
+        node.append(el('strong', d.stage), el('span', tier === 'UNKNOWN' ? '?' : tier, 'scrubber-node-dot'), el('small', time));
+        node.addEventListener('keydown', event => {
+          if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+          event.preventDefault();
+          pauseReplay();
+          setScrubberIndex(idx + (event.key === 'ArrowLeft' ? -1 : 1));
+          scrubberTrackHoriz.children[scrubberIndex].focus({preventScroll:true});
+        });
         keyboardAction(node, () => { if(isPlaying) playBtn.click(); setScrubberIndex(idx); });
         scrubberTrackHoriz.appendChild(node);
       });
@@ -1865,7 +1935,7 @@ async function initSession() {
       if (escalationEvent) {
         escalationCallout.style.display = 'inline-flex';
         escalationCallout.replaceChildren();
-        escalationCallout.appendChild(el('span', `Escalation at ${escalationEvent.stage}: ${escalationEvent.from} to ${escalationEvent.to} (${escalationEvent.rule || 'UNKNOWN'})`));
+        escalationCallout.appendChild(el('span', `Tier change at ${escalationEvent.stage} · ${escalationEvent.from} → ${escalationEvent.to}`));
         if (escalationEvent.demoLabel) {
           const badgeDemo = el('span', escalationEvent.demoLabel, 'badge warn');
           badgeDemo.style.marginLeft = '6px';
@@ -1877,9 +1947,9 @@ async function initSession() {
 
       const timelineWrap = el('div', '', 'timeline');
       decisions.forEach((d, idx) => {
-        const tier = d.tier_decided || d.tier || 'T1';
-        const prevTier = idx > 0 ? (decisions[idx-1].tier_decided || decisions[idx-1].tier || 'T1') : null;
-        const isTransition = prevTier !== null && prevTier !== tier && (tier === 'T2' || tier === 'T3');
+        const tier = tierOf(d);
+        const prevTier = idx > 0 ? tierOf(decisions[idx-1]) : null;
+        const isTransition = prevTier === 'T1' && tier === 'T2';
         const step = el('div', '', 'timeline-step' + (isTransition ? ' tier-transition' : ''));
 
         const sRow = el('div', '', 'tools');
@@ -1905,7 +1975,7 @@ async function initSession() {
         if (d.timestamp) details.appendChild(el('div', `Timestamp: ${d.timestamp}`, 'mono'));
         step.appendChild(details);
 
-        keyboardAction(step, () => setScrubberIndex(idx));
+        keyboardAction(step, () => { pauseReplay(); setScrubberIndex(idx); });
         timelineWrap.appendChild(step);
       });
 
