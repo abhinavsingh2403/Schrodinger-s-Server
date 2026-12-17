@@ -360,22 +360,37 @@ function highlight(index) {
   scene?.update({layer:index});
 }
 function focusUnit(index){
-  if(index<0 || index===unit)return;
+  if(index<0)index=units.findIndex(b=>b.getAttribute("aria-expanded")==="true");
+  if(index===unit)return;
   unit=index;
   scene?.update({unit:index});
 }
 const units=[...document.querySelectorAll(".units button")];
+let litBlade=-1;
+function showBlade(index){
+  if(litBlade===index)return;
+  units[litBlade]?.classList.remove("lit");
+  units[index]?.classList.add("lit");
+  litBlade=index;
+}
 const replayRoute=select("#route-play");
 const routeCaption=select("#route-caption");
 const routes=["Keep T1","Upgrade to T2","Fallback · new session stays at T1"];
+select(".route-notes").addEventListener("toggle",()=>{
+  measure();
+  updateScrollRange();
+  if(!reduce.matches)ScrollTrigger.refresh();
+});
 let routingTween;
 function playRoute(){
   routingTween?.kill();
   if(!scene || reduce.matches || canvas.dataset.quality==="STATIC")return;
+  unit=-1;
+  scene.update({unit});
   const pulse={routing:0};
   routingTween=gsap.to(pulse,{routing:1,duration:8.4,ease:"none",
     onUpdate:()=>{
-      const caption=routes[Math.floor(pulse.routing*3)] || "Illustration complete";
+      const caption=routes[Math.min(2,Math.floor(pulse.routing*3))];
       if(routeCaption.textContent!==caption)routeCaption.textContent=caption;
       scene?.update({routing:pulse.routing});
     }});
@@ -470,7 +485,7 @@ if (!reduce.matches) {
 function inspect() {
   if(scene || canvas.hidden)return;
   try {
-    scene = window.createStory(canvas, highlight, lightFrames ? Infinity : measuredMedian, focusUnit);
+    scene = window.createStory(canvas, highlight, lightFrames ? Infinity : measuredMedian, focusUnit, showBlade);
     if (!scene) fallback();
     else scene.update({
       unit,layer,tier:morph.tier

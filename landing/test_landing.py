@@ -243,6 +243,10 @@ class TestStory(unittest.TestCase):
 
     def test_routing_units(self):
         source = (HERE / "src/scene.js").read_text(encoding="utf8")
+        self.assertIn("const decision=insert()", source)
+        self.assertIn("showBlade?.(lit)", source)
+        self.assertIn("const phase=Math.min(2,Math.floor(t*3))", source)
+        self.assertIn('class="route-notes"', HTML)
         self.assertIn("Math.min(.1,t*.2)", source)
         self.assertIn("reroute(broken", source)
         self.assertIn("reroute(exits[0]", source)

@@ -144,6 +144,20 @@ b,strong{color:var(--gold);font-weight:650}
 #route-play{flex:none;padding:9px 16px;background:#092328;color:var(--mint);border:1px solid #45887c;border-radius:24px}
 #route-play[hidden]+span{display:none}
 #route-play:hover{color:#061418;background:var(--mint)}
+.route-notes{margin-top:24px;color:#c3d6e4;font-size:14px}
+.route-notes summary{cursor:pointer}
+.route-notes summary:hover{color:var(--mint)}
+#decision h2{letter-spacing:-.06em}
+#decision .units{gap:0;border-bottom:1px solid #b4dfef42;flex-wrap:nowrap}
+#decision .units button{padding:12px 0;color:#c2d4df;border:0;border-radius:0;background:none;box-shadow:none;font-size:clamp(12px,1.1vw,17px);justify-content:center}
+@media(prefers-reduced-motion:no-preference){
+  #decision .units button{transition:color .18s,box-shadow .18s,transform .18s}
+}
+#decision .units button::after{display:none}
+#decision .units button:is(:hover,[aria-expanded=true],.lit){color:var(--mint);box-shadow:0 2px currentColor}
+#decision .units button:last-child:is(:hover,[aria-expanded=true],.lit){color:var(--gold)}
+#decision #route-play{background:var(--mint);color:#061418;font-weight:750;padding:11px 17px}
+#decision #route-play:hover{background:#c6fff4}
 
 button[aria-expanded]{
   display:flex;align-items:center;justify-content:space-between;gap:8px;

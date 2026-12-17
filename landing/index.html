@@ -88,7 +88,8 @@
  <small>Source: docs/ARCHITECTURE.md · gatekeeper/policy.py</small>
 </div></section>
 <section id="decision"><div class="copy">
- <div class="eyebrow">Routing</div><h2>The <em>decision</em></h2>
+ <div class="eyebrow">Session routing · Illustration</div><h2>One session.<br><em>Two tiers.</em></h2>
+ <p>The gatekeeper decides how much of the simulated server the visitor can explore.</p>
  <div class="units" role="group" aria-label="Routing hardware">
   <button aria-expanded="false" aria-controls="input-note">Sensor</button>
   <button aria-expanded="false" aria-controls="route-note">Gatekeeper</button>
@@ -103,11 +104,13 @@
   <p id="basic-note" hidden>The basic shell stays active. Later events can trigger another decision.</p>
   <p id="upgrade-note" hidden>The shell adds decoy files without interrupting the SSH connection.</p>
  </div>
+ <div class="routing-controls"><button id="route-play" type="button" hidden>↻ Replay routing</button><span id="route-caption"></span></div>
+ <details class="route-notes"><summary>Budget, fallback and sources</summary>
  <div class="key">Discretionary budget · 10%</div><div class="meter"><div></div></div>
  <small>Source: docs/ARCHITECTURE.md · config/policy.yaml · SPEC.md · README.md</small>
  <p><b>Fallback</b> · If the gatekeeper is unreachable, the session keeps its current tier. A new session stays at T1.</p>
  <small>Source: gatekeeper/decision_api.py · sensor/test_adaptive_server.py</small>
- <div class="routing-controls"><button id="route-play" type="button" hidden>↻ Replay routing</button><span id="route-caption"></span></div>
+ </details>
 </div></section>
 <section id="personas"><div class="copy">
  <div class="eyebrow">Same SSH connection</div><h2>T1 and <em>T2</em></h2>
