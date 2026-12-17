@@ -642,13 +642,6 @@
       .flow-nodes.playing [aria-pressed=true]+.flow-link::before{content:'';position:absolute;inset:-3px 0;background:radial-gradient(circle 4px,#edffff 65%,#61ffef 90%,transparent) left center/8px 8px no-repeat;filter:drop-shadow(0 0 4px #66ffec);animation:flow-travel 1.4s ease-in-out 1.6s both}
       @keyframes flow-travel{from{background-position:0% 50%;opacity:0}20%,85%{opacity:1}to{background-position:100% 50%;opacity:0}}
     }
-    @media(max-width:960px){
-      .flow-nodes{grid-template-columns:1fr;margin:16px 0}
-      .flow-nodes button{display:flex;justify-content:flex-start;min-height:54px;padding:10px 14px;gap:12px;text-align:left}
-      .flow-nodes small{margin-left:auto;text-align:right;font-size:12px}
-      .flow-nodes svg{width:26px;height:26px;flex:none}
-      .flow-link{width:18px;margin:10px 0 10px 18px;transform:rotate(90deg)}
-    }
     #flow-note{line-height:1.6;border-left:3px solid var(--sea-glass);padding-left:14px}
     .sparkline-box{flex-wrap:wrap;gap:10px}
     .sparkline-box [hidden]{display:none}
@@ -906,12 +899,11 @@
       margin: auto 0;
       display: block;
     }
-    html body.mission-editorial #sec-pipeline .flow-nodes:not(#session-flow) {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 8px;
-      margin: 12px 0 8px;
-    }
+    .mission-bento-grid #sec-pipeline{container-type:inline-size}
+    #session-flow{--link:clamp(22px,5cqw,54px);margin:12px 0 8px}
+    #session-flow .flow-link{margin:0 4px}
+    #session-flow small{font-size:11px}
+    #flow-play{font-size:12px;padding:6px 10px;min-width:7.5em}
     html body.mission-editorial #sec-pipeline .flow-nodes button {
       min-height: 56px;
       padding: 8px 6px;
@@ -1414,9 +1406,6 @@
       html body.mission-editorial .kpis > .card:nth-last-child(-n+2) {
         border-bottom: 0 !important;
       }
-      html body.mission-editorial #sec-pipeline .flow-nodes:not(#session-flow) {
-        grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-      }
     }
 
     @media (max-width: 520px) {
@@ -1441,11 +1430,10 @@
         text-align: left;
       }
     }
-    .mission-bento-grid #sec-pipeline{container-type:inline-size}
-    @container(max-width:760px){
+    @container(max-width:520px){
       #session-flow{grid-template-columns:1fr}
-      #session-flow .flow-link{width:18px;margin:10px auto;transform:rotate(90deg)}
-      #sec-pipeline #session-flow button{display:flex;align-items:center;justify-content:flex-start;gap:12px;font-size:14px;min-height:44px}
+      #session-flow .flow-link{width:18px;margin:10px 0 10px 18px;transform:rotate(90deg)}
+      #sec-pipeline #session-flow button{display:flex;text-align:left;align-items:center;justify-content:flex-start;gap:12px;font-size:14px;min-height:44px}
       #session-flow button small{margin-left:auto}
     }
 </style>
@@ -1530,7 +1518,7 @@
 <div class="mission-bento-grid">
   <!-- Top Left Tile (col 1, row 1-2): Pipeline -->
   <section id="sec-pipeline" class="pipeline-card" aria-label="Pipeline Architecture Illustration">
-  <div class="flow-header">
+    <div class="flow-header">
     <h2>How a session gets its tier</h2>
     <div class="flow-actions">
       <span class="badge">Illustration</span>
