@@ -708,6 +708,53 @@ body .card:fullscreen{overflow:auto;max-height:none;padding:clamp(18px,5vw,96px)
  #archive .archive-history strong {width:100%}
 }
 
+
+/* Model & Research: keep each stage on the same zero-to-full recall scale. */
+.research-view{--ice:#98cafe;--mint:#83decb;display:grid;gap:18px;overflow-wrap:anywhere}
+.research-view,.research-view>*{min-width:0}
+.research-view .card{margin:0}
+.research-intro,.research-stage-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.research-intro{justify-content:space-between;border-left:3px solid var(--ice)!important}
+.research-intro small{color:var(--ice);letter-spacing:.1em}
+#content .research-intro h2{font-size:clamp(18px,1.8vw,26px)!important;letter-spacing:.01em!important;margin:8px 0}
+#content .research-view .card>h2{font-size:16px!important;letter-spacing:.035em!important}
+.research-intro p{margin:0;color:#c7d4e4}
+.research-view .tools{flex-wrap:wrap}
+.research-intro a,.research-budget button{font:600 14px Manrope,system-ui;border:1px solid #364962;border-radius:8px;padding:9px 13px;color:#d3e7fa}
+.research-budget{margin:20px 0 16px}
+.research-budget span{margin-left:auto;font-size:14px}
+.research-budget button[aria-pressed=true]{background:#b7dafd!important;color:#0a192a!important}
+.research-grid,.research-library{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.research-library{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.research-stage{padding:16px;border-radius:14px;border:1px solid #2e4055;background:linear-gradient(160deg,#142337e8,#09121eee);min-width:0}
+.research-stage-head{border-bottom:1px solid #324056;padding-bottom:14px;margin-bottom:8px;font-size:15px;gap:8px}
+.research-stage-head strong{color:var(--ice)}
+.research-stage-head .badge{margin-left:auto}
+.research-grid button.research-mark{display:grid;grid-template-columns:1fr auto;gap:8px;text-align:left;width:100%;padding:10px 8px;font:500 14px Manrope,system-ui;border:1px solid transparent!important;border-radius:8px;color:#dae5f3;background:transparent!important;--ink:#819ab8}
+.research-grid .research-mark:nth-of-type(1){--ink:var(--mint)}
+.research-grid .research-mark:nth-of-type(2){--ink:var(--ice)}
+.research-grid .research-mark:last-child{--ink:#efbd86}
+.research-mark strong{font-variant-numeric:tabular-nums;color:#edf6ff}
+.research-grid .research-mark:is(:hover,[aria-pressed=true],:focus-visible){background:#233851!important;border-color:#486684!important}
+.research-track{height:7px;position:relative;grid-column:1/-1;background:#28384b;border-radius:4px}
+.research-track i{display:block;height:100%;border-radius:4px;background:var(--ink);transform-origin:left;transform:scaleX(var(--share))}
+.research-track::after{content:'';position:absolute;left:var(--reference,-100vw);top:-4px;bottom:-4px;border-left:1px dashed #ffdbaf}
+.research-detail{display:block;line-height:1.6;margin:16px 0 0;color:#d2e7fc;padding:12px 16px;border-left:2px solid #719cca;background:#0a1423}
+.research-view summary{cursor:pointer;font-weight:600;padding:8px 0}
+.research-library .timeline-step{padding:12px;margin-bottom:8px}
+.research-library .tools a{margin-left:auto}
+.research-library .mono{overflow-wrap:anywhere}
+.research-progress .grid-2>.card{padding:10px!important}
+@media(prefers-reduced-motion:no-preference){
+  .research-track i{animation:recall-enter .36s cubic-bezier(.19,.7,.3,1)}
+  @keyframes recall-enter{from{transform:scaleX(0)}}
+}
+@media(max-width:1050px){
+  .research-grid,.research-library{grid-template-columns:minmax(0,1fr)}
+  .research-budget span{width:100%}
+  .research-view .research-stage{padding:10px}
+  .research-grid button.research-mark{padding:7px}
+}
 </style>
 </head>
 <body>
@@ -1095,7 +1142,7 @@ async function initEvidence() {
 // =============================================================
 async function initMl() {
   const content = document.getElementById('content');
-  content.replaceChildren(el('p', 'Loading ML experiment metrics, controls court, and diagnostic reports...', 'muted mono'));
+  content.replaceChildren(el('p', 'Loading study results…', 'muted mono'));
 
   const settled = await Promise.allSettled([
     fetchJson('/api/evidence/metrics'),
@@ -1118,179 +1165,116 @@ async function initMl() {
   const report = (exp1Res && exp1Res.body && exp1Res.body.data && exp1Res.body.data.text) ? exp1Res.body.data.text : '';
   const overallVerdict = report.split(/\r?\n/).find(line => /^NO [A-Z ]+GAIN$/.test(line)) || '';
 
-  setBanner(metricsMeta, overallVerdict);
+  setBanner(metricsMeta);
+  if (metricsMeta?.source_file) {
+    document.getElementById('banner').textContent = ['Recorded research', metricsMeta.status, metricsMeta.source_file].filter(Boolean).join(' · ');
+  }
   if (!metricsRes && !exp1Res && !nullRcRes && !rcRes) {
     setStatus('NO DATA · API unavailable');
     content.replaceChildren(el('div', 'NO DATA · ML evidence endpoints unavailable.', 'card'));
     return;
   }
-  setStatus("Loaded ML empirical evidence and controls court");
+  setStatus("Offline research · Saved results");
 
   const container = el('div');
 
-  // Page Heading & Full-Width Verdict Banner
-  const headBox = el('div', '', 'card');
-  headBox.style.marginBottom = '18px';
-  const h1 = el('h1', 'What we measured, and what we could not prove');
-  h1.style.fontSize = '24px';
-  h1.style.margin = '0 0 8px 0';
-  headBox.appendChild(h1);
-  headBox.appendChild(el('div', 'Pre-registered empirical evaluation of the core Gatekeeper hypothesis against null controls.', 'muted'));
+  container.className = 'research-view';
+  const mData = metricsMeta?.data || {};
+  const stages = ['S2','S4','S5'];
+  const names = {S2:'Login result', S4:'First command', S5:'Third command'};
+  const match = report.match(/recall at the ([\d.]+)% budget/i);
+  const official = match ? String(Number(match[1])/100) : '';
+  const budgets = [...new Set(stages.flatMap(st =>
+    Object.keys(mData[st]?.metrics?.learned?.budgets || {})))].filter(k =>
+      Number(k)>0 && Number(k)<=1).sort((a,b)=>Number(a)-Number(b));
+  const percent = v => (v*100).toFixed(2)+'%';
+  const intro = el('section','','card research-intro');
+  const finding = el('div');
+  finding.append(el('small','EXPERIMENT 1  /  RECORDED · OFFLINE','mono'),
+    el('h2',overallVerdict ? 'Finding · ' + overallVerdict : 'Report verdict unavailable'));
+  if (overallVerdict) finding.append(el('p','The controls did not establish that training improved which sessions were selected.'));
+  const sources = el('div','','tools');
+  sources.append(evidenceLink('Read the report ↗','/evidence?id=EXPERIMENT1_RESULT'),
+    evidenceLink('Source metrics ↗','/evidence?id=metrics'));
+  intro.append(finding,sources);
+  container.appendChild(intro);
 
-  if (overallVerdict) {
-    const vBanner = el('div', '', 'card warn');
-    vBanner.style.marginTop = '12px';
-    vBanner.style.borderLeft = '4px solid var(--invalid)';
-    vBanner.appendChild(el('strong', 'Official Empirical Finding: ' + overallVerdict, 'mono'));
-    headBox.appendChild(vBanner);
-  }
-  container.appendChild(headBox);
-
-  // Section 1: "Controls Court" - Grouped Bar / Lollipop Visualization
-  const courtCard = el('section', '', 'card');
-  courtCard.appendChild(el('h2', 'Recall compared with controls'));
-  courtCard.appendChild(el('p', 'Per-stage comparison of recall at the report budget across Learned Model, Shuffled-Label Control, Constant-Label Control, and Strongest Baseline. Dashed line denotes random-selection reference.', 'muted'));
-
-  const mData = metricsMeta && metricsMeta.data ? metricsMeta.data : {};
-  const stages = ['S2', 'S4', 'S5'];
-
-  const courtGrid = el('div', '', 'grid-3');
-  courtGrid.style.marginTop = '14px';
-
-  stages.forEach(st => {
-    const sObj = mData[st];
-    const sCard = el('div', '', 'card');
-    sCard.style.background = 'var(--surface-inset)';
-    sCard.style.padding = '14px';
-
-    const sHead = el('div', '', 'tools');
-    sHead.appendChild(el('strong', 'Stage ' + st + ' Evaluation', 'mono'));
-    if (sObj?.verdict) sHead.appendChild(el('span', sObj.verdict, statusClass(sObj.verdict)));
-    sCard.appendChild(sHead);
-
-    if (!sObj || !sObj.metrics) {
-      sCard.appendChild(el('p', 'NO DATA for ' + st, 'muted mono'));
-      courtGrid.appendChild(sCard);
-      return;
-    }
-
-    const mModels = sObj.metrics;
-    const baseName = sObj.baseline || 'baseline';
-    const match = report.match(/recall at the ([\d.]+)% budget/i);
-    const budgetKey = match ? String(Number(match[1]) / 100) : '';
-
-    const getRecall = (mKey) => {
-      const bObj = mModels[mKey] && mModels[mKey].budgets && mModels[mKey].budgets[budgetKey];
-      return bObj && Number.isFinite(bObj.recall) ? bObj.recall : null;
-    };
-
-    const lRecall = getRecall('learned');
-    const sRecall = getRecall('shuffle');
-    const cRecall = getRecall('constant');
-    const bRecall = getRecall(baseName);
-    const random = getRecall('random');
-    const maxRecall = 1; // Use the same recall scale across stages.
-
-    const readout = el('output', 'Select a dot to read its recall.', 'chart-detail');
-    // SVG Lollipop Chart
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 240 140');
-    svg.setAttribute('class', 'chart');
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'Stage ' + st + ' controls court lollipop chart');
-    svg.style.maxHeight = '230px';
-    svg.setAttribute('role','group');
-
-    if (random !== null) {
-      const randX = Math.round(50 + (random / maxRecall) * 170);
-      const refLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      refLine.setAttribute('x1', String(randX));
-      refLine.setAttribute('y1', '10');
-      refLine.setAttribute('x2', String(randX));
-      refLine.setAttribute('y2', '120');
-      refLine.setAttribute('stroke', 'var(--text-tertiary)');
-      refLine.setAttribute('stroke-width', '1');
-      refLine.setAttribute('stroke-dasharray', '3,3');
-      svg.appendChild(refLine);
-
-      const refText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      refText.setAttribute('x', String(randX));
-      refText.setAttribute('y', '132');
-      refText.setAttribute('text-anchor', 'middle');
-      refText.setAttribute('fill', 'var(--text-tertiary)');
-      refText.setAttribute('font-size', '8');
-      refText.setAttribute('font-family', 'ui-monospace, monospace');
-      refText.textContent = 'Random (' + random.toFixed(3) + ')';
-      svg.appendChild(refText);
-    }
-
-    const candidates = [
-      { name: 'Learned', val: lRecall, color: 'var(--sea-glass)', y: 25 },
-      { name: 'Shuffle', val: sRecall, color: 'var(--muted-coral)', y: 50 },
-      { name: 'Constant', val: cRecall, color: 'var(--soft-brass)', y: 75 },
-      { name: 'Baseline', val: bRecall, color: 'var(--research-lavender)', y: 100 }
-    ];
-
-    candidates.filter(c => c.val !== null).forEach(c => {
-      const cx = Math.round(50 + (c.val / maxRecall) * 170);
-
-      // Label
-      const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      txt.setAttribute('x', '45');
-      txt.setAttribute('y', String(c.y + 3));
-      txt.setAttribute('text-anchor', 'end');
-      txt.setAttribute('fill', 'var(--text-secondary)');
-      txt.setAttribute('font-size', '9');
-      txt.setAttribute('font-family', 'ui-monospace, monospace');
-      txt.textContent = c.name;
-      svg.appendChild(txt);
-
-      // Stem
-      const stem = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      stem.setAttribute('class', 'chart-bar');
-      stem.setAttribute('x1', '50');
-      stem.setAttribute('y1', String(c.y));
-      stem.setAttribute('x2', String(cx));
-      stem.setAttribute('y2', String(c.y));
-      stem.setAttribute('stroke', c.color);
-      stem.setAttribute('stroke-width', '1.5');
-      svg.appendChild(stem);
-
-      // Circle head
-      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      circle.setAttribute('cx', String(cx));
-      circle.setAttribute('cy', String(c.y));
-      circle.setAttribute('r', '4');
-      circle.setAttribute('fill', c.color);
-      circle.setAttribute('tabindex', '0');
-      const tipText = c.name + ' Recall: ' + Number(c.val).toFixed(4) + ' (results/exp1/metrics.json)';
-      circle.setAttribute('aria-label', tipText);
-      bindMark(circle,readout,tipText);
-      circle.setAttribute('r','5');
-      const titleElem = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-      titleElem.textContent = tipText;
-      circle.appendChild(titleElem);
-      svg.appendChild(circle);
-    });
-
-    sCard.append(svg,readout);
-
-    const valSummary = el('div', '', 'muted mono');
-    valSummary.style.fontSize = '11px';
-    valSummary.style.marginTop = '6px';
-    valSummary.textContent = 'Learned: ' + (lRecall?.toFixed(4) ?? 'NO DATA') + ' | Shuffle: ' + (sRecall?.toFixed(4) ?? 'NO DATA') + ' | Constant: ' + (cRecall?.toFixed(4) ?? 'NO DATA');
-    sCard.appendChild(valSummary);
-
-    courtGrid.appendChild(sCard);
-  });
-
-  courtCard.appendChild(courtGrid);
+  const courtCard = el('section','','card research-chart');
+  courtCard.append(el('h2','Recall by decision stage'),
+    el('p','Budget is the share of sessions selected. Recall is the share of positive sessions found. Compare the learned model with the shuffled labels to see whether training made a difference.','muted'));
+  const choices = el('div','','tools research-budget');
+  choices.setAttribute('role','group');
+  choices.setAttribute('aria-label','Selection budget');
+  choices.append(el('strong','Budget'));
+  const scope = el('span','','muted');
+  const courtGrid = el('div','','research-grid');
+  const readout = el('output','','research-detail');
+  readout.setAttribute('aria-live','polite');
+  courtCard.append(choices,courtGrid,readout);
   container.appendChild(courtCard);
+
+  function compare(key) {
+    const atReport = key === official;
+    for (const button of choices.querySelectorAll('button'))
+      button.setAttribute('aria-pressed',String(button.value === key));
+    scope.textContent = atReport ? 'Report budget · recorded verdicts' : 'Exploratory view · no verdict assigned';
+    courtGrid.replaceChildren();
+    readout.textContent = 'Select a row to see what it measures. The dashed marker shows random selection.';
+    for (const st of stages) {
+      const stage = mData[st];
+      const tile = el('article','','research-stage');
+      const head = el('div','','research-stage-head');
+      head.append(el('strong',st,'mono'),el('b',names[st]));
+      if (atReport && stage?.verdict) head.append(el('span',stage.verdict,statusClass(stage.verdict)));
+      tile.appendChild(head);
+      courtGrid.appendChild(tile);
+      const recall = id => {
+        const v = stage?.metrics?.[id]?.budgets?.[key]?.recall;
+        return Number.isFinite(v) && v >= 0 && v <= 1 ? v : null;
+      };
+      const random = recall('random');
+      const rows = [
+        ['learned','Learned model','Trained on the original labels.'],
+        [stage?.baseline,'Best baseline','Selected comparison rule: '+(stage?.baseline || 'UNKNOWN')+'.'],
+        ['shuffle','Shuffled labels','Training labels were rearranged to test whether the ranking depends on them.'],
+        ['constant','Constant labels','Every training example received the same label.'],
+        ['random','Random','Reference for selecting sessions at random.']
+      ];
+      for (const [id,label,help] of rows) {
+        const value = recall(id);
+        const circle = el('button','','research-mark');
+        circle.type = 'button';
+        const printed = value === null ? 'NO DATA' : percent(value);
+        const track = el('span','','research-track');
+        track.setAttribute('aria-hidden','true');
+        if (value !== null) {
+          const ink = el('i');
+          ink.style.setProperty('--share',String(value));
+          track.appendChild(ink);
+        }
+        if (random !== null) track.style.setProperty('--reference',percent(random));
+        circle.append(el('span',label),el('strong',printed,'mono'),track);
+        const tipText = st+' · '+label+' · '+(value === null ? 'NO DATA' : printed+' recall')+'. '+help;
+        bindMark(circle,readout,tipText);
+        tile.appendChild(circle);
+      }
+    }
+  }
+  for (const key of budgets) {
+    const button = el('button',Number(key)*100+'%');
+    button.type = 'button';
+    button.value = key;
+    button.onclick = () => compare(key);
+    choices.appendChild(button);
+  }
+  choices.appendChild(scope);
+  if (budgets.length) compare(budgets.includes(official) ? official : budgets[0]);
+  else readout.textContent = 'NO DATA · Stage metrics unavailable.';
 
   // Section 2: Experiment Ledger Timeline
   const ledgerCard = el('section', '', 'card');
-  ledgerCard.appendChild(el('h2', 'Experiment Ledger Timeline'));
-  ledgerCard.appendChild(el('p', 'Chronological investigation sequence from pre-registered protocol through null diagnostics and root-cause analysis.', 'muted'));
+  ledgerCard.appendChild(el('h2', 'Evidence trail'));
+  ledgerCard.appendChild(el('p', 'Open a source to inspect its findings and limitations.', 'muted'));
 
   const timelineList = el('div', '', 'timeline');
   timelineList.style.marginTop = '14px';
@@ -1303,9 +1287,9 @@ async function initMl() {
     iHead.appendChild(el('strong', st.title));
     iHead.appendChild(el('span', st.status, statusClass(st.status)));
     const evLink = document.createElement('a');
-    evLink.href = '/evidence';
+    evLink.href = '/evidence?id=' + encodeURIComponent(st.id);
     evLink.className = 'mono muted';
-    evLink.textContent = '[Vault: ' + st.id + ']';
+    evLink.textContent = 'Open ↗';
     iHead.appendChild(evLink);
     item.appendChild(iHead);
 
@@ -1317,12 +1301,15 @@ async function initMl() {
     timelineList.appendChild(item);
   });
 
+  if (!timelineList.childElementCount) timelineList.append(el('p','NO DATA · Evidence index unavailable.'));
   ledgerCard.appendChild(timelineList);
-  container.appendChild(ledgerCard);
+  const library = el('div','','research-library');
+  library.appendChild(ledgerCard);
+  container.appendChild(library);
 
   // Section 3: "Proved / Not Proved" Two-Column Panel (from /api/progress)
-  const provedCard = el('section', '', 'card');
-  provedCard.appendChild(el('h2', 'Evidence-Based Progress: Proved vs Not Proved'));
+  const provedCard = el('details', '', 'card research-progress');
+  provedCard.appendChild(el('summary', 'Project checklist · Separate from model performance'));
 
   const pData = progressRes && progressRes.body && progressRes.body.data;
   const pItems = pData && Array.isArray(pData.items) ? pData.items : [];
@@ -1333,12 +1320,12 @@ async function initMl() {
 
   const colProved = el('div', '', 'card');
   colProved.style.background = 'var(--surface-inset)';
-  colProved.appendChild(el('h3', 'Proved & Verified Milestones', ''));
+  colProved.appendChild(el('h3', 'Completed work', ''));
   const provedList = el('div');
 
   const colUnproved = el('div', '', 'card');
   colUnproved.style.background = 'var(--surface-inset)';
-  colUnproved.appendChild(el('h3', 'Not Proved / Open Limitations', ''));
+  colUnproved.appendChild(el('h3', 'Open work and limitations', ''));
   const unprovedList = el('div');
 
   pItems.forEach(it => {
@@ -1372,6 +1359,7 @@ async function initMl() {
   colUnproved.appendChild(unprovedList);
   provedGrid.append(colProved, colUnproved);
   provedCard.appendChild(provedGrid);
+  if (!pItems.length) provedGrid.replaceChildren(el('p','NO DATA · Checklist unavailable.'));
 
   const noteBox = el('div', pNote, 'muted mono');
   noteBox.style.marginTop = '10px';
@@ -1381,10 +1369,10 @@ async function initMl() {
 
   // Section 4: Collapsible Cards for Secondary Evidence
   const secCard = el('section', '', 'card');
-  secCard.appendChild(el('h2', 'Secondary Evidence & Extended Studies'));
-  secCard.appendChild(el('p', 'Supporting investigations and downstream validations preserved in the Evidence Vault.', 'muted'));
+  secCard.appendChild(el('h2', 'Related studies'));
+  secCard.appendChild(el('p', 'Review resource use, replay and detector checks separately.', 'muted'));
 
-  const routes = {COST_PER_TIER: '/cost', REPLAY_RESULT: '/replay', DETECTOR_RESULT: '/detector', marker_consistency: '/evidence'};
+  const routes = {COST_PER_TIER: '/cost', REPLAY_RESULT: '/replay', DETECTOR_RESULT: '/detector', marker_consistency: '/evidence?id=marker_consistency'};
   evidenceItems.filter(s => Object.hasOwn(routes, s.id)).forEach(s => {
     const det = el('details');
     det.style.marginTop = '8px';
@@ -1406,7 +1394,7 @@ async function initMl() {
     secCard.appendChild(det);
   });
 
-  container.appendChild(secCard);
+  library.appendChild(secCard);
 
 
 
@@ -1614,12 +1602,13 @@ function bindMark(mark,output,label){
   mark.style.cursor='pointer';
   const inspect = () => {
     output.textContent=label;
-    for(const n of mark.ownerSVGElement.querySelectorAll('[aria-pressed]')) n.setAttribute('aria-pressed',String(n===mark));
+    for(const n of (mark.ownerSVGElement || mark.closest('.research-grid')).querySelectorAll('[aria-pressed]')) n.setAttribute('aria-pressed',String(n===mark));
   };
   mark.setAttribute('aria-pressed','false');
-  keyboardAction(mark,inspect);
+  if (mark.tagName === 'BUTTON') mark.addEventListener('click',inspect);
+  else keyboardAction(mark,inspect);
   mark.addEventListener('focus',inspect);
-  mark.addEventListener('pointerenter',inspect);
+  if (mark.ownerSVGElement) mark.addEventListener('pointerenter',inspect);
 }
 
 const RULE_EXPLANATIONS = {
@@ -3829,31 +3818,7 @@ async function relatedEvidence(path) {
   if (path === '/session') {
     main.append(evidenceLink('Replay evidence', '/replay'), ' ', evidenceLink('Decision evidence', '/evidence'));
   }
-  if (path !== '/ml') return;
-  const sections = [
-    ['Resource cost', '/cost', 'COST_PER_TIER'],
-    ['Replay', '/replay', 'REPLAY_RESULT'],
-    ['Detector', '/detector', 'DETECTOR_RESULT'],
-  ];
-  const badges = new Map();
-  for (const [label, href, id] of sections) {
-    const details = el('details');
-    const badge = el('span', 'NO DATA', 'badge');
-    details.append(el('summary', label), evidenceLink(label, href), ' ', badge);
-    main.append(details);
-    badges.set(id, badge);
-  }
-  main.append(evidenceLink('All evidence', '/evidence'));
-  try {
-    const {body} = await fetchJson('/api/evidence/index');
-    for (const item of body.items) {
-      const badge = badges.get(item.id);
-      if (badge && item.status) {
-        badge.textContent = item.status;
-        badge.className = statusClass(item.status);
-      }
-    }
-  } catch { /* Keep the unavailable state. */ }
+  if (path === '/ml') main.append(evidenceLink('All evidence', '/evidence'));
 }
 
 function enableFigureFocus() {

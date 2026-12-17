@@ -6,6 +6,15 @@ def template(name):
     return (Path(__file__).parent / "templates" / name).read_text(encoding="utf-8")
 
 
+def test_research_budgets_do_not_reuse_report_verdicts():
+    view = template("page_shell.html").split("async function initMl()", 1)[1].split("async function initCost()", 1)[0]
+    assert "const atReport = key === official" in view
+    assert "if (atReport && stage?.verdict)" in view
+    assert "metrics?.[id]?.budgets?.[key]?.recall" in view
+    assert "value === null ? 'NO DATA' : percent(value)" in view
+    assert "'/evidence?id=' + encodeURIComponent(st.id)" in view
+
+
 def test_sensor_card_reads_recorded_benchmark_separately_from_session_stats():
     html = template("index.html")
     assert "readPanel('/api/evidence/cost_model')" in html
