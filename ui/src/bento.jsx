@@ -2,9 +2,8 @@ import gsap from 'gsap';
 import './MagicBento.css';
 import './bento-theme.css';
 
-const ALLOWED_ROUTES = new Set(['/', '/index.html', '/research', '/mission', '/session']);
 const INTERACTIVE_SELECTOR = 'a, button, input, select, textarea, canvas, summary, label, [role="button"]';
-const NO_TILT_SELECTOR = 'table, input, select, textarea, canvas, .scroll, #trace-steps, .scrubber-track-horiz, .proof-tree, .flow-nodes';
+const NO_TILT_SELECTOR = 'table, input, select, textarea, canvas, details, svg.chart, .scroll, #trace-steps, .scrubber-track-horiz, .proof-tree, .flow-nodes, #latency-chart, .checklist-grid, .tour-stepper, .timeline, .constellation-wrap, #archive';
 
 const PARTICLE_SPEC = [
   { x: 18, y: 24, dx: 14, dy: -18, color: '#FFE8DB' },
@@ -50,24 +49,29 @@ function collectCards(pathname, stage) {
   if (pathname === '/' || pathname === '/index.html' || pathname === '/research') {
     stage.classList.add('mb-bento-home');
     return Array.from(
-      stage.querySelectorAll('.kpis-grid > .cyber-card, .grid-12 > .cyber-card, section.trace, #aiIntelligenceSection, .cyber-card')
-    ).filter(node => node.tagName !== 'HEADER');
+      stage.querySelectorAll('.grid-12 > .cyber-card, section.trace, #aiIntelligenceSection, .page-stage > .cyber-card')
+    ).filter(node => node.tagName !== 'HEADER' && !node.closest('.kpis-grid'));
   }
   if (pathname === '/mission') {
     stage.classList.add('mb-bento-mission');
     return Array.from(
-      stage.querySelectorAll('.kpis > .card, #sec-galaxy, #tour-section, #sec-status-strip, #sec-pipeline, #summary-strip, #readiness-card, #breakdown-card, #transitions-card, section.card')
+      stage.querySelectorAll('#sec-galaxy.galaxy-card, #sec-pipeline.pipeline-card, #breakdown-card, #transitions-card, #latency-card, #readiness-card, #tour-section')
     );
   }
-  if (pathname === '/session') {
-    const grid = stage.querySelector('.grid-forensics');
-    if (grid) {
-      grid.classList.add('mb-bento-forensics');
-      return Array.from(grid.querySelectorAll(':scope > .card, :scope > .context-inspector-panel, :scope > .scrubber-card'));
-    }
-    return Array.from(stage.querySelectorAll('.card'));
+  const grid = stage.querySelector('.grid-forensics');
+  if (grid) {
+    grid.classList.add('mb-bento-forensics');
   }
-  return [];
+  const cards = Array.from(
+    stage.querySelectorAll('.grid-forensics > .card, .grid-forensics > .context-inspector-panel, .grid-forensics > .scrubber-card, .card, .scrubber-card, .context-inspector-panel')
+  );
+  return cards.filter(node => {
+    if (node.closest('header, .kpis, .kpis-grid, .kpi-row, .summary-strip, footer, #banner, .takeaway-banner')) {
+      return false;
+    }
+    const parentCard = node.parentElement ? node.parentElement.closest('.card, .scrubber-card, .context-inspector-panel') : null;
+    return !parentCard;
+  });
 }
 
 function spawnParticles(card) {
@@ -153,11 +157,6 @@ export function mountSchrodingerMagicBento({ pathname } = {}) {
   }
 
   const route = normalizePath(pathname || (typeof window !== 'undefined' ? window.location.pathname : '/'));
-  if (!ALLOWED_ROUTES.has(route)) {
-    delete document.body.dataset.magicBento;
-    return null;
-  }
-
   const stage = document.querySelector('.page-stage');
   if (!stage) return null;
 
@@ -190,12 +189,13 @@ export function mountSchrodingerMagicBento({ pathname } = {}) {
   syncCards();
 
   let contentObserver = null;
-  if (route === '/session') {
-    const content = document.getElementById('content') || stage;
+  const contentRoot = document.getElementById('content');
+  if (contentRoot || (route !== '/' && route !== '/index.html' && route !== '/research' && route !== '/mission')) {
+    const observeTarget = contentRoot || stage;
     contentObserver = new MutationObserver(() => {
       syncCards();
     });
-    contentObserver.observe(content, { childList: true, subtree: true });
+    contentObserver.observe(observeTarget, { childList: true, subtree: true });
   }
 
   let rafPending = false;

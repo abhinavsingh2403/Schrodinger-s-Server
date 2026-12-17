@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import PillNav from './PillNav.jsx';
 import './pillnav-theme.css';
 import { mountSchrodingerMagicBento } from './bento.jsx';
+import { mountSchrodingerBeams } from './beams-bg.jsx';
+import { mountSchrodingerGradualBlur } from './gradual-blur.jsx';
 
 const SEARCH_HREF = '#search';
 
@@ -161,6 +163,8 @@ function mountSchrodingerPillNav({
 
 window.mountSchrodingerPillNav = mountSchrodingerPillNav;
 window.mountSchrodingerMagicBento = mountSchrodingerMagicBento;
+window.mountSchrodingerBeams = mountSchrodingerBeams;
+window.mountSchrodingerGradualBlur = mountSchrodingerGradualBlur;
 if (typeof window.__schrodingerPendingNav === 'function') {
   const flushPending = window.__schrodingerPendingNav;
   window.__schrodingerPendingNav = null;
@@ -170,4 +174,14 @@ if (typeof window.__schrodingerPendingBento === 'function') {
   const flushBento = window.__schrodingerPendingBento;
   window.__schrodingerPendingBento = null;
   flushBento();
+}
+if (typeof window.__schrodingerPendingBeams === 'function') {
+  const flushBeams = window.__schrodingerPendingBeams;
+  window.__schrodingerPendingBeams = null;
+  flushBeams();
+}
+if (typeof window.__schrodingerPendingGradualBlur === 'function') {
+  const flushBlur = window.__schrodingerPendingGradualBlur;
+  window.__schrodingerPendingGradualBlur = null;
+  flushBlur();
 }

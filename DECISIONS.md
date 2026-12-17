@@ -556,3 +556,27 @@ The dashboard image binds to the internal service name `dashboard` and checks th
   3. Keep `exp-1` V4 in shadow-compatibility inspection only (`inspect_v4_shadow_compatibility`) without merging `exp-1` or replacing `models/model_s3.json`.
   4. Add `gatekeeper/decision_explainer.py` (structured reason codes + exact additive LR log-odds contributions) and atomic SQLite `decision_explanations` table linked via `decision_id` while preserving `PRAGMA user_version = 1` and privacy invariants (no raw IP or duplicate `session_id` storage).
   5. Add read-only counterfactual ML influence (`analysis/ml_influence.py`), automated evaluation (`analysis/evaluate_hybrid.py`), and read-only dashboard AI Decision Intelligence (`dashboard/app.py`, `dashboard/templates/index.html`).
+
+## 2026-12-16 — Digital DNA in Visitor Atlas
+
+Use deterministic abstract filaments derived from masked IDs. A projected helix keeps a single visit visible without inventing events or geography. Reuse the existing sessions response and label its decision window. Limit each orbit view to 30 sessions for legibility, with direct access to every returned session via the full list. Keep the former graph and directory as a secondary view. Canvas projection avoids an additional WebGL context alongside the existing fog.
+
+## 2026-12-17 - Visitor Atlas fibre motion
+
+Use shared travelling waves and interpolate highlights directly along projected strands. Independent particle paths drifted off the helix. Separate the flow clock from camera rotation so hovering stabilizes session targets without stopping the animation. Reuse Canvas and the existing reduced-motion controls to avoid a second WebGL runtime.
+
+## 2026-12-17 - Digital DNA depth and inertia
+
+Shade each fold locally and damp twist along a pinned spine instead of rotating every strand rigidly. Keep the session markers independent of the simulation so they remain selectable while the fibres settle.
+
+## 2026-12-17 - Optional triple-size visitor demo
+
+Use an explicit demo query in Atlas and Session Forensics. Replay stage and tier patterns twice under distinct synthetic masks without copying timing or score measurements. This preserves the visitor/session ratio while keeping the default views, decision log and research results unchanged.
+
+## 2026-12-17 - Repeat visits and local demo continuity
+
+Use varied synthetic history lengths so multi-session navigation is visible. Default to the labeled demo on loopback with lab-only or synthetic data. Keep recorded-only mode available and remember the display preference without storing sessions. Preserve that mode in cross-page links.
+
+## 2026-12-17 - Crystal Archive
+
+Replace the helix with a five-slot projected glass archive. The dock uses a shared transform for rendering and pointer selection. Animate only on selection, leaving the existing fog undisturbed. Keep the full history, keyboard navigation and chronological session numbers independent of the five visible slots. The decorative whorl derives from a masked identifier, with no biometric data.

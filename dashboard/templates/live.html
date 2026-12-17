@@ -668,94 +668,833 @@
       .flight-tools a{margin:0}
       .galaxy-card>div:first-child{flex-wrap:wrap}
     }
+
+    /* Editorial Observatory Format on Mission Control (/mission) */
+    html body.mission-editorial {
+      max-width: none !important;
+      width: 100% !important;
+      margin: 0 !important;
+      padding-left: clamp(14px, 1.8vw, 24px) !important;
+      padding-right: clamp(14px, 1.8vw, 24px) !important;
+    }
+    html body.mission-editorial .page-stage {
+      max-width: none !important;
+      width: 100% !important;
+      margin: 0 !important;
+    }
+    html body.mission-editorial header.mission-head {
+      background: transparent !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      padding: 4px 0 14px !important;
+      margin: 0 0 12px !important;
+      min-height: auto !important;
+      display: block !important;
+    }
+    html body.mission-editorial header.mission-head::before {
+      display: block;
+      opacity: 0.12;
+      -webkit-mask-image: radial-gradient(ellipse 68% 78% at 74% 45%, #000 0%, transparent 74%);
+      mask-image: radial-gradient(ellipse 68% 78% at 74% 45%, #000 0%, transparent 74%);
+    }
+    html body.mission-editorial .masthead-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px 16px;
+      width: 100%;
+      margin-bottom: 10px;
+    }
+    html body.mission-editorial header.mission-head .hero-eyebrow {
+      display: inline-flex;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      width: fit-content;
+      max-width: none !important;
+      white-space: nowrap;
+      gap: 0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 6px;
+      background: rgba(10, 14, 21, 0.72);
+      overflow: hidden;
+      font: 600 10.5px/1.2 Manrope, system-ui, sans-serif;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin: 0;
+    }
+    html body.mission-editorial header.mission-head .hero-eyebrow span {
+      padding: 5px 11px;
+      color: #8E9CAB;
+      white-space: nowrap;
+    }
+    html body.mission-editorial header.mission-head .hero-eyebrow span:first-child {
+      background: rgba(255, 255, 255, 0.1);
+      color: #F5F7FA;
+    }
+    html body.mission-editorial header.mission-head .hero-eyebrow span + span {
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    html body.mission-editorial .masthead-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      margin-left: auto;
+      text-align: right;
+    }
+    html body.mission-editorial .mission-head .story-link {
+      font-size: 12px;
+      color: #9EABB9 !important;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+    html body.mission-editorial .mission-head .masthead-status,
+    html body.mission-editorial .mission-head > div:last-child {
+      background: transparent !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      padding: 0 !important;
+      max-width: none;
+    }
+    html body.mission-editorial .mission-head #status,
+    html body.mission-editorial .mission-head #updated {
+      font-size: 11.5px;
+      color: #8E9CAB !important;
+    }
+    html body.mission-editorial header.mission-head h1 {
+      font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif !important;
+      font-weight: 400 !important;
+      font-size: clamp(34px, 3.4vw, 48px) !important;
+      letter-spacing: -0.025em !important;
+      line-height: 1.06 !important;
+      color: #F5F7FA !important;
+      margin: 4px 0 6px !important;
+    }
+    html body.mission-editorial header.mission-head .hero-subtitle {
+      font: 400 14px/1.45 Manrope, system-ui, sans-serif;
+      color: #8A97A6 !important;
+      margin: 0;
+      max-width: none !important;
+    }
+
+    /* Slim Single-Line Telemetry Bar */
+    html body.mission-editorial #sec-status-strip.status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      background: rgba(10, 14, 21, 0.62);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow: none;
+      margin: 0 0 16px;
+      font: 500 11px/1.4 Consolas, "Courier New", monospace;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #8E9CAB;
+    }
+    html body.mission-editorial #sec-status-strip .status-item strong {
+      color: #F2F5F8 !important;
+    }
+    html body.mission-editorial #sec-status-strip #policy-profile-badge {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 2px 8px;
+      border-radius: 4px;
+      color: #F2F5F8;
+    }
+    html body.mission-editorial #sec-status-strip .status-item:not(:last-child)::after {
+      content: "//";
+      color: rgba(255, 255, 255, 0.24);
+      margin-left: 10px;
+    }
+
+    /* Full-Width Hairline KPI Strip */
+    html body.mission-editorial .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: transparent !important;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 18px 0;
+      margin: 0 0 20px;
+      gap: 0;
+    }
+    html body.mission-editorial .kpis > .card {
+      display: flex;
+      flex-direction: column;
+      background: transparent !important;
+      border: 0 !important;
+      border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      padding: 2px 24px !important;
+      transition: none;
+    }
+    html body.mission-editorial .kpis > .card:hover {
+      transform: none;
+      box-shadow: none;
+    }
+    html body.mission-editorial .kpis > .card:first-child { padding-left: 0 !important; }
+    html body.mission-editorial .kpis > .card:last-child { border-right: 0 !important; padding-right: 0 !important; }
+    html body.mission-editorial .kpis .kpi-value {
+      order: 1;
+      font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      font-size: clamp(26px, 2.3vw, 36px);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #F5F7FA;
+      font-variant-numeric: tabular-nums;
+      display: block;
+      margin: 0;
+    }
+    html body.mission-editorial .kpis .kpi-title {
+      order: 2;
+      font: 500 12.5px/1.4 Manrope, system-ui, sans-serif;
+      color: #8E9CAB;
+      margin-top: 4px;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    html body.mission-editorial .kpis .kpi-sub {
+      order: 3;
+      font-size: 11px;
+      color: #5F6D7C;
+      margin-top: 2px;
+    }
+
+    /* 4 Bento Focal Cards */
+    html body.mission-editorial .mission-bento-grid > :is(#sec-pipeline, #sec-galaxy, #breakdown-card, #transitions-card) {
+      background: linear-gradient(160deg, rgba(14, 19, 28, 0.72) 0%, rgba(7, 10, 16, 0.84) 100%);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      margin-bottom: 0;
+    }
+    html body.mission-editorial .mission-bento-grid h2 {
+      font: 700 11.5px/1.3 Manrope, system-ui, sans-serif !important;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #F2F5F8;
+      margin: 0 0 4px;
+    }
+    html body.mission-editorial .mission-bento-grid > section > .muted,
+    html body.mission-editorial .mission-bento-grid > section > div:first-child .muted {
+      font: 400 12.5px/1.45 Manrope, system-ui, sans-serif;
+      color: #8492A2;
+      margin: 0 0 14px;
+    }
+    html body.mission-editorial .mission-bento-grid .pipeline-svg {
+      width: 100%;
+      height: auto;
+      min-height: 180px;
+      max-height: 280px;
+      margin: auto 0;
+      display: block;
+    }
+    html body.mission-editorial #sec-pipeline .flow-nodes:not(#session-flow) {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin: 12px 0 8px;
+    }
+    html body.mission-editorial #sec-pipeline .flow-nodes button {
+      min-height: 56px;
+      padding: 8px 6px;
+      font-size: 11px;
+      gap: 5px;
+      background: rgba(8, 12, 18, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+    }
+    html body.mission-editorial #sec-pipeline .flow-nodes button svg {
+      width: 18px;
+      height: 18px;
+    }
+    html body.mission-editorial #sec-pipeline .flow-nodes button[aria-pressed='true'] {
+      background: rgba(86, 130, 177, 0.22);
+      border-color: rgba(115, 158, 201, 0.45);
+      color: #F5F7FA;
+    }
+    html body.mission-editorial #sec-pipeline .flow-nodes button::after {
+      content: none;
+    }
+    html body.mission-editorial #sec-galaxy .galaxy-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    html body.mission-editorial #sec-galaxy .galaxy-title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+    }
+    html body.mission-editorial #sec-galaxy .galaxy-title-group h2,
+    html body.mission-editorial #sec-galaxy .galaxy-title-group .muted {
+      margin: 0 !important;
+    }
+    html body.mission-editorial #sec-galaxy .galaxy-top-bar .flight-tools {
+      margin: 0;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    html body.mission-editorial #sec-galaxy .galaxy-top-bar .flight-tools :is(select, button) {
+      height: 30px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+    html body.mission-editorial #sec-galaxy .galaxy-canvas {
+      width: 100%;
+      height: 240px;
+      display: block;
+      margin: auto 0;
+      border-radius: 10px;
+      background: rgba(5, 8, 13, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    html body.mission-editorial #breakdown-card .funnel-bar-track,
+    html body.mission-editorial #breakdown-card .bar-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 0;
+    }
+    html body.mission-editorial #breakdown-card .funnel-bar-t1 {
+      background: #739EC9;
+    }
+    html body.mission-editorial #breakdown-card .funnel-bar-t2 {
+      background: #FFE8DB;
+    }
+    html body.mission-editorial #breakdown-card .bar-fill {
+      border-radius: 999px;
+    }
+
+    /* Framed Recent Sessions Stream Table */
+    html body.mission-editorial #sessions-ledger.sessions-ledger {
+      background: rgba(10, 14, 21, 0.8);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      overflow: hidden;
+      margin: 0 0 18px;
+      padding: 0 !important;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    html body.mission-editorial #sessions-ledger .tools {
+      padding: 14px 20px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 0;
+    }
+    html body.mission-editorial #sessions-ledger .ledger-title-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    html body.mission-editorial #sessions-ledger .ledger-controls {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+    html body.mission-editorial #sessions-ledger .tools h2 {
+      margin: 0;
+      font: 700 11.5px/1.2 Manrope, system-ui, sans-serif;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #F2F5F8;
+      cursor: help;
+    }
+    html body.mission-editorial #sessions-ledger .tools #search {
+      height: 30px;
+      font-size: 12px;
+      padding: 0 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      min-width: 200px;
+      color: #E6ECF2;
+    }
+    html body.mission-editorial #sessions-ledger .tools #tier {
+      height: 30px;
+      font-size: 12px;
+      padding: 0 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #E6ECF2;
+    }
+    html body.mission-editorial #sessions-ledger .scroll {
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      margin-top: 0;
+      overflow-x: auto;
+    }
+    html body.mission-editorial #sessions-ledger table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    html body.mission-editorial #sessions-ledger table th {
+      background: rgba(255, 255, 255, 0.035) !important;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 10px 20px;
+      font: 600 10.5px/1.2 Manrope, system-ui, sans-serif;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #8492A2;
+      text-align: left;
+      white-space: nowrap;
+    }
+    html body.mission-editorial #sessions-ledger table td {
+      padding: 12px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 13px;
+      color: #DCE3EC;
+      vertical-align: middle;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    html body.mission-editorial #sessions-ledger table th:last-child,
+    html body.mission-editorial #sessions-ledger table td:last-child {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    html body.mission-editorial #sessions-ledger table td:last-child {
+      color: #9EABB9;
+    }
+    html body.mission-editorial #sessions-ledger table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+    html body.mission-editorial #sessions-ledger table tbody tr:hover {
+      background: rgba(115, 158, 201, 0.08);
+    }
+    html body.mission-editorial #sessions-ledger .session-id-cell,
+    html body.mission-editorial #sessions-ledger .tier-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+    html body.mission-editorial #sessions-ledger .session-id {
+      font-family: ui-monospace, monospace;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+      color: #F2F5F8;
+    }
+    html body.mission-editorial #sessions-ledger .session-id:hover {
+      color: #739EC9;
+      text-decoration: underline;
+    }
+    html body.mission-editorial #sessions-ledger .visitor-chip {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      color: #7C8B9C;
+    }
+    html body.mission-editorial #sessions-ledger .visitor-chip:hover {
+      color: #B8C7D8;
+    }
+    html body.mission-editorial #sessions-ledger .ret-pill {
+      background: rgba(115, 158, 201, 0.14);
+      color: #9CC0E4;
+      border: 1px solid rgba(115, 158, 201, 0.28);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font: 600 9.5px/1.2 Manrope, system-ui, sans-serif;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    html body.mission-editorial #sessions-ledger .trajectory-container {
+      display: inline-flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    html body.mission-editorial #sessions-ledger .traj-step {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      line-height: 1.25;
+      font-family: ui-monospace, monospace;
+      font-weight: 600;
+    }
+    html body.mission-editorial #sessions-ledger .traj-arrow {
+      font-size: 11px;
+      color: #6E7E90;
+    }
+    html body.mission-editorial #sessions-ledger .prov-link {
+      color: #9EABB9;
+      font-size: 12px;
+      font-family: ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    html body.mission-editorial #sessions-ledger .prov-link:hover {
+      color: #F2F5F8;
+    }
+    html body.mission-editorial :is(.badge.T1, .traj-step.T1) {
+      background: rgba(86, 130, 177, 0.22);
+      color: #B8D4EE;
+      border: 1px solid rgba(115, 158, 201, 0.35);
+      border-radius: 4px;
+      padding: 3px 9px;
+      font: 700 10.5px/1.2 Manrope, system-ui, sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      display: inline-block;
+    }
+    html body.mission-editorial :is(.badge.T2, .traj-step.T2) {
+      background: rgba(255, 232, 219, 0.14);
+      color: #FFE8DB;
+      border: 1px solid rgba(255, 232, 219, 0.3);
+      border-radius: 4px;
+      padding: 3px 9px;
+      font: 700 10.5px/1.2 Manrope, system-ui, sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      display: inline-block;
+    }
+    html body.mission-editorial .badge.lab-profile-pill {
+      background: rgba(255, 255, 255, 0.06);
+      color: #9EABB9;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font: 600 9.5px/1.2 ui-monospace, monospace;
+      letter-spacing: 0.03em;
+    }
+
+    /* Bottom Dark Frosted-Glass Operational Tiles (Readable Over Beams) */
+    html body.mission-editorial :is(#sec-status-strip, #sessions-ledger, .summary-strip, .latency-strip, #latency-card, #readiness-card, #tour-section, .takeaway-banner, .check-item, .kpis > .card)::after {
+      display: none !important;
+      content: none !important;
+    }
+    html body.mission-editorial .ops-bottom-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin: 0 0 16px;
+      align-items: stretch;
+    }
+    html body.mission-editorial :is(#latency-card, #readiness-card, #tour-section.tour-box) {
+      background: linear-gradient(160deg, rgba(12, 16, 24, 0.8) 0%, rgba(7, 10, 16, 0.88) 100%) !important;
+      -webkit-backdrop-filter: blur(14px) !important;
+      backdrop-filter: blur(14px) !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      border-radius: 14px !important;
+      padding: 18px 22px !important;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+      margin: 0 !important;
+      display: flex;
+      flex-direction: column;
+    }
+    html body.mission-editorial #tour-section.tour-box {
+      margin: 0 0 16px !important;
+    }
+    html body.mission-editorial .summary-strip {
+      background: rgba(10, 14, 21, 0.78) !important;
+      -webkit-backdrop-filter: blur(12px) !important;
+      backdrop-filter: blur(12px) !important;
+      border: 1px solid rgba(255, 255, 255, 0.11) !important;
+      border-radius: 10px !important;
+      padding: 10px 18px !important;
+      margin: 0 0 16px !important;
+      box-shadow: none !important;
+      color: #9EABB9;
+      font-size: 12px;
+    }
+    html body.mission-editorial :is(#latency-card, #readiness-card) h2 {
+      margin: 0 0 4px;
+      font: 700 11.5px/1.3 Manrope, system-ui, sans-serif !important;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #F2F5F8;
+    }
+    html body.mission-editorial :is(#latency-card, #readiness-card) > .muted {
+      font: 400 12.5px/1.45 Manrope, system-ui, sans-serif;
+      color: #8492A2;
+      margin: 0 0 12px;
+    }
+    html body.mission-editorial #latency-card .latency-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      background: rgba(255, 255, 255, 0.035) !important;
+      border: 1px solid rgba(255, 255, 255, 0.08) !important;
+      border-radius: 8px !important;
+      padding: 9px 12px;
+      margin: 0 0 12px;
+      font-size: 11.5px;
+      color: #9EABB9;
+      box-shadow: none !important;
+    }
+    html body.mission-editorial #latency-card .latency-strip strong {
+      color: #F2F5F8;
+    }
+    html body.mission-editorial #latency-card h3 {
+      font: 600 10.5px/1.3 Manrope, system-ui, sans-serif;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #8E9CAB;
+      margin: 0 0 8px;
+    }
+    html body.mission-editorial #latency-chart {
+      background: rgba(5, 8, 13, 0.54);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 8px;
+      padding: 8px 8px 4px;
+      height: 116px;
+      margin: 0 0 8px;
+    }
+    html body.mission-editorial #latency-chart i {
+      background: linear-gradient(180deg, #98BEE3 0%, #5682B1 100%);
+    }
+    html body.mission-editorial #latency-chart [data-tier="T2"] i {
+      background: linear-gradient(180deg, #FFE8DB 0%, #C99679 100%);
+    }
+    html body.mission-editorial #latency-info {
+      font-size: 11.5px;
+      color: #9EABB9;
+      min-height: 18px;
+      margin-bottom: 8px;
+    }
+    html body.mission-editorial #latency-card .sparkline-box {
+      margin-top: auto;
+      padding-top: 6px;
+    }
+    html body.mission-editorial #latency-card .sparkline-svg {
+      background: rgba(5, 8, 13, 0.54);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 6px;
+    }
+    html body.mission-editorial #readiness-card .checklist-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0;
+      margin-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    html body.mission-editorial #readiness-card .check-item {
+      background: transparent !important;
+      border: 0 !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      padding: 13px 2px !important;
+      font-size: 12.5px;
+      color: #D5DCE6;
+    }
+    html body.mission-editorial #readiness-card .check-item:last-child {
+      border-bottom: 0 !important;
+      padding-bottom: 2px !important;
+    }
+    html body.mission-editorial .tour-header {
+      margin-bottom: 10px;
+    }
+    html body.mission-editorial .tour-header strong {
+      font: 700 11.5px/1.3 Manrope, system-ui, sans-serif !important;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #F2F5F8 !important;
+    }
+    html body.mission-editorial .tour-stepper {
+      gap: 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 2px;
+      margin-bottom: 10px;
+    }
+    html body.mission-editorial .tour-step-btn {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      padding: 5px 2px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #8E9CAB;
+    }
+    html body.mission-editorial .tour-step-btn.active {
+      background: transparent;
+      color: #F5F7FA;
+      border-bottom-color: #739EC9;
+    }
+    html body.mission-editorial .tour-actions .btn-sm {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 11px;
+      color: #CFDCE8;
+    }
+    html body.mission-editorial .tour-actions .btn-sm:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #FFFFFF;
+    }
+    html body.mission-editorial .tour-caption {
+      background: rgba(255, 255, 255, 0.03) !important;
+      border: 0 !important;
+      border-left: 2px solid #739EC9 !important;
+      border-radius: 0 6px 6px 0 !important;
+      padding: 8px 12px !important;
+      color: #DCE4EE !important;
+      font-size: 12px;
+    }
+    html body.mission-editorial .takeaway-banner {
+      background: rgba(10, 14, 21, 0.78) !important;
+      -webkit-backdrop-filter: blur(12px) !important;
+      backdrop-filter: blur(12px) !important;
+      border: 1px solid rgba(255, 255, 255, 0.1) !important;
+      border-left: 2px solid #5682B1 !important;
+      border-radius: 10px !important;
+      padding: 12px 18px !important;
+      margin: 0 0 18px !important;
+      color: #DCE4EE !important;
+      box-shadow: none !important;
+    }
+
+    @media (max-width: 960px) {
+      html body.mission-editorial .ops-bottom-grid {
+        grid-template-columns: 1fr;
+      }
+      html body.mission-editorial #sec-status-strip .status-item:not(:last-child)::after {
+        display: none;
+      }
+      html body.mission-editorial #sessions-ledger .ledger-controls {
+        margin-left: 0;
+        width: 100%;
+      }
+      html body.mission-editorial #sessions-ledger .tools #search {
+        flex: 1 1 180px;
+        min-width: 0;
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 820px) {
+      html body.mission-editorial .kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px 0;
+        padding: 16px 0;
+      }
+      html body.mission-editorial .kpis > .card {
+        padding: 8px 14px !important;
+        border-right: 0 !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+      }
+      html body.mission-editorial .kpis > .card:nth-child(odd) {
+        padding-left: 0 !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+      }
+      html body.mission-editorial .kpis > .card:nth-last-child(-n+2) {
+        border-bottom: 0 !important;
+      }
+      html body.mission-editorial #sec-pipeline .flow-nodes:not(#session-flow) {
+        grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      html body.mission-editorial header.mission-head .hero-eyebrow {
+        flex-wrap: wrap;
+        white-space: normal;
+        max-width: 100% !important;
+      }
+      html body.mission-editorial .kpis {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+      }
+      html body.mission-editorial .kpis > .card,
+      html body.mission-editorial .kpis > .card:nth-child(odd) {
+        padding: 12px 0 !important;
+        border-right: 0 !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+      }
+      html body.mission-editorial .kpis > .card:last-child { border-bottom: 0 !important; }
+      html body.mission-editorial .masthead-meta {
+        margin-left: 0;
+        text-align: left;
+      }
+    }
+    .mission-bento-grid #sec-pipeline{container-type:inline-size}
+    @container(max-width:760px){
+      #session-flow{grid-template-columns:1fr}
+      #session-flow .flow-link{width:18px;margin:10px auto;transform:rotate(90deg)}
+      #sec-pipeline #session-flow button{display:flex;align-items:center;justify-content:flex-start;gap:12px;font-size:14px;min-height:44px}
+      #session-flow button small{margin-left:auto}
+    }
 </style>
 </head>
-<body>
+<body class="mission-editorial">
 <canvas id="vanta-fog-bg" aria-hidden="true"></canvas>
 <nav class="topnav" aria-label="Dashboard">{{primary}} <button id="btn-presentation-mode" class="btn-sm" style="margin-left: auto;" aria-label="Toggle presentation mode">Presentation Mode</button></nav>
-<div class="page-stage" style="max-width: 1280px; margin: 0 auto;">
+<div class="page-stage">
 
 <div id="banner" hidden class="warn">
   LAB_DEMO_NOT_ML · Synthetic laboratory demonstration profile active. Decisions are scripted for defense demonstration, NOT generated by machine learning.
 </div>
 
+<!-- 1) Open Editorial Masthead -->
 <header class="mission-head">
-  <div>
-    <div class="hero-eyebrow">SCHRÖDINGER'S SERVER &nbsp; <a href="/landing/" style="font: 600 14px system-ui; color: #87c6b9; letter-spacing: normal;">View project story →</a></div>
-    <h1>Mission Control</h1>
-    <div class="hero-subtitle">Follow recorded sessions from the sensor to a tier decision.</div>
+  <div class="masthead-top-row">
+    <div class="hero-eyebrow" aria-label="Mission Control context">
+      <span>MISSION CONTROL</span>
+      <span>DECEPTION ENGINE</span>
+      <span>OBSERVATIONAL TELEMETRY</span>
+    </div>
+    <div class="masthead-meta">
+      <a class="story-link" href="/landing/">View project story →</a>
+      <div class="masthead-status">
+        <div id="status" role="status" aria-live="polite" class="mono">NO DATA · waiting for API</div>
+        <div id="updated" class="muted mono">Last updated: NO DATA</div>
+      </div>
+    </div>
   </div>
-  <div style="text-align: right;">
-    <div id="status" role="status" aria-live="polite" class="mono">NO DATA · waiting for API</div>
-    <div id="updated" class="muted mono">Last updated: NO DATA</div>
-  </div>
+  <h1>Mission Control</h1>
+  <div class="hero-subtitle">Follow recorded sessions from the sensor to a tier decision.</div>
 </header>
-<section id="sec-galaxy" class="galaxy-card" aria-label="Decision Galaxy Particle Replay">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-    <div>
-      <h2>Session replay</h2>
-      <div class="muted">Each line follows a session. A vertical step marks the recorded switch to T2.</div>
-    </div>
-    <span class="badge">Replay of recorded decisions</span>
-  </div>
-  <div class="flight-tools">
-    <label for="flight-session">Highlight session</label>
-    <select id="flight-session" disabled></select>
-    <button id="flight-replay" disabled>↻ Replay</button>
-    <a id="flight-link" hidden>Inspect selected session →</a>
-  </div>
-  <canvas id="galaxy-canvas" class="galaxy-canvas" width="860" height="180" role="img" aria-label="Animated particle track showing recorded sessions moving through stages S1 to S5"></canvas>
-  <div class="galaxy-legend">
-    <span><span class="status-dot" style="background: var(--sea-glass);"></span> <strong style="color: var(--t1);">T1 Lite Persona</strong></span>
-    <span><span class="status-dot warm" style="background: var(--soft-brass);"></span> <strong style="color: var(--t2);">T2 Hardened (Escalated)</strong></span>
-    <span class="muted mono" style="margin-left: auto;">Select a dot to open Session Forensics</span>
-  </div>
-  <details style="margin-top: 10px;">
-    <summary class="muted mono">Browse recorded session paths</summary>
-    <ul id="galaxy-alt-list" class="galaxy-alt-list" tabindex="0" aria-label="Recorded sessions list alternative">
-      <li class="muted">NO DATA · Loading recorded sessions...</li>
-    </ul>
-  </details>
-</section>
 
-<!-- 2-Minute Demonstration Tour Stepper -->
-<section id="tour-section" class="tour-box" aria-label="Interactive Tour">
-  <div class="tour-header">
-    <strong style="color: var(--sea-glass); font-size: 13px;">Interactive 2-Minute Tour: Operational Flow</strong>
-    <div class="tour-actions">
-      <button id="tour-prev" class="btn-sm" aria-label="Previous tour step">← Prev</button>
-      <button id="tour-next" class="btn-sm" aria-label="Next tour step">Next →</button>
-      <button id="tour-skip" class="btn-sm" aria-label="Dismiss tour">Dismiss</button>
-    </div>
-  </div>
-  <div class="tour-stepper" role="tablist" aria-label="Tour steps">
-    <button class="tour-step-btn active" data-step="0" aria-label="Step 1: Visitor Connects">1. Visitor Connects</button>
-    <button class="tour-step-btn" data-step="1" aria-label="Step 2: Sensor Records">2. Sensor Records</button>
-    <button class="tour-step-btn" data-step="2" aria-label="Step 3: Gatekeeper Decides">3. Gatekeeper Decides</button>
-    <button class="tour-step-btn" data-step="3" aria-label="Step 4: Tier Escalation">4. Tier Escalation</button>
-    <button class="tour-step-btn" data-step="4" aria-label="Step 5: Evidence &amp; Audit">5. Evidence &amp; Audit</button>
-  </div>
-  <div id="tour-caption" class="tour-caption mono">
-    Step 1: Simulated lab visitor initiates SSH connection via Kali adversary harness.
-  </div>
-</section>
-
-<!-- System Status Indicators Strip -->
+<!-- 2) Slim Single-Line Telemetry Bar -->
 <section id="sec-status-strip" class="status-strip" aria-label="System Connectivity Status">
   <div class="status-item">
     <span id="dot-dash" class="status-dot"></span>
     <span class="muted">Dashboard:</span>
-    <strong class="mono" id="status-dash" style="color: var(--text-primary);">Connecting...</strong>
+    <strong class="mono" id="status-dash">Connecting...</strong>
   </div>
   <div class="status-item">
     <span id="dot-gk" class="status-dot neutral"></span>
     <span class="muted">Decision Engine:</span>
-    <strong class="mono" id="status-gk" style="color: var(--text-secondary);">Checking...</strong>
+    <strong class="mono" id="status-gk">Checking...</strong>
   </div>
   <div class="status-item">
     <span id="dot-cowrie" class="status-dot neutral"></span>
     <span class="muted">SSH Sensor:</span>
-    <strong class="mono" id="status-cowrie" style="color: var(--text-secondary);">Port 2222 (Configured · NOT CHECKED)</strong>
+    <strong class="mono" id="status-cowrie">Port 2222 (Configured · NOT CHECKED)</strong>
   </div>
   <div class="status-item" style="margin-left: auto;">
     <span class="muted">Profile:</span>
@@ -763,33 +1502,7 @@
   </div>
 </section>
 
-<!-- Hero Pipeline Illustration -->
-<section id="sec-pipeline" class="pipeline-card" aria-label="Pipeline Architecture Illustration">
-  <div class="flow-header">
-    <h2>How a session gets its tier</h2>
-    <div class="flow-actions">
-      <span class="badge">Illustration</span>
-      <button type="button" id="flow-play" aria-controls="session-flow">Play flow</button>
-    </div>
-  </div>
-  <div class="flow-nodes" id="session-flow" role="group" aria-label="Explore the SSH decision process">
-    <button aria-pressed="true" data-note="The lab client opens an SSH session. This illustration does not initiate a connection."><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="5" width="28" height="22" rx="3"/><path d="m8 12 5 4-5 4m9 0h6"/></svg>Lab client<small>Open SSH</small></button>
-    <span class="flow-link" aria-hidden="true"></span>
-    <button data-note="Cowrie handles SSH and records session events. The adapter forwards decision requests to the gatekeeper."><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="7"/><path d="M16 16 28 4M2 16h5m9 9v5"/></svg>Cowrie sensor<small>Capture events</small></button>
-    <span class="flow-link" aria-hidden="true"></span>
-    <button data-note="The gatekeeper evaluates the current stage and budget. In LAB_DEMO a deterministic rule can select T2."><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m16 2 12 5v9q0 8-12 14Q4 24 4 16V7ZM10 15l4 4 8-8"/></svg>Gatekeeper<small>Check policy</small></button>
-    <span class="flow-link" aria-hidden="true"></span>
-    <button data-note="T1 uses the basic shell. T2 changes the emulated files and responses on the same connection."><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 16h8Q16 16 16 7H29M16 16v9h13M25 3l4 4-4 4m0 10 4 4-4 4"/></svg>T1 or T2<small>Apply persona</small></button>
-    <span class="flow-link" aria-hidden="true"></span>
-    <button data-note="The decision log records the stage, assigned tier and compute time. Session replay uses those records."><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="7" rx="12" ry="5"/><path d="M4 7v18c0 6 24 6 24 0V7M4 16c0 6 24 6 24 0"/></svg>Decision log<small>Store decision</small></button>
-  </div>
-  <p id="flow-note" role="status"></p>
-</section>
-
-<!-- Decision Galaxy Replay Card -->
-
-
-<!-- KPI Cards -->
+<!-- 3) Full-Width Hairline KPI Strip -->
 <section class="kpis" aria-label="Database session metrics">
   <div class="card">
     <div class="kpi-title">Recorded SSH Sessions</div>
@@ -813,7 +1526,171 @@
   </div>
 </section>
 
-<!-- Telemetry Summary Strip -->
+<!-- 4) 2-Column Top Bento Row + Full-Width Session Replay Tile Below -->
+<div class="mission-bento-grid">
+  <!-- Top Left Tile (col 1, row 1-2): Pipeline -->
+  <section id="sec-pipeline" class="pipeline-card" aria-label="Pipeline Architecture Illustration">
+  <div class="flow-header">
+    <h2>How a session gets its tier</h2>
+    <div class="flow-actions">
+      <span class="badge">Illustration</span>
+      <button type="button" id="flow-play" aria-controls="session-flow">Play flow</button>
+    </div>
+  </div>
+    <div class="muted">Adaptive SSH routing across S1–S5 from Cowrie sensor telemetry through the gatekeeper to T1/T2 personas.</div>
+    <svg class="pipeline-svg" viewBox="0 0 640 230" role="img" aria-label="Cowrie Sensor to Gatekeeper to T1 Lite, T2 Hardened and Decision DB">
+      <defs>
+        <marker id="pipe-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#739EC9" />
+        </marker>
+      </defs>
+      <!-- Links -->
+      <line x1="126" y1="115" x2="178" y2="115" stroke="#739EC9" stroke-width="1.6" marker-end="url(#pipe-arrow)" />
+      <path d="M 318 98 C 350 98, 355 62, 386 62" fill="none" stroke="#739EC9" stroke-width="1.6" marker-end="url(#pipe-arrow)" />
+      <path d="M 318 132 C 350 132, 355 168, 386 168" fill="none" stroke="#FFE8DB" stroke-width="1.6" marker-end="url(#pipe-arrow)" />
+      <path d="M 508 62 C 532 62, 536 96, 554 104" fill="none" stroke="rgba(213,220,230,0.45)" stroke-width="1.4" marker-end="url(#pipe-arrow)" />
+      <path d="M 508 168 C 532 168, 536 134, 554 126" fill="none" stroke="rgba(213,220,230,0.45)" stroke-width="1.4" marker-end="url(#pipe-arrow)" />
+      <!-- Node 1: Cowrie Sensor -->
+      <rect x="14" y="76" width="112" height="78" rx="10" fill="rgba(12,18,28,0.88)" stroke="rgba(255,255,255,0.16)" />
+      <text x="70" y="106" text-anchor="middle" fill="#F2F5F8" font-size="12" font-weight="700" font-family="Manrope, system-ui, sans-serif">Cowrie Sensor</text>
+      <text x="70" y="126" text-anchor="middle" fill="#8E9CAB" font-size="10.5" font-family="ui-monospace, monospace">SSH S1..S5</text>
+      <!-- Node 2: Gatekeeper -->
+      <rect x="184" y="72" width="134" height="86" rx="10" fill="rgba(18,28,42,0.92)" stroke="rgba(115,158,201,0.55)" />
+      <text x="251" y="106" text-anchor="middle" fill="#F2F5F8" font-size="12.5" font-weight="700" font-family="Manrope, system-ui, sans-serif">Gatekeeper</text>
+      <text x="251" y="126" text-anchor="middle" fill="#98BCE0" font-size="10.5" font-family="ui-monospace, monospace">Stage Policy</text>
+      <!-- Node 3a: T1 Lite -->
+      <rect x="392" y="28" width="116" height="68" rx="10" fill="rgba(86,130,177,0.18)" stroke="rgba(115,158,201,0.45)" />
+      <text x="450" y="57" text-anchor="middle" fill="#B8D4EE" font-size="12" font-weight="700" font-family="Manrope, system-ui, sans-serif">T1 Lite</text>
+      <text x="450" y="76" text-anchor="middle" fill="#8E9CAB" font-size="10" font-family="ui-monospace, monospace">Default Shell</text>
+      <!-- Node 3b: T2 Hardened -->
+      <rect x="392" y="134" width="116" height="68" rx="10" fill="rgba(255,232,219,0.12)" stroke="rgba(255,232,219,0.35)" />
+      <text x="450" y="163" text-anchor="middle" fill="#FFE8DB" font-size="12" font-weight="700" font-family="Manrope, system-ui, sans-serif">T2 Hardened</text>
+      <text x="450" y="182" text-anchor="middle" fill="#D6B48D" font-size="10" font-family="ui-monospace, monospace">Adaptive FS</text>
+      <!-- Node 4: Decision DB -->
+      <rect x="558" y="82" width="70" height="66" rx="10" fill="rgba(12,18,28,0.88)" stroke="rgba(255,255,255,0.16)" />
+      <text x="593" y="111" text-anchor="middle" fill="#F2F5F8" font-size="11.5" font-weight="700" font-family="Manrope, system-ui, sans-serif">DB</text>
+      <text x="593" y="129" text-anchor="middle" fill="#8E9CAB" font-size="10" font-family="ui-monospace, monospace">Log</text>
+    </svg>
+  <div class="flow-nodes" id="session-flow" role="group" aria-label="Explore the SSH decision process">
+    <button aria-pressed="true" data-note="The lab client opens an SSH session. This illustration does not initiate a connection."><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="5" width="28" height="22" rx="3"/><path d="m8 12 5 4-5 4m9 0h6"/></svg>Lab client<small>Open SSH</small></button>
+    <span class="flow-link" aria-hidden="true"></span>
+    <button data-note="Cowrie handles SSH and records session events. The adapter forwards decision requests to the gatekeeper."><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="7"/><path d="M16 16 28 4M2 16h5m9 9v5"/></svg>Cowrie sensor<small>Capture events</small></button>
+    <span class="flow-link" aria-hidden="true"></span>
+    <button data-note="The gatekeeper evaluates the current stage and budget. In LAB_DEMO a deterministic rule can select T2."><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m16 2 12 5v9q0 8-12 14Q4 24 4 16V7ZM10 15l4 4 8-8"/></svg>Gatekeeper<small>Check policy</small></button>
+    <span class="flow-link" aria-hidden="true"></span>
+    <button data-note="T1 uses the basic shell. T2 changes the emulated files and responses on the same connection."><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 16h8Q16 16 16 7H29M16 16v9h13M25 3l4 4-4 4m0 10 4 4-4 4"/></svg>T1 or T2<small>Apply persona</small></button>
+    <span class="flow-link" aria-hidden="true"></span>
+    <button data-note="The decision log records the stage, assigned tier and compute time. Session replay uses those records."><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="7" rx="12" ry="5"/><path d="M4 7v18c0 6 24 6 24 0V7M4 16c0 6 24 6 24 0"/></svg>Decision log<small>Store decision</small></button>
+  </div>
+    <p id="flow-note" role="status"></p>
+  </section>
+
+  <!-- Top Right Top (col 2, row 1): Stage Breakdown -->
+  <section class="card" id="breakdown-card">
+    <h2>Decision breakdown</h2>
+    <div class="muted">Live distribution of policy engine assignments across stored decision events.</div>
+
+    <!-- Stage Funnel -->
+    <div style="margin-top: 10px;">
+      <h3 class="muted">Recorded decisions by stage · T1 and T2</h3>
+      <div id="funnel-track" class="funnel-container" aria-label="Stage progression funnel">
+        <div class="muted mono">NO DATA · Waiting for decisions summary</div>
+      </div>
+    </div>
+
+    <div class="breakdowns">
+      <div>
+        <h3 class="muted">By Assigned Tier</h3>
+        <div id="bars-tier"><div class="muted mono">NO DATA</div></div>
+      </div>
+      <div>
+        <h3 class="muted">By Trigger Stage</h3>
+        <div id="bars-stage"><div class="muted mono">NO DATA</div></div>
+      </div>
+      <div>
+        <h3 class="muted">By Decision Rule (score_source)</h3>
+        <div id="bars-rule"><div class="muted mono">NO DATA</div></div>
+      </div>
+      <div>
+        <h3 class="muted">By Provenance</h3>
+        <div id="bars-provenance"><div class="muted mono">NO DATA</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Top Right Bottom (col 2, row 2): Escalation Transitions -->
+  <section class="card" id="transitions-card">
+    <h2>Observed Tier Escalation Transitions</h2>
+    <div class="muted">Real-time record of mid-session persona escalation decisions (T1 Lite → T2 Hardened).</div>
+    <div id="transitions-feed" class="transitions-feed">
+      <div class="muted mono">NO DATA · No transitions recorded.</div>
+    </div>
+  </section>
+
+  <!-- Dedicated Full-Width Tile Below (col 1 / -1, row 3): Decision Galaxy -->
+  <section id="sec-galaxy" class="galaxy-card" aria-label="Decision Galaxy Particle Replay">
+    <div class="galaxy-top-bar">
+      <div class="galaxy-title-group">
+        <h2>Session replay</h2>
+        <div class="muted">Each line follows a session. A vertical step marks the recorded switch to T2.</div>
+        <span class="badge">Replay of recorded decisions</span>
+      </div>
+      <div class="flight-tools">
+        <label for="flight-session">Highlight session</label>
+        <select id="flight-session" disabled></select>
+        <button id="flight-replay" disabled>↻ Replay</button>
+        <a id="flight-link" hidden>Inspect selected session →</a>
+      </div>
+    </div>
+    <canvas id="galaxy-canvas" class="galaxy-canvas" width="860" height="180" role="img" aria-label="Animated particle track showing recorded sessions moving through stages S1 to S5"></canvas>
+    <div class="galaxy-legend">
+      <span><span class="status-dot" style="background: var(--sea-glass);"></span> <strong style="color: var(--t1);">T1 Lite Persona</strong></span>
+      <span><span class="status-dot warm" style="background: var(--soft-brass);"></span> <strong style="color: var(--t2);">T2 Hardened (Escalated)</strong></span>
+      <span class="muted mono" style="margin-left: auto;">Select a dot to open Session Forensics</span>
+    </div>
+    <details style="margin-top: 10px;">
+      <summary class="muted mono">Browse recorded session paths</summary>
+      <ul id="galaxy-alt-list" class="galaxy-alt-list" tabindex="0" aria-label="Recorded sessions list alternative">
+        <li class="muted">NO DATA · Loading recorded sessions...</li>
+      </ul>
+    </details>
+  </section>
+</div>
+
+<!-- 5) Framed Recent Sessions Stream Table -->
+<section class="card sessions-ledger" id="sessions-ledger">
+  <div class="tools">
+    <div class="ledger-title-wrap">
+      <h2 title="Observation trajectory sequence across evaluated stages. Light steel-blue denotes T1 Lite, warm cream denotes T2 Hardened, ↑ indicates a mid-session escalation transition.">Recent Sessions Stream</h2>
+      <span id="source" class="badge">UNKNOWN</span>
+    </div>
+    <div class="ledger-controls">
+      <input id="search" aria-label="Filter sessions" placeholder="Search session ID or visitor ID...">
+      <select id="tier" aria-label="Filter by escalation">
+        <option value="all">All sessions</option>
+        <option value="yes">Reached T2 (Escalated)</option>
+        <option value="no">T1 only (Unescalated)</option>
+      </select>
+    </div>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Stage</th>
+          <th>Latency</th>
+          <th>Tier</th>
+          <th>Provenance / Time</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div id="empty">NO DATA</div>
+  </div>
+</section>
+
+<!-- 6) Secondary Operational Tiles Below Table -->
 <section id="summary-strip" class="summary-strip" aria-label="Decisions summary">
   <span><strong>Recorded decisions:</strong> <span id="sum-total" class="mono">NO DATA</span></span>
   <span><strong>Tiers:</strong> <span id="sum-tiers" class="mono">NO DATA</span></span>
@@ -821,116 +1698,70 @@
   <span style="margin-left: auto;"><strong>Telemetry Polling:</strong> <span id="ticker-status" class="mono" style="color: var(--sea-glass);">2s poll · newest first</span></span>
 </section>
 
-<!-- Latency Strip & Activity Sparkline Card -->
-<section class="card" style="margin-bottom: 18px;">
-  <h2>Decision time</h2>
-  <div class="muted">Isolated engine calculation duration across decisions (excluding socket and network transit).</div>
-  <div class="latency-strip" aria-label="Engine Compute Latency Statistics">
-    <span>Min: <strong id="lat-min">NO DATA</strong></span>
-    <span>Median: <strong id="lat-med">NO DATA</strong></span>
-    <span>P95: <strong id="lat-p95">NO DATA</strong></span>
-    <span>Max: <strong id="lat-max">NO DATA</strong></span>
-    <span class="muted" style="margin-left: auto;">Engine compute time, not end-to-end</span>
-  </div>
-  <h3>Recent decisions · select a bar to inspect its session</h3>
-  <div id="latency-chart"></div>
-  <div id="latency-info" class="mono"></div>
-  <div class="sparkline-box">
-    <span class="muted mono" style="font-size: 11px; min-width: 130px;">Decisions / Hour:</span>
-    <span id="activity-empty" hidden>Not enough time spread to draw a trend</span>
-    <svg id="activity-sparkline" class="sparkline-svg" viewBox="0 0 300 36" preserveAspectRatio="none" role="img" aria-label="Decisions per time bucket sparkline"></svg>
-    <span id="sparkline-source" class="muted mono" style="font-size: 10px;">Source: decision_log</span>
-  </div>
-</section>
+<div class="ops-bottom-grid">
+  <section class="card editorial-band" id="latency-card">
+    <h2>Decision time</h2>
+    <div class="muted">Isolated engine calculation duration across decisions (excluding socket and network transit).</div>
+    <div class="latency-strip" aria-label="Engine Compute Latency Statistics">
+      <span>Min: <strong id="lat-min">NO DATA</strong></span>
+      <span>Median: <strong id="lat-med">NO DATA</strong></span>
+      <span>P95: <strong id="lat-p95">NO DATA</strong></span>
+      <span>Max: <strong id="lat-max">NO DATA</strong></span>
+      <span class="muted" style="margin-left: auto;">Engine compute time, not end-to-end</span>
+    </div>
+    <h3>Recent decisions · select a bar to inspect its session</h3>
+    <div id="latency-chart"></div>
+    <div id="latency-info" class="mono"></div>
+    <div class="sparkline-box">
+      <span class="muted mono" style="font-size: 11px; min-width: 130px;">Decisions / Hour:</span>
+      <span id="activity-empty" hidden>Not enough time spread to draw a trend</span>
+      <svg id="activity-sparkline" class="sparkline-svg" viewBox="0 0 300 36" preserveAspectRatio="none" role="img" aria-label="Decisions per time bucket sparkline"></svg>
+      <span id="sparkline-source" class="muted mono" style="font-size: 10px;">Source: decision_log</span>
+    </div>
+  </section>
 
-<!-- Demo Readiness Checklist Card -->
-<section class="card" id="readiness-card" style="margin-bottom: 18px;">
-  <h2>Service checks</h2>
-  <div class="muted">Verified operational readiness checks evaluated from local services and audit storage.</div>
-  <div class="checklist-grid">
-    <div class="check-item">
-      <span id="check-db-dot" class="status-dot neutral"></span>
-      <span>SQLite Decision Store: <strong id="check-db-val" class="mono">Checking...</strong></span>
+  <section class="card" id="readiness-card">
+    <h2>Service checks</h2>
+    <div class="muted">Verified operational readiness checks evaluated from local services and audit storage.</div>
+    <div class="checklist-grid">
+      <div class="check-item">
+        <span id="check-db-dot" class="status-dot neutral"></span>
+        <span>SQLite Decision Store: <strong id="check-db-val" class="mono">Checking...</strong></span>
+      </div>
+      <div class="check-item">
+        <span id="check-gk-dot" class="status-dot neutral"></span>
+        <span>Gatekeeper Engine: <strong id="check-gk-val" class="mono">Checking...</strong></span>
+      </div>
+      <div class="check-item">
+        <span id="check-sess-dot" class="status-dot neutral"></span>
+        <span>Recorded Sessions: <strong id="check-sess-val" class="mono">Checking...</strong></span>
+      </div>
+      <div class="check-item">
+        <span id="check-prov-dot" class="status-dot neutral"></span>
+        <span>Provenance Labels: <strong id="check-prov-val" class="mono">Checking...</strong></span>
+      </div>
     </div>
-    <div class="check-item">
-      <span id="check-gk-dot" class="status-dot neutral"></span>
-      <span>Gatekeeper Engine: <strong id="check-gk-val" class="mono">Checking...</strong></span>
-    </div>
-    <div class="check-item">
-      <span id="check-sess-dot" class="status-dot neutral"></span>
-      <span>Recorded Sessions: <strong id="check-sess-val" class="mono">Checking...</strong></span>
-    </div>
-    <div class="check-item">
-      <span id="check-prov-dot" class="status-dot neutral"></span>
-      <span>Provenance Labels: <strong id="check-prov-val" class="mono">Checking...</strong></span>
+  </section>
+</div>
+
+<section id="tour-section" class="tour-box" aria-label="Interactive Tour">
+  <div class="tour-header">
+    <strong>Interactive 2-Minute Tour: Operational Flow</strong>
+    <div class="tour-actions">
+      <button id="tour-prev" class="btn-sm" aria-label="Previous tour step">← Prev</button>
+      <button id="tour-next" class="btn-sm" aria-label="Next tour step">Next →</button>
+      <button id="tour-skip" class="btn-sm" aria-label="Dismiss tour">Dismiss</button>
     </div>
   </div>
-</section>
-
-<!-- Stage Funnel & Breakdown Bars Card -->
-<section class="card" id="breakdown-card" style="margin-bottom: 18px;">
-  <h2>Decision breakdown</h2>
-  <div class="muted">Live distribution of policy engine assignments across stored decision events.</div>
-
-  <!-- Stage Funnel -->
-  <div style="margin-top: 14px;">
-    <h3 class="muted">Recorded decisions by stage · T1 and T2</h3>
-    <div id="funnel-track" class="funnel-container" aria-label="Stage progression funnel">
-      <div class="muted mono">NO DATA · Waiting for decisions summary</div>
-    </div>
+  <div class="tour-stepper" role="tablist" aria-label="Tour steps">
+    <button class="tour-step-btn active" data-step="0" aria-label="Step 1: Visitor Connects">1. Visitor Connects</button>
+    <button class="tour-step-btn" data-step="1" aria-label="Step 2: Sensor Records">2. Sensor Records</button>
+    <button class="tour-step-btn" data-step="2" aria-label="Step 3: Gatekeeper Decides">3. Gatekeeper Decides</button>
+    <button class="tour-step-btn" data-step="3" aria-label="Step 4: Tier Escalation">4. Tier Escalation</button>
+    <button class="tour-step-btn" data-step="4" aria-label="Step 5: Evidence &amp; Audit">5. Evidence &amp; Audit</button>
   </div>
-
-  <div class="breakdowns">
-    <div>
-      <h3 class="muted">By Assigned Tier</h3>
-      <div id="bars-tier"><div class="muted mono">NO DATA</div></div>
-    </div>
-    <div>
-      <h3 class="muted">By Trigger Stage</h3>
-      <div id="bars-stage"><div class="muted mono">NO DATA</div></div>
-    </div>
-    <div>
-      <h3 class="muted">By Decision Rule (score_source)</h3>
-      <div id="bars-rule"><div class="muted mono">NO DATA</div></div>
-    </div>
-    <div>
-      <h3 class="muted">By Provenance</h3>
-      <div id="bars-provenance"><div class="muted mono">NO DATA</div></div>
-    </div>
-  </div>
-</section>
-
-<!-- Recent Tier Transitions Feed Card -->
-<section class="card" id="transitions-card" style="margin-bottom: 18px;">
-  <h2>Observed Tier Escalation Transitions</h2>
-  <div class="muted">Real-time record of mid-session persona escalation decisions (T1 Lite → T2 Hardened).</div>
-  <div id="transitions-feed" class="transitions-feed">
-    <div class="muted mono">NO DATA · No transitions recorded.</div>
-  </div>
-</section>
-
-<!-- Real Sessions Stream Card -->
-<section class="card">
-  <div class="tools">
-    <h2>Recorded SSH Sessions Activity Stream</h2>
-    <span class="muted">Newest first</span>
-    <span id="source" class="badge">UNKNOWN</span>
-    <input id="search" aria-label="Filter sessions" placeholder="Search session ID or visitor ID...">
-    <select id="tier" aria-label="Filter by escalation">
-      <option value="all">All sessions</option>
-      <option value="yes">Reached T2 (Escalated)</option>
-      <option value="no">T1 only (Unescalated)</option>
-    </select>
-  </div>
-  <p class="muted">Observation trajectory sequence across evaluated stages. Light teal denotes T1, warm brass denotes T2. ↑ indicates a mid-session escalation transition event. Unobserved stages remain visually absent.</p>
-  <div class="scroll">
-    <table>
-      <thead>
-        <tr><th>Session / Visitor Identity</th><th>Observation Trajectory</th><th>Provenance / Policy / Decisions</th></tr>
-      </thead>
-      <tbody id="rows"></tbody>
-    </table>
-    <div id="empty">NO DATA</div>
+  <div id="tour-caption" class="tour-caption mono">
+    Step 1: Simulated lab visitor initiates SSH connection via Kali adversary harness.
   </div>
 </section>
 
@@ -1468,8 +2299,10 @@ function renderTrajectoryTrack(session) {
 
     const step = document.createElement('span');
     step.className = 'traj-step ' + (tier || 'missing') + (hasTransition ? ' escalated' : '');
-    step.textContent = `${st} ${tier}${hasTransition ? ' ↑' : ''}`;
-    step.title = hasTransition ? changes.map(t => `${t.from} → ${t.to}`).join(', ') : `Assigned ${tier}`;
+    step.textContent = `${st}${hasTransition ? ' ↑' : ''}`;
+    step.title = hasTransition
+      ? `${st} (${tier}) · ` + changes.map(t => `${t.from} → ${t.to}`).join(', ')
+      : `${st} · Assigned ${tier}`;
     container.appendChild(step);
   }
 
@@ -1509,48 +2342,73 @@ function render() {
     row.dataset.value = encoded;
     row.replaceChildren();
 
-    const identity = document.createElement('td');
+    const decisions = Array.isArray(s.decisions) ? s.decisions : [];
+    const latestDec = decisions.length ? decisions[decisions.length - 1] : {};
+    const firstDec = decisions[0] || {};
+    const latencySrc = decisions.find(d => Number.isFinite(d.latency_ms)) || latestDec;
+    const latFormatted = Number.isFinite(latencySrc.latency_ms)
+      ? `${Number(latencySrc.latency_ms).toFixed(2)} ms`
+      : 'NO DATA';
+
+    const colId = document.createElement('td');
+    const idWrap = document.createElement('div');
+    idWrap.className = 'session-id-cell';
     const sIdLink = document.createElement('a');
     sIdLink.href = `/session?id=${encodeURIComponent(s.session_id)}`;
     sIdLink.textContent = s.session_id;
     sIdLink.className = 'session-id';
-    identity.appendChild(sIdLink);
-
-    const vLine = document.createElement('div');
-    const vLink = document.createElement('a');
-    vLink.href = `/visitors?id=${encodeURIComponent(s.visitor_id)}`;
-    vLink.textContent = s.visitor_id;
-    vLink.className = 'muted mono';
-    vLine.appendChild(vLink);
-    identity.appendChild(vLine);
-
-    if (s.returning_visitor) {
-      identity.appendChild(text('span', 'Returning Visitor', 'badge return'));
+    sIdLink.title = `Visitor: ${s.visitor_id}${s.returning_visitor ? ' · Returning Visitor' : ''}`;
+    idWrap.appendChild(sIdLink);
+    if (s.visitor_id) {
+      const vChip = document.createElement('a');
+      vChip.href = `/visitors?id=${encodeURIComponent(s.visitor_id)}`;
+      vChip.textContent = s.visitor_id;
+      vChip.className = 'visitor-chip';
+      vChip.title = `Inspect visitor ${s.visitor_id}`;
+      idWrap.appendChild(vChip);
     }
+    if (s.returning_visitor) {
+      idWrap.appendChild(text('span', 'Returning', 'ret-pill'));
+    }
+    colId.appendChild(idWrap);
 
-    const timeline = document.createElement('td');
-    timeline.appendChild(renderTrajectoryTrack(s));
+    const colStage = document.createElement('td');
+    colStage.appendChild(renderTrajectoryTrack(s));
 
-    const meta = document.createElement('td');
-    const decCount = (s.decisions || []).length;
-    const decBtn = document.createElement('a');
-    decBtn.href = `/session?id=${encodeURIComponent(s.session_id)}`;
-    decBtn.textContent = `${decCount} Recorded Decision${decCount === 1 ? '' : 's'}`;
-    decBtn.className = 'badge';
-    decBtn.style.color = 'var(--sea-glass)';
-    meta.appendChild(decBtn);
+    const colLatency = document.createElement('td');
+    colLatency.className = 'mono';
+    colLatency.textContent = latFormatted;
 
-    const detailLine = document.createElement('div');
-    detailLine.className = 'muted mono';
-    detailLine.style.marginTop = '4px';
-    const firstDec = (s.decisions && s.decisions[0]) || {};
-    const latFormatted = (firstDec.latency_ms !== undefined && firstDec.latency_ms !== null)
-      ? `${Number(firstDec.latency_ms).toFixed(2)} ms`
-      : 'NO DATA';
-    detailLine.textContent = `Provenance: ${firstDec.provenance || 'UNKNOWN'} · Latency: ${latFormatted}`;
-    meta.appendChild(detailLine);
+    const colTier = document.createElement('td');
+    const tierWrap = document.createElement('div');
+    tierWrap.className = 'tier-cell';
+    const isT2 = Boolean(s.reached_t2 || latestDec.tier === 'T2');
+    tierWrap.appendChild(text('span', isT2 ? 'T2 HARDENED' : 'T1 LITE', `badge ${isT2 ? 'T2' : 'T1'}`));
+    if (decisions.some(d => d.policy_profile === 'LAB_DEMO') || latestDec.policy_profile === 'LAB_DEMO') {
+      const labPill = text('span', 'LAB_DEMO_NOT_ML', 'badge lab-profile-pill');
+      labPill.title = 'Deterministic lab demo profile';
+      tierWrap.appendChild(labPill);
+    }
+    colTier.appendChild(tierWrap);
 
-    row.append(identity, timeline, meta);
+    const colProv = document.createElement('td');
+    const decCount = decisions.length;
+    const provText = latestDec.provenance || firstDec.provenance || 'UNKNOWN';
+    let timeText = `${decCount} decision${decCount === 1 ? '' : 's'}`;
+    if (latestDec.timestamp) {
+      const parsedTs = new Date(latestDec.timestamp);
+      if (!Number.isNaN(parsedTs.getTime())) {
+        timeText = parsedTs.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+    }
+    const provLink = document.createElement('a');
+    provLink.href = `/session?id=${encodeURIComponent(s.session_id)}`;
+    provLink.className = 'prov-link';
+    provLink.textContent = `${provText} · ${timeText}`;
+    provLink.title = `${decCount} Recorded Decision${decCount === 1 ? '' : 's'}`;
+    colProv.appendChild(provLink);
+
+    row.append(colId, colStage, colLatency, colTier, colProv);
   }
 
   for (const remaining of existing.values()) remaining.remove();
