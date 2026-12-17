@@ -376,11 +376,6 @@ function showBlade(index){
 const replayRoute=select("#route-play");
 const routeCaption=select("#route-caption");
 const routes=["Keep T1","Upgrade to T2","Fallback · new session stays at T1"];
-select(".route-notes").addEventListener("toggle",()=>{
-  measure();
-  updateScrollRange();
-  if(!reduce.matches)ScrollTrigger.refresh();
-});
 let routingTween;
 function playRoute(){
   routingTween?.kill();

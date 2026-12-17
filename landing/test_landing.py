@@ -247,6 +247,9 @@ class TestStory(unittest.TestCase):
         self.assertIn("showBlade?.(lit)", source)
         self.assertIn("const phase=Math.min(2,Math.floor(t*3))", source)
         self.assertIn('class="route-notes"', HTML)
+        self.assertIn('The <em>decision</em>', HTML)
+        for name in ("Sensor", "Gatekeeper", "Policy", "T1", "T2"):
+            self.assertIn(f'device("{name}",', source)
         self.assertIn("Math.min(.1,t*.2)", source)
         self.assertIn("reroute(broken", source)
         self.assertIn("reroute(exits[0]", source)

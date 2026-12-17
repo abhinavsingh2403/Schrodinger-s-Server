@@ -372,27 +372,12 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
     bank.count=Math.round(5*Math.max(0,(near-.85)/.15));
     cloud.instanceMatrix.needsUpdate=premium.instanceMatrix.needsUpdate=true;
   }
-  // One cutaway rack. The three processing blades share a chassis with both persona bays.
+  // Stagger the appliances so both destinations remain visible across the camera rail.
   const decision=insert();
-  const housing=new MeshStandardMaterial({color:0x12202a,metalness:.72,roughness:.4});
-  decision.rotation.y=-.19;
-  block(decision,housing,0,0,-.59,3.67,4.16,1.63,true);
-  block(decision,dark,0,0,.22,3.55,4.03,.12,true);
-  const bolt=new CylinderGeometry(.042,.042,.022,12);
-  for(const side of [-1,1]){
-    block(decision,graphite,side*1.745,0,.30,.17,4.12,.18,true);
-    block(decision,steel,side*1.83,0,-.72,.04,3.88,1.16,true);
-    repeat(decision,new BoxGeometry(.025,2.94,.043),dark,13,i=>[side*1.86,0,-1.2+i*.08]);
-    for(const y of [-1.86,-.72,.72,1.86]){
-      part(decision,bolt,satin,side*1.745,y,.401).rotation.x=Math.PI/2;
-      block(decision,dark,side*1.745,y,.414,.055,.012,.008);
-    }
-    block(decision,dark,side*1.32,-2.12,-.46,.49,.13,1.1,true);
-  }
-  block(decision,steel,0,2.08,-.59,3.65,.075,1.62,true);
-  repeat(decision,new BoxGeometry(2.5,.012,.038),dark,11,i=>[0,2.12,-1.11+i*.095]);
+  const housing=new MeshStandardMaterial({color:0x182d40,metalness:.68,roughness:.39});
+  const bolt=new CylinderGeometry(.024,.024,.015,10);
   const badges=[];
-  function badge(parent,name,w,h,x,y,z,color,icon){
+  function badge(parent,name,w,h,x,y,z,color){
     const label=document.createElement("canvas");
     label.width=768;
     label.height=Math.round(768*h/w);
@@ -401,49 +386,54 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
     ctx.fillStyle="#06131f";
     ctx.fillRect(0,0,w,h);
     ctx.translate(0,h/2);
-    ctx.fillStyle=ctx.strokeStyle=color;
+    ctx.fillStyle=color;
     ctx.textBaseline="middle";
     ctx.font="600 "+(h*.53)+"px Arial";
-    ctx.fillText(name,icon?h+.1:.12,0,w-(icon?h+.18:.2));
-    if(icon){
-      ctx.translate(h*.53,0);
-      ctx.scale(h/44,h/44);
-      ctx.lineWidth=2;
-      ctx.lineJoin=ctx.lineCap="round";
-      ctx.stroke(new Path2D(icon));
-    }
+    ctx.textAlign="center";
+    ctx.fillText(name,w/2,0,w-.06);
     const map=new CanvasTexture(label);
     map.colorSpace=SRGBColorSpace;
     badges.push(map);
     part(parent,new PlaneGeometry(w,h),new MeshBasicMaterial({map,toneMapped:false}),x,y,z);
   }
   const mint="#92ffdf", gold="#ffd299";
-  const header=insertUnit(decision,0,1.65,.32);
-  block(header,steel,0,0,0,3.23,.58,.16,true);
-  badge(header,"SSH   /   ROUTING",2.38,.36,-.29,0,.085,"#c8dfef","M-11 -6L0 -12L11 -6V6L0 12L-11 6Z M-11 -6L0 0L11 -6M0 0V12");
-  repeat(header,diode,teal,4,i=>[1.08+i*.112,0,.1]);
-  const units=["Sensor","Gatekeeper","Policy","T1 Lite","T2 Hardened"].map((name,i)=>{
-    const bay=i>=3, w=bay?1.58:3.23;
-    const unit=insertUnit(decision,bay?(i===3?-.825:.825):0,bay?-1.32:.965-i*.735,.32);
-    block(unit,housing.clone(),0,0,0,w,bay?1.15:.68,.26,true);
-    const icons=["M-11 -8L-2 0L-11 8M1 8H11","M0 -12L10 -8V0Q10 7 0 12Q-10 7 -10 0V-8Z M-5 0L-1 4L5 -3","M-11 0H-3L4 -8H11M-3 0L4 8H11M7 -12L11 -8L7 -4M7 4L11 8L7 12"];
-    badge(unit,name,bay?1.43:2.06,bay?.42:.46,bay?0:-.48,bay?.25:0,.135,i===4?gold:mint,icons[i]);
-    vent(unit,bay?0:.99,bay?-.18:0,.139,bay?1.32:.65,bay?.27:.39);
-    if(!bay)repeat(unit,diode,teal,3,j=>[1.46,.097*(j-1),.15]);
-    unit.userData.strip=block(unit,i===4?amber:teal,0,bay?-.46:-.302,.14,w-.25,.014,.012);
+  // Each chassis has a recessed display, vented side panel and removable drive trays.
+  function device(name,x,y,w,h,rows,light){
+    const unit=insertUnit(decision,x,y,0);
+    block(unit,housing.clone(),0,0,0,w,h,.84,true);
+    block(unit,dark,0,0,.427,w-.08,h-.10,.032,true);
+    block(unit,graphite,0,h/2-.018,0,w-.045,.045,.79,true);
+    repeat(unit,new BoxGeometry(w*.66,.012,.034),dark,7,i=>[0,h/2+.006,-.245+i*.073]);
+    for(const side of [-1,1]){
+      const sx=side*(w/2-.042);
+      block(unit,steel,sx,0,.448,.079,h-.055,.066,true);
+      for(const dy of [-1,1])part(unit,bolt,satin,sx,dy*(h/2-.099),.487).rotation.x=Math.PI/2;
+      repeat(unit,new BoxGeometry(.014,h*.55,.038),dark,8,i=>[side*w/2,0,-.28+i*.069]);
+    }
+    const titleH=rows>2 ? .4 : .34;
+    badge(unit,name,w-.19,titleH,0,h/2-.109-titleH/2,.452,light===amber?gold:mint);
+    const pitch=(h-titleH-.26)/rows;
+    repeat(unit,new BoxGeometry(w-.22,pitch*.86,.064),steel,rows,i=>[0,.14-h/2+(i+.5)*pitch,.46]);
+    repeat(unit,new PlaneGeometry(w-.43,pitch*.59),ventFinish,rows,i=>[-.047,.14-h/2+(i+.5)*pitch,.495]);
+    repeat(unit,diode,light,rows,i=>[w/2-.194,.14-h/2+(i+.5)*pitch,.502]);
+    unit.userData.strip=block(unit,light,0,h/2-.078,.47,w-.24,.024,.024);
     return unit;
-  });
-  const [,keeper]=units;
+  }
+  const sensor=device("Sensor",-2.09,-.22,1.29,1,1,teal);
+  const keeper=device("Gatekeeper",-.59,1.23,1.81,1.27,2,teal);
+  const policy=device("Policy",.27,-.59,1.28,1.04,1,teal);
+  const lite=device("T1",1.98,1.16,1.38,1.89,4,teal);
+  const hardened=device("T2",1.98,-1.18,1.38,1.89,4,amber);
+  const units=[sensor,keeper,policy,lite,hardened];
   const faces=units.map(unit=>unit.children[0]);
-  // Keep the moving indicator in the rack's right-hand status column.
-  const path=(...points)=>new CatmullRomCurve3(points.map(([x,y])=>new Vector3(x,y,.56)));
-  const feed=path([1.46,.965],[1.46,.60],[1.46,.23]);
-  const trunk=path([1.46,.23],[1.46,-.13],[1.46,-.505]);
-  const exits=[-.825,.825].map(x=>path([1.46,-.505],[1.28,-.72],[x,-.73],[x,-.85]));
-  const broken=path([1.46,.965],[1.62,.76],[1.62,.23]);
-  const resume=path([1.62,.23],[1.62,-.26],[1.46,-.505]);
-  const route=messenger(decision,teal,.55), reroute=messenger(decision,amber,.55);
-  const gauge=block(keeper,amber,0,-.302,.15,1,.018,.018);
+  const path=(...points)=>new CatmullRomCurve3(points.map(([x,y])=>new Vector3(x,y,.37)));
+  const feed=path([-2.09,-.22],[-1.99,1.23],[-.59,1.23]);
+  const trunk=path([-.59,1.23],[-.59,-.46],[.27,-.59]);
+  const exits=[1.16,-1.18].map(y=>path([.27,-.59],[1.08,-.53],[1.13,y],[1.98,y]));
+  const broken=path([-2.09,-.22],[-1.98,-1.15],[-1.28,-1.47]);
+  const resume=path([-1.28,-1.47],[-.34,-1.42],[.27,-.59]);
+  const route=messenger(decision,teal,.78), reroute=messenger(decision,amber,.78);
+  const gauge=block(keeper,amber,0,-.555,.46,1,.022,.018);
   function decide(t){
     // Keep the fallback outcome lit when the replay reaches its final frame.
     const phase=Math.min(2,Math.floor(t*3));
@@ -454,12 +444,12 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
     faces.forEach((mesh,i)=>{
       const selected=lit===i;
       mesh.material.emissive.setHex(selected?(i===4?0x662c09:0x09463f):0);
-      units[i].position.z=.32+(selected ? .09 : 0);
+      units[i].position.z=selected ? .11 : 0;
       units[i].userData.strip.visible=selected;
     });
     const fill=Math.min(.1,t*.2);
-    gauge.scale.x=fill*2.98;
-    gauge.position.x=(fill-1)*1.49;
+    gauge.scale.x=fill*1.55;
+    gauge.position.x=(fill-1)*.775;
     if(phase<2){
       reroute(null);
       if(step<.3)route(feed,step/.3);
@@ -570,6 +560,7 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
     if(group===budget)stream(t);
     if(group===decision)decide(fixed?1:state.routing??1);
     rail.getPoint(fixed ? .5 : chapter===0 ? .34+.19*t : Math.min(1,Math.max(0,.5+p-Math.round(p))),camera.position);
+    if(group===decision)camera.position.set(1.65+(t-.5)*1.2,1.65,8.78);
     if(!fixed){camera.position.x+=state.x;camera.position.y+=state.y*.65;}
     camera.lookAt(0,0,0);
     if(layers.visible)layers.children.forEach((row,i)=>{
