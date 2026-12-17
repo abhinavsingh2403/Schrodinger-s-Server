@@ -4,6 +4,18 @@ from pathlib import Path
 TEMPLATES = Path(__file__).parent / "templates"
 
 
+def test_newest_sessions_lead_both_views_without_reversing_decisions():
+    live = (TEMPLATES / "live.html").read_text(encoding="utf-8")
+    shell = (TEMPLATES / "page_shell.html").read_text(encoding="utf-8")
+    assert "data.sessions.reverse()" in live
+    assert "body.insertBefore(row, body.children[position]" in live
+    assert "sessions = sData.sessions.slice().reverse()" in shell
+    assert "follow.checked = !urlParamId" in shell
+    assert "pinReplay(); loadTimeline(s.session_id)" in shell
+    assert "setTimeout(refreshSessions, delay)" in shell
+    assert "newest = follow.checked && matchingSessions()[0]" in shell
+
+
 def test_polling_pauses_and_backs_off():
     for template in ("index.html", "live.html"):
         source = (TEMPLATES / template).read_text(encoding="utf-8")

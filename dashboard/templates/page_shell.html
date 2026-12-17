@@ -1564,19 +1564,8 @@ async function initSession() {
   const content = document.getElementById('content');
   content.replaceChildren(el('p', 'Loading recorded sessions and decision logs...', 'muted mono'));
 
-  let sessRes;
-  try {
-    sessRes = await fetchJson('/api/sessions');
-  } catch (e) {
-    setStatus('NO DATA · API unavailable');
-    content.replaceChildren(el('div', 'NO DATA · Failed to load sessions list.', 'card'));
-    return;
-  }
-
-  const sData = sessRes.body;
-  setBanner(sData ? sData.metadata : null);
-  const sessions = (sData && Array.isArray(sData.sessions)) ? sData.sessions : [];
-  setStatus(sData.status !== 'ok' ? 'Decision database unavailable' : `Loaded ${sessions.length} recorded sessions` + (sData?.recent_decision_limit ? ` (latest ${sData.recent_decision_limit} decisions)` : ""));
+  let sessions = [];
+  let snapshot = null;
 
   const container = el('div');
   const grid = el('div', '', 'grid-forensics');
@@ -1592,6 +1581,14 @@ async function initSession() {
 
   const urlParamId = new URLSearchParams(window.location.search).get('id');
   if (urlParamId) activeSessionId = urlParamId;
+  const follow = document.createElement('input');
+  follow.type = 'checkbox';
+  follow.checked = !urlParamId;
+  const label = el('label', '', 'tools');
+  label.append(follow, 'Follow newest session');
+  listCard.appendChild(label);
+  function pinReplay() { follow.checked = false; }
+
 
   const tools = el('div', '', 'tools');
   const searchInput = document.createElement('input');
@@ -1631,6 +1628,9 @@ async function initSession() {
   // Horizontal Scrubber Card
   const scrubberBox = el('div', '', 'scrubber-card');
   scrubberBox.id = 'forensics-scrubber-box';
+  scrubberBox.addEventListener('pointerdown', pinReplay);
+  scrubberBox.addEventListener('keydown', pinReplay);
+  timelineCard.addEventListener('click', pinReplay);
   scrubberBox.style.display = 'none';
 
   const scrubberTitleRow = el('div', '', 'replay-heading');
@@ -1801,6 +1801,7 @@ async function initSession() {
     if (e.target && ['input', 'select', 'textarea'].includes(e.target.tagName.toLowerCase())) return;
     if (e.target.closest('button,a,summary,dialog,[role="button"]') || document.body.classList.contains('presentation-mode')) return;
     if (['ArrowLeft','ArrowRight'].includes(e.key)) pauseReplay();
+    if (['ArrowRight', 'ArrowLeft', ' '].includes(e.key)) pinReplay();
     if (e.key === 'ArrowRight') setScrubberIndex(scrubberIndex + 1);
     if (e.key === 'ArrowLeft') setScrubberIndex(scrubberIndex - 1);
     if (e.key === ' ') {
@@ -2002,8 +2003,7 @@ async function initSession() {
     }
   }
 
-  function renderSessionList() {
-    listWrap.replaceChildren();
+  function matchingSessions() {
     const q = queryText.trim().toLowerCase();
     const filtered = sessions.filter((s) => {
       const matchText = `${s.session_id} ${s.visitor_id}`.toLowerCase().includes(q);
@@ -2013,6 +2013,13 @@ async function initSession() {
       return matchText && matchTier && matchProv;
     });
 
+    return filtered;
+  }
+
+  function renderSessionList() {
+    const filtered = matchingSessions();
+    const scrollTop = listWrap.scrollTop;
+    listWrap.replaceChildren();
     if (!filtered.length) {
       listWrap.appendChild(el('p', sessions.length ? 'No matching sessions found.' : 'NO DATA · No sessions recorded in database.', 'muted mono'));
       return;
@@ -2044,24 +2051,25 @@ async function initSession() {
       }
       btn.appendChild(stageLine);
 
-      btn.addEventListener('click', () => loadTimeline(s.session_id));
+      btn.addEventListener('click', () => { pinReplay(); loadTimeline(s.session_id); });
       listWrap.appendChild(btn);
     }
+    listWrap.scrollTop = follow.checked ? 0 : scrollTop;
   }
 
   searchInput.addEventListener('input', () => {
     queryText = searchInput.value;
-    renderSessionList();
+    showLatest();
   });
 
   filterSelect.addEventListener('change', () => {
     tierFilter = filterSelect.value;
-    renderSessionList();
+    showLatest();
   });
 
   provSelect.addEventListener('change', () => {
     provFilter = provSelect.value;
-    renderSessionList();
+    showLatest();
   });
 
   renderSessionList();
@@ -2076,11 +2084,43 @@ async function initSession() {
 
   content.replaceChildren(container);
 
-  if (activeSessionId) {
-    loadTimeline(activeSessionId);
-  } else if (sessions.length > 0) {
-    loadTimeline(sessions[0].session_id);
+  function showLatest() {
+    const newest = follow.checked && matchingSessions()[0];
+    if (newest && (newest.session_id !== activeSessionId ||
+        JSON.stringify(newest.decisions) !== JSON.stringify(currentSessionMeta?.decisions))) {
+      loadTimeline(newest.session_id);
+    } else {
+      renderSessionList();
+    }
   }
+  follow.addEventListener('change', showLatest);
+
+  async function refreshSessions() {
+    if (document.hidden) { setTimeout(refreshSessions, 2000); return; }
+    let delay = 2000;
+    try {
+      const {body: sData} = await fetchJson('/api/sessions');
+      if (sData.status !== 'ok' || !Array.isArray(sData.sessions)) throw new Error('Unavailable');
+      const next = JSON.stringify(sData.sessions);
+      if (next !== snapshot) {
+        const initial = snapshot === null;
+        snapshot = next;
+        sessions = sData.sessions.slice().reverse();
+        setBanner(sData.metadata);
+        if (initial && urlParamId) loadTimeline(urlParamId);
+        else showLatest();
+      }
+      const status = `${sessions.length} recorded sessions · Newest first · Refresh every 2s`
+        + (sData.recent_decision_limit ? ` (latest ${sData.recent_decision_limit} decisions)` : '');
+      if (document.getElementById('page-status').textContent !== status) setStatus(status);
+    } catch {
+      delay = 5000;
+      setStatus(snapshot === null ? 'NO DATA · API unavailable · Retrying' : 'Connection lost · Showing last update');
+    } finally {
+      if (content.isConnected) setTimeout(refreshSessions, delay);
+    }
+  }
+  refreshSessions();
 }
 
 
