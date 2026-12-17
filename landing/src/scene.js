@@ -211,6 +211,8 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
   function messenger(group,mat){
     const head=part(group,new CapsuleGeometry(.072,.11,2,6),mat,0,0,0);
     return (curve,t)=>{
+      head.visible=Boolean(curve);
+      if(!curve)return;
       curve.getPointAt(t,head.position);
       head.quaternion.setFromUnitVectors(axis,curve.getTangentAt(t,tangent));
     };
@@ -370,59 +372,81 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
     cloud.instanceMatrix.needsUpdate=premium.instanceMatrix.needsUpdate=true;
   }
   const decision=insert();
-  const sensor=insertUnit(decision,-1.94,.09,0);
-  const keeper=insertUnit(decision,-.5,.09,0);
-  const splitter=insertUnit(decision,.74,.09,0);
-  function appliance(parent,w,h,front){
-    block(parent,graphite,0,0,0,w,h,.72);
-    block(parent,dark,0,0,.37,w-.06,h-.07,.04);
-    repeat(parent,slots,satin,8,i=>[-w*.32+i*.065,.03,.405]);
-    if(front)pane(parent,0,0,.414,w-.04,h-.04,.034);
-    block(parent,teal,0,-h*.21,.45,w*.66,.024,.02);
+  const sensor=insertUnit(decision,-1.92,.04,0);
+  const keeper=insertUnit(decision,-.52,.77,0);
+  const splitter=insertUnit(decision,.62,-.24,0);
+  const badges=[];
+  function badge(parent,name,w,y,z,color="#acffec"){
+    const label=document.createElement("canvas");
+    label.width=512;
+    label.height=128;
+    const ctx=label.getContext("2d");
+    ctx.fillStyle="#06131f";
+    ctx.fillRect(0,0,512,128);
+    ctx.fillStyle=color;
+    ctx.font="bold 86px Arial";
+    ctx.textAlign="center";
+    ctx.fillText(name,256,96,470);
+    const map=new CanvasTexture(label);
+    map.colorSpace=SRGBColorSpace;
+    badges.push(map);
+    part(parent,new PlaneGeometry(w,w/4),new MeshBasicMaterial({map,toneMapped:false}),0,y,z);
   }
-  appliance(sensor,1.02,.39,false);
-  appliance(keeper,1.02,.72,true);
-  pane(splitter,0,0,0,.62,.62,.62,true);
-  block(splitter,teal,0,0,.328,.53,.018,.018).rotation.z=Math.PI/4;
-  const base=cabinetFace(decision,1.91,.98,0,.83,1.18,false,4);
-  const rich=cabinetFace(decision,1.91,-.89,0,.83,1.18,true,4);
+  function appliance(parent,w,name){
+    block(parent,graphite,0,0,0,w,.83,.65,true);
+    block(parent,dark,0,0,.336,w-.08,.72,.04,true);
+    badge(parent,name,w-.12,.15,.36);
+    vent(parent,-.07,-.15,.365,w-.35,.18);
+    repeat(parent,diode,teal,3,i=>[w/2-.14,-.22+i*.07,.37]);
+    block(parent,satin,0,-.39,.32,w-.09,.028,.04);
+  }
+  appliance(sensor,1.04,"Sensor");
+  appliance(keeper,1.43,"Gatekeeper");
+  appliance(splitter,.99,"Policy");
+  const base=cabinetFace(decision,1.97,1,0,.98,1.45,false,4);
+  const rich=cabinetFace(decision,1.97,-1,0,.98,1.45,true,4);
+  badge(base,"T1",.82,.46,.53);
+  badge(rich,"T2",.82,.46,.53,"#ffcb91");
   const units=[sensor,keeper,splitter,base,rich];
   const faces=units.map(unit=>{
-    const skin=unit.children[unit===splitter?1:0];
+    const skin=unit.children[0];
     skin.material=skin.material.clone();
     return skin;
   });
-  const socket=(x,y=.09)=>[x,y,.21];
-  const feed=cable(decision,[socket(-1.88),socket(-1.23),socket(-.5)]);
-  const trunk=cable(decision,[socket(-.5),socket(.14),socket(.74)]);
-  const exits=[.98,-.89].map((y,i)=>cable(decision,[
-    socket(.74),socket(1.16,.09),socket(1.24,y),socket(1.8,y)],i?amber:teal));
-  const dim=new MeshStandardMaterial({color:0x915939,emissive:0x744020});
-  const broken=cable(decision,[socket(-.5),socket(-.6,-.91),socket(-.18,-1.18)],dim);
-  const resume=cable(decision,[socket(.16,-1.18),socket(.67,-.88),socket(.74)],dim);
+  // Invisible paths carry the pulses between faceplates.
+  const path=(...points)=>new CatmullRomCurve3(points.map(([x,y])=>new Vector3(x,y,.18)));
+  const feed=path([-1.92,.04],[-1.65,.75],[-.52,.77]);
+  const trunk=path([-.52,.77],[-.36,-.24],[.62,-.24]);
+  const exits=[1,-1].map(y=>path([.62,-.24],[1.31,y],[1.97,y]));
+  const broken=path([-1.92,.04],[-1.74,-.95],[-.98,-1.18]);
+  const resume=path([-.98,-1.18],[.12,-1.07],[.62,-.24]);
   const route=messenger(decision,teal), reroute=messenger(decision,amber);
-  const level=1.35, edge=.53;
-  const tube=part(keeper,new CylinderGeometry(.126,.126,level,10),cheaper,0,edge+level/2,0);
-  panes.push(tube);
-  const liquid=part(keeper,new CylinderGeometry(.108,.108,level,10),
-    new MeshPhysicalMaterial({color:0x287770,emissive:0x39cab5}),0,edge,0);
-  block(keeper,satin,0,edge,0,.33,.055,.31);
-  block(keeper,satin,0,edge+level,0,.33,.055,.31);
-  block(keeper,amber,.13,edge+level*.1,.13,.16,.018,.024);
+  const gauge=block(keeper,amber,0,-.31,.37,1,.032,.02);
   function decide(t){
+    const phase=Math.floor(t*3);
+    const step=Math.min(1,(t*3-phase)*1.15);
+    const active=step<.14?0:step<.44 && phase!==2?1:step<.8?2:phase===1?4:3;
     faces.forEach((mesh,i)=>{
-      mesh.material.emissive.setHex(state.unit===i?0x275b55:i===2?0x40c4ad:0);
+      const selected=state.unit===i || (t<1 && active===i);
+      mesh.material.emissive.setHex(selected?(i===4?0x803c12:0x126659):0);
+      units[i].position.z=state.unit===i ? .17 : 0;
+      units[i].rotation.y=Math.sin(t*Math.PI*2)*.08;
     });
     const fill=Math.min(.1,t*.2);
-    liquid.scale.y=fill;
-    liquid.position.y=edge+level*fill/2;
-    const step=t<=.5?t*2:2*t-1;
-    if(step<.3)route(feed,step/.3);
-    else if(step<.6)route(trunk,(step-.3)/.3);
-    else route(exits[t<=.5?0:1],(step-.6)/.4);
-    if(t<.55)reroute(broken,Math.min(1,t/.32));
-    else if(t<.78)reroute(resume,(t-.55)/.23);
-    else reroute(exits[0],(t-.78)/.22);
+    gauge.scale.x=fill*1.16;
+    gauge.position.x=(fill-1)*.58;
+    if(phase<2){
+      reroute(null);
+      if(step<.3)route(feed,step/.3);
+      else if(step<.6)route(trunk,(step-.3)/.3);
+      else route(exits[phase],(step-.6)/.4);
+    }else{
+      route(null);
+      if(t===1)reroute(null);
+      else if(step<.3)reroute(broken,step/.3);
+      else if(step<.6)reroute(resume,(step-.3)/.3);
+      else reroute(exits[0],(step-.6)/.4);
+    }
   }
   const inserts=[arrival,budget,layers,decision,pair];
   // Count instanced geometry as rendered, including every copy.
@@ -519,7 +543,7 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
     }
     if(group===arrival)visit(t,fixed);
     if(group===budget)stream(t);
-    if(group===decision)decide(t);
+    if(group===decision)decide(fixed?1:state.routing??1);
     rail.getPoint(fixed ? .5 : chapter===0 ? .34+.19*t : Math.min(1,Math.max(0,.5+p-Math.round(p))),camera.position);
     if(!fixed){camera.position.x+=state.x;camera.position.y+=state.y*.65;}
     camera.lookAt(0,0,0);
@@ -599,6 +623,7 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit) => {
       key.shadow.dispose();
       display.dispose();
       ventMap.dispose();
+      badges.forEach(map=>map.dispose());
       cheaper.dispose();
       post?.dispose();
       renderer.dispose();

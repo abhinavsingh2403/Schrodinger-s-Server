@@ -70,7 +70,7 @@ const lensKeys = [
 ];
 
 function signals(t,w,h){
-  if(t>3.5 || (t>1.5 && t<2.55))return;
+  if(t>1.5)return;
   const i=Math.floor(t), u=t-i;
   const [a,b,c,d]=[-1,0,1,2].map(k=>lensKeys[Math.max(0,i+k)]);
   const [x,y,z,tx,ty,tz,mm]=b.map((q,j)=>{
@@ -104,19 +104,13 @@ function signals(t,w,h){
   if(t<.55){
     for(let j=0;j<8;j++)light(fibre(1+t*2.53-j*.042,1),false,.85-j*.1);
   }else{
-    const rack=t<2?3.6:9;
-    const k=Math.min(1, Math.max(0, (t-(t<2 ? .55 : 2.55))/.82));
-    const origin=fibre(rack-.7,1), port=[1.3,rack,t<2 ? .29 : 2.21];
+    const rack=3.6;
+    const k=Math.min(1, Math.max(0, (t-.55)/.82));
+    const origin=fibre(rack-.7,1), port=[1.3,rack,.29];
     const path=f=>[origin[0]+(port[0]-origin[0])*f,origin[1]+.7*Math.sin(f*Math.PI/2),
       origin[2]+(port[2]-origin[2])*f*f];
-    ctx.globalAlpha=.65;
-    ctx.strokeStyle="#e8b471";
-    ctx.lineWidth=unit;
-    ctx.beginPath();
-    for(let j=0;j<=24;j++)ctx.lineTo(...project(path(j/24)));
-    ctx.stroke();
     light(path(k),true);
-    if(t<2)for(let j=0;j<9;j++)light(fibre(3.1+j*.58+1.8*k,j%2?1:-1),false,.42);
+    for(let j=0;j<9;j++)light(fibre(3.1+j*.58+1.8*k,j%2?1:-1),false,.42);
   }
   ctx.restore();
 }
@@ -371,6 +365,22 @@ function focusUnit(index){
   scene?.update({unit:index});
 }
 const units=[...document.querySelectorAll(".units button")];
+const replayRoute=select("#route-play");
+const routeCaption=select("#route-caption");
+const routes=["Keep T1","Upgrade to T2","Fallback · new session stays at T1"];
+let routingTween;
+function playRoute(){
+  routingTween?.kill();
+  if(!scene || reduce.matches || canvas.dataset.quality==="STATIC")return;
+  const pulse={routing:0};
+  routingTween=gsap.to(pulse,{routing:1,duration:8.4,ease:"none",
+    onUpdate:()=>{
+      const caption=routes[Math.floor(pulse.routing*3)] || "Illustration complete";
+      if(routeCaption.textContent!==caption)routeCaption.textContent=caption;
+      scene?.update({routing:pulse.routing});
+    }});
+}
+replayRoute.onclick=playRoute;
 const morph={tier:0};
 function compareTier(index){
   select(".overlay").classList.toggle("selected",index===1);
@@ -418,6 +428,8 @@ disclosures(units,i=>focusUnit(i));
 disclosures(tiers,compareTier);
 
 function fallback() {
+  routingTween?.kill();
+  replayRoute.hidden=true;
   scene?.dispose();
   scene = null;
   canvas.hidden = true;
@@ -495,9 +507,17 @@ function position(y) {
     next.href = "#" + sections[(chapter+1)%sections.length].id;
     next.textContent = chapter === sections.length-1 ? "↑  Back to start" : "↓  "+ticks[chapter+1].getAttribute("aria-label");
     scene?.update({enabled:inspecting});
+    routingTween?.kill();
+    if(chapter===3 && inspecting && scene && !reduce.matches)playRoute();
     if (reduce.matches && inspecting) scene?.update({progress:chapter,still:true});
   }
   if(!reduce.matches && inspecting && !canvas.hidden){
+    const hideReplay=canvas.dataset.quality==="STATIC";
+    if(replayRoute.hidden!==hideReplay){
+      replayRoute.hidden=hideReplay;
+      measure();
+      updateScrollRange();
+    }
     // Fade across a narrow band around the cut, tied to scroll in both directions.
     const distance=Math.abs(p-chapter);
     const opacity=distance<.39?"1":String(Math.round((.5-distance)*900)/100);
@@ -528,8 +548,9 @@ for (const link of document.querySelectorAll('a[href^="#"]')) {
     event.preventDefault();
     if(chapterMap.open)chapterMap.close();
     const destination = select(link.hash);
-    destination.tabIndex = -1;
-    destination.focus({preventScroll:true});
+    const heading = destination.querySelector("h1,h2") || destination;
+    heading.tabIndex = -1;
+    heading.focus({preventScroll:true});
     const behavior = (reduce.matches || link.matches(".skip")) ? "auto" : "smooth";
     window.scrollTo({top: destination.offsetTop, behavior});
   });

@@ -140,6 +140,10 @@ b,strong{color:var(--gold);font-weight:650}
 .layers,.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}
 .units{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
 .units button{flex:1 0 auto;min-width:max-content;justify-content:center;gap:6px;padding:10px 8px;font-size:13px}
+.routing-controls{display:flex;gap:10px;align-items:center;margin-top:16px;font-size:14px;color:var(--mint)}
+#route-play{flex:none;padding:9px 16px;background:#092328;color:var(--mint);border:1px solid #45887c;border-radius:24px}
+#route-play[hidden]+span{display:none}
+#route-play:hover{color:#061418;background:var(--mint)}
 
 button[aria-expanded]{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
@@ -187,18 +191,17 @@ button[aria-expanded="true"]::after{background-size:100% 2px,0 0;opacity:1}
   box-shadow:0 6px 18px rgba(0,0,0,.3);
   pointer-events:none;
 }
-#plate::after{content:"";position:absolute;top:100%;left:12px;width:7vw;height:5vh;border-left:1px solid var(--gold);border-bottom:1px solid var(--gold);transform:skew(32deg);transform-origin:top left;opacity:.85}
+section :is(h1,h2)[tabindex="-1"]:focus-visible{outline:none;text-shadow:0 0 24px #65eadb55}
 
-.break-label,.lane-caption{
+.lane-caption{
   position:absolute;
   background:var(--surface);
   border:1px solid var(--line);
   border-radius:10px;
   box-shadow:0 6px 18px rgba(0,0,0,.28);
 }
-.break-label{left:59%;top:71%;color:var(--gold);padding:8px 14px;font:600 12.5px var(--mono)}
 .lane-caption{left:53%;right:4%;bottom:11%;padding:10px 14px;text-align:center;font-size:14px;color:var(--text)}
-.break-label small,.lane-caption small{margin:2px 0 0}
+.lane-caption small{margin:2px 0 0}
 
 .ledger-key{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-block:1px solid var(--line);font:500 14px var(--mono);font-variant-numeric:tabular-nums}
 .ledger-key span{letter-spacing:6px;color:#82f5da;text-shadow:0 0 14px #54cfba}
@@ -312,7 +315,6 @@ footer{
   #decision .explanation p{padding:8px 12px}
   #decision p{font-size:14px;margin:8px 0}
   #plate{left:7vw;top:calc(56% + var(--rack, 0) * 6.5%)}
-  .break-label{left:4%;top:auto;bottom:5.8%;font-size:12px;padding:6px 10px}
   .lane-caption{left:4%;bottom:5.7%;font-size:12px;padding:6px 10px}
   #fallback{width:76%;height:31svh;top:59svh;left:12%}
   .findings{grid-template-columns:1fr}

@@ -231,6 +231,16 @@ class TestStory(unittest.TestCase):
         for section in HTML.split("<section ")[1:]:
             self.assertIn('class="eyebrow"', section.split("</section>")[0])
 
+    def test_routing_replay_and_chapter_focus(self):
+        player = (HERE / "main.js").read_text(encoding="utf8")
+        source = (HERE / "src/scene.js").read_text(encoding="utf8")
+        self.assertIn('heading.focus({preventScroll:true})', player)
+        self.assertNotIn('ctx.lineTo', player.split("function signals(")[1].split("function targetCanvasSize")[0])
+        self.assertNotIn("cable(decision", source)
+        self.assertIn('id="route-play"', HTML)
+        self.assertIn("replayRoute.onclick=playRoute", player)
+        self.assertIn('if(!scene || reduce.matches || canvas.dataset.quality==="STATIC")return', player)
+
     def test_routing_units(self):
         source = (HERE / "src/scene.js").read_text(encoding="utf8")
         self.assertIn("Math.min(.1,t*.2)", source)
