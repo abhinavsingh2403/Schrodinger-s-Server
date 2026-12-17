@@ -317,6 +317,27 @@ window.addEventListener("pagehide",e=>{if(!e.persisted){active=false;clearFrames
 fit();
 
 const track=select("#track");
+const chapterMap=select("#chapter-map");
+const chapters=select("#chapters");
+const chapterCount=select("#chapter-count");
+const chapterTitle=sections.map(section=>section.querySelector("h1,h2").textContent.trim());
+const chapterLinks=sections.map((section,index)=>{
+  const link=document.createElement("a");
+  link.href="#"+section.id;
+  const number=document.createElement("span");
+  number.textContent=String(index+1).padStart(2,"0");
+  link.append(number,chapterTitle[index]);
+  return chapterMap.querySelector("nav").appendChild(link);
+});
+chapters.hidden=false;
+chapters.onclick=()=>{
+  chapterMap.showModal();
+  chapterLinks[current]?.focus();
+};
+select("#close-map").onclick=()=>chapterMap.close();
+chapterMap.addEventListener("click",event=>{
+  if(event.target===chapterMap)chapterMap.close();
+});
 const ticks=sections.map(section=>{
   const link=document.createElement("a");
   link.href="#"+section.id;
@@ -467,9 +488,12 @@ function position(y) {
     if (canvas.hidden) diagram(chapter);
     track.querySelector("[aria-current]")?.removeAttribute("aria-current");
     ticks[chapter].setAttribute("aria-current","step");
+    chapterMap.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    chapterLinks[chapter].setAttribute("aria-current","step");
+    chapterCount.textContent=String(chapter+1).padStart(2,"0")+" / "+String(sections.length).padStart(2,"0");
     const next = select(".next");
     next.href = "#" + sections[(chapter+1)%sections.length].id;
-    next.textContent = chapter === sections.length-1 ? "↑  Back to start" : "↓  Follow the session";
+    next.textContent = chapter === sections.length-1 ? "↑  Back to start" : "↓  "+ticks[chapter+1].getAttribute("aria-label");
     scene?.update({enabled:inspecting});
     if (reduce.matches && inspecting) scene?.update({progress:chapter,still:true});
   }
@@ -502,6 +526,7 @@ reduce.addEventListener("change", () => location.reload());
 for (const link of document.querySelectorAll('a[href^="#"]')) {
   link.addEventListener("click", event => {
     event.preventDefault();
+    if(chapterMap.open)chapterMap.close();
     const destination = select(link.hash);
     destination.tabIndex = -1;
     destination.focus({preventScroll:true});
@@ -571,10 +596,13 @@ if (reduce.matches) {
   const line = select("#command"), text = line.textContent;
   const typing = {n:0};
   line.textContent = "";
-  gsap.to(typing,{n:text.length,duration:1.65,ease:"none",onUpdate:()=>{
+  const commandTween=gsap.to(typing,{n:text.length,duration:1.65,ease:"none",onUpdate:()=>{
     const next=text.slice(0,Math.round(typing.n));
     if(line.textContent!==next){line.textContent=next;if(current===0 && canvas.dataset.quality!=="STATIC")scene?.update({});}
   },scrollTrigger:{trigger:"#arrival",start:"top bottom",end:"bottom top",toggleActions:"play pause resume pause"}});
+  const retype=select("#retype");
+  retype.hidden=false;
+  retype.onclick=()=>commandTween.restart();
   sections.forEach(section => {
     const heading = section.querySelector("h1,h2");
     const split = SplitText.create(heading,{type:"lines,words",linesClass:"headline-line"});

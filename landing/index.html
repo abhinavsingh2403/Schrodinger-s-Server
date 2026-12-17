@@ -15,11 +15,16 @@
 </head>
 <body>
 <header>
+  <button id="chapters" aria-haspopup="dialog" aria-controls="chapter-map" hidden><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 4h2m3 0h11M1 9h2m3 0h11M1 14h2m3 0h11" stroke="currentColor" stroke-width="1.6"/></svg>Chapters</button>
   <a class="skip" href="#research">Skip story ↓</a>
   <div class="brand"><svg aria-hidden="true" viewBox="0 0 40 40"><path d="M4 11 18 3 36 12 36 29 20 38 4 29Z M4 11 20 20 36 12 M20 20V38 M12 7 28 16V25"/></svg>Schrödinger’s Server</div>
   <a class="open" href="http://127.0.0.1:8080">Open dashboard ↗</a>
   <div id="progress"></div>
 </header>
+<dialog id="chapter-map" aria-labelledby="map-title">
+ <div class="map-head"><strong id="map-title">Session chapters</strong><button id="close-map" aria-label="Close chapters">✕</button></div>
+ <nav aria-label="Jump to a chapter"></nav>
+</dialog>
 <button id="loading" hidden>Skip intro ↗</button>
 <canvas id="film" role="img" aria-label="A camera moves between server racks along optical fibres toward the session ledger."></canvas>
 <div class="veil" aria-hidden="true"></div>
@@ -49,10 +54,11 @@
  <div class="copy">
   <div class="eyebrow">Adaptive SSH honeypot</div>
   <h1>An unknown <em>visitor</em></h1>
-  <p>A visitor opens an SSH connection. What should the server show them?</p>
+  <p>Someone opens an SSH connection. How much of the server should they see?</p>
   <small>Source: SPEC.md</small>
-  <div class="terminal"><div> Simulated terminal</div><code><b>$</b> <span id="command">ssh -tt -p 2222 root@127.0.0.1</span><b aria-hidden="true">▍</b></code></div>
+  <div class="terminal"><div> Simulated terminal<button id="retype" type="button" hidden aria-label="Replay typing animation">↻ Replay</button></div><code><b>$</b> <span id="command">ssh -tt -p 2222 root@127.0.0.1</span><b aria-hidden="true">▍</b></code></div>
   <small>Source: docs/STUDY_PROTOCOL.md</small>
+  <a class="begin" href="#budget">Follow the session <span aria-hidden="true">↓</span></a>
  </div>
 </section>
 <section id="budget"><div class="copy">
@@ -123,7 +129,7 @@
  <small>Source: docs/FRONTEND_CONTRACT.md · gatekeeper/decision_api.py</small>
 </div></section>
 <section id="research" tabindex="-1">
-  <div class="copy"><div class="eyebrow">Research limits</div><h2>Research, <em>not marketing</em></h2></div>
+  <div class="copy"><div class="eyebrow">Research limits</div><h2>What the <em>evidence</em> shows</h2></div>
   <div class="findings">
     <article><h3>Model comparison</h3><p>No validated gain is claimed. The gatekeeper’s model file reports test recall at the 10% budget of 0.2984 versus 0.1151 for the best rule. The adjusted confidence interval for the difference is [0.0045, 0.619]. Activity counts distorted the archived comparison.</p>
     <small>Source: gatekeeper/decision_api.py · models/model_s3.json · EXPERIMENT0.md · results/exp0/NULL_ROOT_CAUSE.md · README.md</small></article>
@@ -135,6 +141,6 @@
   <a class="open" href="http://127.0.0.1:8080">Open the live dashboard ↗</a>
 </section>
 </main>
-<footer><a href="#budget" class="next">↓ &nbsp;Follow the session</a><nav id="track" aria-label="Story chapters"></nav></footer>
+<footer><a href="#budget" class="next">↓ &nbsp;Next chapter</a><span id="chapter-count"></span><nav id="track" aria-label="Story chapters"></nav></footer>
 </body>
 </html>

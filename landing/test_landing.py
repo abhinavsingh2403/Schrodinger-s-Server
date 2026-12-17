@@ -72,6 +72,15 @@ class TestStory(unittest.TestCase):
                 text = text.replace('href="' + DASHBOARD + '"', "")
             self.assertNotRegex(text, r"https?://", path.name)
 
+    def test_chapter_navigation_and_replay(self):
+        script = (HERE / "main.js").read_text(encoding="utf8")
+        self.assertIn('aria-controls="chapter-map"', HTML)
+        self.assertIn('<dialog id="chapter-map" aria-labelledby="map-title">', HTML)
+        self.assertIn('id="map-title"', HTML)
+        self.assertIn('chapterLinks[chapter].setAttribute("aria-current","step")', script)
+        self.assertIn('aria-label="Replay typing animation"', HTML)
+        self.assertIn('commandTween.restart()', script)
+
     def test_dom(self):
         for js in (HERE / "main.js", HERE / "src/scene.js", HERE / "index.html"):
             self.assertNotRegex(js.read_text(encoding="utf8"),
