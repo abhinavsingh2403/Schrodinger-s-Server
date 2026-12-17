@@ -251,7 +251,9 @@ class TestStory(unittest.TestCase):
         for name in ("Sensor", "Gatekeeper", "Policy", "T1", "T2"):
             self.assertIn(f'device("{name}",', source)
         self.assertIn("Math.min(.1,t*.2)", source)
-        self.assertIn("reroute(broken", source)
+        self.assertIn("const bypass=pipe(", source)
+        self.assertIn("reroute(bypass,step/.6)", source)
+        self.assertIn("collar.quaternion.setFromUnitVectors(axis,tangent)", source)
         self.assertIn("reroute(exits[0]", source)
         controls = HTML.split('class="units"')[1].split("</div>")[0]
         self.assertEqual(controls.count("<button"), 5)

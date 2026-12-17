@@ -426,13 +426,35 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
   const hardened=device("T2",1.98,-1.18,1.38,1.89,4,amber);
   const units=[sensor,keeper,policy,lite,hardened];
   const faces=units.map(unit=>unit.children[0]);
-  const path=(...points)=>new CatmullRomCurve3(points.map(([x,y])=>new Vector3(x,y,.37)));
-  const feed=path([-2.09,-.22],[-1.99,1.23],[-.59,1.23]);
-  const trunk=path([-.59,1.23],[-.59,-.46],[.27,-.59]);
-  const exits=[1.16,-1.18].map(y=>path([.27,-.59],[1.08,-.53],[1.13,y],[1.98,y]));
-  const broken=path([-2.09,-.22],[-1.98,-1.15],[-1.28,-1.47]);
-  const resume=path([-1.28,-1.47],[-.34,-1.42],[.27,-.59]);
-  const route=messenger(decision,teal,.78), reroute=messenger(decision,amber,.78);
+  // The signal and steel pipe share a centreline. End fittings sit on the chassis.
+  const ferrule=new CylinderGeometry(.105,.105,.11,12);
+  const band=new CylinderGeometry(.084,.084,.028,12);
+  const pipeFinish=new MeshStandardMaterial({color:0x678399,metalness:.82,roughness:.24});
+  function pipe(points,light){
+    const curve=new CatmullRomCurve3(points.map(([x,y])=>new Vector3(x,y,.12)));
+    const segments=compact?20:36;
+    part(decision,new TubeGeometry(curve,segments,.062,10,false),pipeFinish,0,0,0);
+    part(decision,new TubeGeometry(curve,segments,.009,5,false),light,0,0,.06);
+    for(const end of [0,1]){
+      curve.getPointAt(end,point);
+      curve.getTangentAt(end,tangent);
+      const collar=part(decision,ferrule,graphite,point.x,point.y,point.z);
+      collar.quaternion.setFromUnitVectors(axis,tangent);
+      point.addScaledVector(tangent,end?-.073:.073);
+      part(decision,band,light,point.x,point.y,point.z).quaternion.copy(collar.quaternion);
+    }
+    // Offset the travelling light just above the metal skin.
+    return new CatmullRomCurve3(curve.points.map(p=>new Vector3(p.x,p.y,p.z+.073)));
+  }
+  const feed=pipe([[-2.09,.28],[-2.09,.91],[-2.02,1.14],[-1.81,1.23],[-1.495,1.23]],teal);
+  const trunk=pipe([[-.33,.595],[-.33,.39],[-.26,.26],[.07,.19],[.16,.09],[.16,-.07]],teal);
+  const exits=[
+    pipe([[.64,-.07],[.64,.91],[.71,1.09],[.91,1.16],[1.29,1.16]],teal),
+    pipe([[.91,-.72],[1.05,-.72],[1.11,-.82],[1.15,-1.04],[1.29,-1.04]],amber)
+  ];
+  const bypass=pipe([[-2.09,-.72],[-2.09,-1.29],[-1.97,-1.52],[-1.67,-1.61],
+    [-.32,-1.61],[-.08,-1.51],[0,-1.33],[0,-1.11]],amber);
+  const route=messenger(decision,teal,.81), reroute=messenger(decision,amber,.81);
   const gauge=block(keeper,amber,0,-.555,.46,1,.022,.018);
   function decide(t){
     // Keep the fallback outcome lit when the replay reaches its final frame.
@@ -458,8 +480,7 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
     }else{
       route(null);
       if(t===1)reroute(null);
-      else if(step<.3)reroute(broken,step/.3);
-      else if(step<.6)reroute(resume,(step-.3)/.3);
+      else if(step<.6)reroute(bypass,step/.6);
       else reroute(exits[0],(step-.6)/.4);
     }
   }
