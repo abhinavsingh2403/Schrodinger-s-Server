@@ -152,6 +152,7 @@ def test_gatekeeper_http_service_and_client_lifecycle(tmp_path: Path) -> None:
             assert resp.status == 200
             data = resp.read().decode("utf-8")
             assert "gatekeeper" in data
+            assert json.loads(data)["policy_profile"] == "DEFAULT"
 
         # 2. Client decide over HTTP
         client = GatekeeperClient(base_url=f"http://127.0.0.1:{port}", timeout=2.0)

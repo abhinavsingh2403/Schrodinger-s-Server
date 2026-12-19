@@ -2450,17 +2450,11 @@ async function poll() {
       statusDash.style.color = 'var(--text-primary)';
     }
 
-    // SSH Sensor: Port 2222 raw SSH protocol is not web-verifiable.
+    // The dashboard backend checks the internal SSH greeting separately.
     const dotCowrie = el('dot-cowrie');
     const statusCowrie = el('status-cowrie');
-    if (dotCowrie) dotCowrie.className = 'status-dot neutral';
-    if (statusCowrie) {
-      statusCowrie.textContent = 'Port 2222 (Configured · NOT CHECKED)';
-      statusCowrie.style.color = 'var(--text-secondary)';
-    }
-
     const profBadge = el('policy-profile-badge');
-    if (profBadge) profBadge.textContent = meta.policy_profile || 'UNKNOWN';
+    let sensorStatus = 'NOT CHECKED', runningProfile = 'UNKNOWN';
 
     // Update Decision Galaxy Particles
     const galaxySessions = (data.sessions || []).slice(0, MAX_GALAXY_PARTICLES);
@@ -2484,6 +2478,9 @@ async function poll() {
       const gkRes = await fetch('/api/gatekeeper/health', {signal: AbortSignal.timeout(10000)});
       if (gkRes.ok) {
         const gkData = await gkRes.json();
+        if (['READY','UNAVAILABLE'].includes(gkData.sensor_status)) sensorStatus = gkData.sensor_status;
+        if (gkData.status === 'ONLINE' && ['DEFAULT','LAB_DEMO'].includes(gkData.policy_profile))
+          runningProfile = gkData.policy_profile;
         gkStatus = gkData.status || 'UNAVAILABLE';
         if (gkData.status === 'ONLINE') {
           if (dotGk) dotGk.className = 'status-dot';
@@ -2508,6 +2505,12 @@ async function poll() {
         statusGk.textContent = 'UNAVAILABLE';
         statusGk.style.color = 'var(--invalid)';
       }
+    }
+    if (profBadge) profBadge.textContent = runningProfile;
+    if (dotCowrie) dotCowrie.className = 'status-dot' + (sensorStatus === 'READY' ? '' : sensorStatus === 'UNAVAILABLE' ? ' invalid' : ' neutral');
+    if (statusCowrie) {
+      statusCowrie.textContent = sensorStatus === 'NOT CHECKED' ? 'Port 2222 (Configured · NOT CHECKED)' : 'Port 2222 (' + sensorStatus + ')';
+      statusCowrie.title = 'Internal SSH greeting only. Login and forwarding are checked separately.';
     }
 
     // Update Readiness Checklist

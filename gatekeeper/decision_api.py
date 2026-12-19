@@ -668,6 +668,7 @@ class GatekeeperHTTPHandler(http.server.BaseHTTPRequestHandler):
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             health = {"status": "ok", "service": "gatekeeper", "version": "1.0.0",
+                      "policy_profile": getattr(getattr(self.server, "decision_engine", None), "policy_profile", "UNKNOWN"),
                       "rejected": self._rejections()}
             self.wfile.write(json.dumps(health).encode("utf-8"))
         else:

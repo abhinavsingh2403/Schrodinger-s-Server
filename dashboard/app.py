@@ -854,6 +854,7 @@ def probe_gatekeeper_health(
                     "status": "ONLINE",
                     "service": data.get("service", "gatekeeper"),
                     "version": data.get("version", "unknown"),
+                    "policy_profile": normalize_policy_profile(data.get("policy_profile")),
                     "port": port,
                     "target": f"{host}:{port}",
                 }
@@ -893,10 +894,29 @@ def probe_gatekeeper_health(
         }
 
 
+def sensor_readiness(gatekeeper_host):
+    """Only check the fixed internal Compose service. No authentication or SSH requests."""
+    import socket
+    if gatekeeper_host != "gatekeeper" or os.environ.get("DASHBOARD_COMPOSE_INTERNAL") != "1":
+        return "NOT CHECKED"
+    try:
+        with socket.create_connection(("sensor", 2222), timeout=1) as sock:
+            prefix = b""
+            while len(prefix) < 8:
+                chunk = sock.recv(8 - len(prefix))
+                if not chunk:
+                    break
+                prefix += chunk
+            return "READY" if prefix == b"SSH-2.0-" else "UNAVAILABLE"
+    except OSError:
+        return "UNAVAILABLE"
+
+
 def api_response(server, path, *, include_summary=False):
     """One wire representation for HTTP and offline fixture generation."""
     if path in ("/api/gatekeeper/health", "/api/health/gatekeeper"):
         health = probe_gatekeeper_health(server.gatekeeper_host, server.gatekeeper_port)
+        health["sensor_status"] = sensor_readiness(server.gatekeeper_host)
         health["metadata"] = evidence.labels("gatekeeper /health", "LAB", "done" if health["status"] == "ONLINE" else "INCONCLUSIVE")
         return 200, health
     if path in ("/api/ai-intelligence", "/api/ai_intelligence"):

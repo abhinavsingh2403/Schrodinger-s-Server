@@ -41,6 +41,25 @@ def test_cowrie_is_never_reported_as_online():
             assert "NOT CHECKED (SSH protocol requires probe)" in html
 
 
+def test_sensor_readiness_uses_only_compose_listener(monkeypatch):
+    from unittest.mock import patch
+    from dashboard.app import sensor_readiness
+    with patch("socket.create_connection") as connect:
+        monkeypatch.delenv("DASHBOARD_COMPOSE_INTERNAL", raising=False)
+        assert sensor_readiness("gatekeeper") == "NOT CHECKED"
+        monkeypatch.setenv("DASHBOARD_COMPOSE_INTERNAL", "1")
+        assert sensor_readiness("127.0.0.1") == "NOT CHECKED"
+        connect.assert_not_called()
+        sock = connect.return_value.__enter__.return_value
+        sock.recv.side_effect = [b"SSH-", b"2.0-"]
+        assert sensor_readiness("gatekeeper") == "READY"
+        connect.assert_called_once_with(("sensor", 2222), timeout=1)
+        sock.recv.side_effect = [b"HTTP/1.1"]
+        assert sensor_readiness("gatekeeper") == "UNAVAILABLE"
+        connect.side_effect = TimeoutError()
+        assert sensor_readiness("gatekeeper") == "UNAVAILABLE"
+
+
 def test_unknown_policy_fallback_in_templates():
     """Requirement 3: Fallback for missing policy profile must be UNKNOWN, not LAB_DEMO."""
     templates_dir = Path(__file__).parent / "templates"

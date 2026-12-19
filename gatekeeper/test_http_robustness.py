@@ -154,7 +154,8 @@ def test_health_counts_disjoint_rejections_without_payloads(tmp_path):
             health = json.loads(raw)
             assert status == 200
             assert health.pop("rejected") == dict.fromkeys(initial["rejected"], 1)
-            assert health == {"status": "ok", "service": "gatekeeper", "version": "1.0.0"}
+            assert health == {"status": "ok", "service": "gatekeeper", "version": "1.0.0",
+                              "policy_profile": "DEFAULT"}
         finally:
             server.shutdown()
             thread.join()

@@ -588,3 +588,7 @@ Use the profile returned by the gatekeeper to dispatch S5 once at the command th
 ## 2026-12-19 - Docker lab visitor identity
 
 The optional lab-identities overlay reserves separate internal peer addresses for edge and lab-relay. Dynamic allocation let a new relay inherit an old peer's history. LAB_VISITOR_PORT selects the alternate loopback port if the default is occupied. Each listener represents one scripted visitor across connections. Client addresses remain hidden, and existing decision history stays intact.
+
+## 2026-12-19 - Mission Control service status
+
+Use the running gatekeeper's profile for the service strip because stored decisions may span profiles. In Compose, READY means the internal Cowrie listener returned an SSH greeting. This check sends no credentials and does not verify the published edge port or a complete login. Other deployments keep the unchecked indicator.
