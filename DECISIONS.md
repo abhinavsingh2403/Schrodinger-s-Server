@@ -580,3 +580,7 @@ Use varied synthetic history lengths so multi-session navigation is visible. Def
 ## 2026-12-17 - Crystal Archive
 
 Replace the helix with a five-slot projected glass archive. The dock uses a shared transform for rendering and pointer selection. Animate only on selection, leaving the existing fog undisturbed. Keep the full history, keyboard navigation and chronological session numbers independent of the five visible slots. The decorative whorl derives from a masked identifier, with no biometric data.
+
+## 2026-12-19 - LAB_DEMO command boundary
+
+Use the profile returned by the gatekeeper to dispatch S5 once at the command threshold in config/policy_lab.yaml. Repeated S5 decisions from command two onward made it ambiguous which decision changed the tier. DEFAULT retains its existing dispatch behaviour.

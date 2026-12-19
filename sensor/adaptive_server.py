@@ -272,8 +272,8 @@ class AdaptiveSessionAdapter:
     def on_command_received(self, cmd: str) -> None:
         """Event handler: Shell command input received (Stage S4 or S5).
 
-        In DEFAULT/LAB_DEMO mode (s5_command_boundary=2), preserves legacy 2nd-command S5 dispatch.
-        In experimental HYBRID mode (s5_command_boundary=3), aligns S5 to the documented 3rd command
+        DEFAULT preserves legacy S5 dispatch from command two onward.
+        LAB_DEMO and HYBRID align S5 to the third command
         and ignores post-3rd command features when evaluating S5.
         """
         clean_cmd = cmd.strip()
@@ -342,6 +342,9 @@ class AdaptiveSessionAdapter:
                 provenance=self.provenance,
             )
             target_tier = resp.get("target_tier") or resp.get("tier", "T1")
+            # Remote clients learn the active profile from the gatekeeper, never SSH input.
+            if resp.get("policy_profile") == "LAB_DEMO" and self.s5_command_boundary == 2:
+                self.s5_command_boundary = 3
             self.escalate_to(target_tier)
         except Exception as exc:
             # Fail-cheap: remain in current tier or T1, never crash connection

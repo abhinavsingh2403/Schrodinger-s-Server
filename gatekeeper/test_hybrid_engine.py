@@ -156,10 +156,10 @@ def test_hybrid_ignores_future_and_handles_missing_features_deterministically(tm
 
 
 def test_hybrid_s5_third_command_boundary_and_legacy_preservation(tmp_path: Path) -> None:
-    """Verify experimental S5 aligns to 3rd command without changing DEFAULT or LAB_DEMO."""
+    """Verify experimental S5 aligns to the third command without changing DEFAULT."""
     pm = PersonaManager(base_dir=tmp_path / "personas")
 
-    # 1. DEFAULT & LAB_DEMO keep command 2 dispatch (existing contract).
+    # 1. DEFAULT keeps command 2 dispatch.
     default_engine = DecisionEngine(db_path=tmp_path / "def_s5.db")
     with patch.object(default_engine, "decide", wraps=default_engine.decide) as spy_def:
         ad_def = AdaptiveSessionAdapter("198.51.4.1", "def_s5", default_engine, pm, provenance="LAB")
