@@ -199,6 +199,15 @@ def test_populated_transition_uses_recorded_stage_and_decision_label():
     assert "tr.profile === 'LAB_DEMO'" in live
     assert "Harness exit codes" in shell
 
+def test_focus_replay_and_embedded_expand():
+    live = (TEMPLATES_DIR / "live.html").read_text(encoding="utf-8")
+    shell = (TEMPLATES_DIR / "page_shell.html").read_text(encoding="utf-8")
+    assert 'id="flight-compare" type="checkbox"' in live
+    assert "fraction<1 ? turn" in live and "p.x >= p.switchX" in live
+    assert "No switch recorded" in live
+    assert "figureView.showModal()" in shell and "marker.replaceWith(panel)" in shell
+    assert "document.fullscreenEnabled" not in shell
+
 def test_dashboard_labels_profile_per_decision_and_handles_missing_values():
     html = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
     assert "if (d.policy_profile === 'LAB_DEMO') tdTier.append(' LAB_DEMO_NOT_ML')" in html

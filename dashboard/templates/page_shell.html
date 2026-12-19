@@ -600,13 +600,18 @@ body.presentation-mode .kpi-value { font-size: 36px; }
 .report-reader tbody tr:hover{color:var(--accent)}
 button.expand-figure{float:right;margin:0 0 8px 10px;font:600 13px Manrope,system-ui;border:1px solid #42636f;padding:7px 10px;border-radius:7px;background:#0a1b24;color:#b5e4de;cursor:pointer}
 button.expand-figure:hover{border-color:var(--accent)}
-body .card:fullscreen{overflow:auto;max-height:none;padding:clamp(18px,5vw,96px);font-size:18px}
-.card:fullscreen .scroll,.card:fullscreen .constellation-wrap{max-height:none}
-.card:fullscreen .expand-figure{position:sticky;top:0;z-index:3}
-.card:fullscreen svg.chart{max-height:65vh!important}
-.card:fullscreen .report-reader{margin:auto;font-size:19px}
+#content .card>button.expand-figure{position:relative;z-index:8;pointer-events:auto}
+#content .card>button.expand-figure~h2{display:flow-root}
+html:has(.figure-view[open]){overflow:hidden}
+dialog.figure-view{position:fixed;inset:0;margin:auto;padding:0;width:96vw;height:94dvh;max-width:none;max-height:none;border:1px solid #435466;border-radius:16px;background:#090f17;color:inherit}
+.figure-view::backdrop{background:#02070ddd}
+#content .figure-view>.card.is-expanded{position:relative;inset:auto;margin:0;width:100%;height:100%;max-width:none;max-height:none;overflow:auto;padding:clamp(15px,3vw,54px);box-sizing:border-box;transform:none}
+.card.is-expanded .scroll,.card.is-expanded .constellation-wrap{max-height:none}
+#content .card.is-expanded>.expand-figure{position:sticky;top:0;z-index:12;pointer-events:auto}
+.card.is-expanded svg.chart{max-height:65vh!important}
+.card.is-expanded .report-reader{margin:auto;font-size:19px}
 .figure-source{display:none}
-.card:fullscreen>.figure-source{display:block;font:14px monospace;color:var(--accent);margin-bottom:20px;overflow-wrap:anywhere}
+.card.is-expanded>.figure-source{display:block;font:14px monospace;color:var(--accent);margin-bottom:20px;overflow-wrap:anywhere}
 /* A single trunk connects the archived checks. Only the chosen branch opens. */
 .proof-tree{--twig:#487080;--leaf:#8de3cf;clear:both;margin-top:20px;overflow-wrap:anywhere}
 .proof-root{display:table;margin:auto;padding:9px 20px;border:1px solid var(--twig);border-radius:24px;color:#d4f2ee;font-size:14px}
@@ -3824,53 +3829,46 @@ async function relatedEvidence(path) {
 function enableFigureFocus() {
   for(const heading of document.querySelectorAll('#content .card > h2')){
     const panel = heading.parentElement;
-    const isTwoRealities = panel.classList.contains('tr-card');
-    if(!document.fullscreenEnabled && !isTwoRealities) continue;
+    if(panel.querySelector(':scope > .expand-figure')) continue;
     const expand = el('button','Expand ↗','expand-figure');
+    expand.type = 'button';
     const source = el('div','','figure-source');
-    const update = () => {
-      const open = document.fullscreenElement === panel || panel.classList.contains('is-expanded');
-      expand.textContent = open ? 'Exit full screen' : 'Expand ↗';
+    const figureView = document.createElement('dialog');
+    figureView.className = 'figure-view';
+    figureView.setAttribute('aria-label',heading.textContent);
+    let scrollBefore;
+    const marker = document.createComment('figure position');
+    const update = open => {
+      panel.classList.toggle('is-expanded', open);
+      expand.textContent = open ? 'Close ×' : 'Expand ↗';
       expand.setAttribute('aria-label', expand.textContent + ' · ' + heading.textContent);
       expand.setAttribute('aria-expanded', String(open));
+      if(panel.classList.contains('tr-card')){
+        panel.dispatchEvent(new CustomEvent('tr-expand-change', {detail:{expanded:open}}));
+      }
+      expand.focus({preventScroll:true});
+      window.dispatchEvent(new Event('resize'));
     };
-    expand.onclick = async () => {
+    figureView.onclose = () => {
+      marker.replaceWith(panel);
+      figureView.remove();
+      update(false);
+      window.scrollTo({top:scrollBefore,behavior:'instant'});
+    };
+    expand.onclick = () => {
+      if(figureView.open){figureView.close();return;}
+      scrollBefore=window.scrollY;
       source.textContent = document.getElementById('banner').textContent;
-      if(panel.classList.contains('is-expanded')){
-        panel.classList.remove('is-expanded');
-        panel.dispatchEvent(new CustomEvent('tr-expand-change', { detail: { expanded: false } }));
-        update();
-        return;
-      }
-      if(document.fullscreenElement === panel){
-        await document.exitFullscreen();
-        return;
-      }
-      try {
-        if(!document.fullscreenEnabled) throw new Error('Fullscreen disabled');
-        await panel.requestFullscreen();
-      } catch {
-        if(isTwoRealities){
-          panel.classList.add('is-expanded');
-          panel.dispatchEvent(new CustomEvent('tr-expand-change', { detail: { expanded: true } }));
-          update();
-        } else {
-          expand.textContent = 'Full screen unavailable';
-        }
-      }
+      panel.before(marker);
+      document.getElementById('content').append(figureView);
+      figureView.append(panel);
+      figureView.showModal();
+      update(true);
+      panel.scrollTop = 0;
     };
-    if(isTwoRealities){
-      document.addEventListener('keydown', (e) => {
-        if(e.key === 'Escape' && panel.classList.contains('is-expanded')){
-          panel.classList.remove('is-expanded');
-          panel.dispatchEvent(new CustomEvent('tr-expand-change', { detail: { expanded: false } }));
-          update();
-        }
-      });
-    }
-    panel.addEventListener('fullscreenchange',update);
+    expand.setAttribute('aria-expanded','false');
+    expand.setAttribute('aria-label','Expand · '+heading.textContent);
     panel.prepend(expand,source);
-    update();
   }
 }
 

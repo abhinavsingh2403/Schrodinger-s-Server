@@ -617,6 +617,8 @@
       #sec-galaxy .galaxy-canvas{height:232px;cursor:pointer}
     .flight-tools,.flow-nodes{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0}
     .flight-tools>*{max-width:100%}
+    #sec-galaxy .flight-tools label:has(#flight-compare){display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px}
+    #sec-galaxy #flight-compare{min-width:0;width:16px;height:16px;padding:0;margin:0;accent-color:#83e7d2}
     .flight-tools a{margin-left:auto;color:var(--sea-glass)}
     .flight-tools button,.flight-tools select,.flow-nodes button{font:700 14px Manrope,system-ui;color:#e5f4f5;padding:10px 14px;border:1px solid #375565;border-radius:9px;background:#0c1c27;cursor:pointer}
     .flight-tools button:enabled,.flow-nodes button[aria-pressed=true]{color:var(--sea-glass);border-color:currentColor;background:#163336}
@@ -1620,21 +1622,22 @@
     <div class="galaxy-top-bar">
       <div class="galaxy-title-group">
         <h2>Session replay</h2>
-        <div class="muted">Each line follows a session. A vertical step marks the recorded switch to T2.</div>
+        <div id="flight-summary" role="status">Choose a recorded session</div>
         <span class="badge">Replay of recorded decisions</span>
       </div>
       <div class="flight-tools">
-        <label for="flight-session">Highlight session</label>
+        <label for="flight-session">Session</label>
         <select id="flight-session" disabled></select>
         <button id="flight-replay" disabled>↻ Replay</button>
+        <label><input id="flight-compare" type="checkbox"> Compare paths</label>
         <a id="flight-link" hidden>Inspect selected session →</a>
       </div>
     </div>
-    <canvas id="galaxy-canvas" class="galaxy-canvas" width="860" height="180" role="img" aria-label="Animated particle track showing recorded sessions moving through stages S1 to S5"></canvas>
+    <canvas id="galaxy-canvas" class="galaxy-canvas" width="860" height="180" role="img" aria-label="Recorded session path by stage"></canvas>
     <div class="galaxy-legend">
-      <span><span class="status-dot" style="background: var(--sea-glass);"></span> <strong style="color: var(--t1);">T1 Lite Persona</strong></span>
-      <span><span class="status-dot warm" style="background: var(--soft-brass);"></span> <strong style="color: var(--t2);">T2 Hardened (Escalated)</strong></span>
-      <span class="muted mono" style="margin-left: auto;">Select a dot to open Session Forensics</span>
+      <span><span class="status-dot" style="background: #83e7d2;"></span> <strong style="color: var(--t1);">T1 Lite Persona</strong></span>
+      <span><span class="status-dot warm" style="background: #ffbe72;"></span> <strong style="color: var(--t2);">T2 Hardened</strong></span>
+      <span class="muted mono" style="margin-left: auto;">Illustrative timing · Select a stage dot for Session Forensics</span>
     </div>
     <details style="margin-top: 10px;">
       <summary class="muted mono">Browse recorded session paths</summary>
@@ -1933,11 +1936,18 @@ function initGalaxyParticles(sessions) {
   replay.disabled = !active || reduceMotion.matches;
   el('flight-link').hidden = !active;
   if(!active) list.append(text('li','NO DATA'));
+  if(!active || active.sessionId!==previous) flightStart=null;
   choose.onchange();
 }
-choose.onchange = () => {
-  flightStart = null;
+choose.onchange = event => {
+  if(event) flightStart = null;
   const selected = galaxyParticles[choose.selectedIndex];
+  const summary = el('flight-summary');
+  const switched = selected && selected.switchIndex>=0;
+  summary.textContent = !selected ? 'NO DATA' : switched ? 'T1 → T2 at '+stages[selected.switchIndex] :
+    'Recorded at '+selected.points[0].tier+' · No switch recorded';
+  summary.style.color = switched ? '#ffbe72' : '#c3d5db';
+  galaxyCanvas.setAttribute('aria-label', selected ? selected.link.textContent : 'No recorded decisions');
   if(selected) el('flight-link').href = selected.link.href;
   runGalaxyLoop();
 };
@@ -1945,6 +1955,7 @@ replay.onclick = () => {
   flightStart = flightStart === null ? performance.now() : null;
   runGalaxyLoop();
 };
+el('flight-compare').onchange = runGalaxyLoop;
 function runGalaxyLoop() {
   cancelAnimationFrame(galaxyAnimationId);
   if(reduceMotion.matches) flightStart = null;
@@ -1979,50 +1990,76 @@ function runGalaxyLoop() {
       ctx.fillStyle='#ccdde8';ctx.fillText('NO DATA',w/2,h/2);return;
     }
     const selected = galaxyParticles[choose.selectedIndex];
-    const progress = flightStart===null ? 1 : Math.max(0,Math.min(1,(now-flightStart)/2600));
-    const last = Math.max(...galaxyParticles.map(p=>p.points.at(-1).i));
-    const cursor = x(last*progress);
-    for(const p of [...galaxyParticles.filter(p=>p!==selected),selected]){
-      const focus = p===selected;
-      const offset = focus ? 0 : ((galaxyParticles.indexOf(p)%6)-2.5)*10;
-      const first = p.points[0];
-      p.targetX = x(p.points.at(-1).i);
-      p.switchX = p.switchIndex<0 ? null : x(p.switchIndex);
-      p.x = Math.min(cursor,p.targetX);
+    const start = x(selected.points[0].i);
+    const end = x(selected.points.at(-1).i);
+    const turn = selected.switchIndex<0 ? null : x(selected.switchIndex);
+    // Hold x at the recorded column for the entire change of lane.
+    const travel = Math.max(1,end-start);
+    const drop = turn===null ? 0 : travel*.35;
+    const progress = flightStart===null ? 1 : Math.max(0,Math.min(1,(now-flightStart)/(drop?4300:2900)));
+    const distance = progress*(travel+drop);
+    const before = turn===null ? Infinity : turn-start;
+    const fraction = drop ? Math.max(0,Math.min(1,(distance-before)/drop)) : 0;
+    const vertical = fraction*fraction*(3-2*fraction);
+    const cursor = distance<before ? start+distance : fraction<1 ? turn : turn+(distance-before-drop);
+    if(turn!==null){
+      ctx.fillStyle='#ffbe7210';
+      ctx.fillRect(turn-20,30,40,h-40);
+      ctx.fillStyle=colour('T2');
+      ctx.fillText(stages[selected.switchIndex],turn,22);
+    }
+    const compare=el('flight-compare').checked;
+    const paths=compare ? [...galaxyParticles.filter(p=>p!==selected),selected] : [selected];
+    for(const p of paths){
+      const focus=p===selected;
+      const offset=focus?0:((galaxyParticles.indexOf(p)%6)-2.5)*10;
+      const first=p.points[0];
+      p.targetX=x(p.points.at(-1).i);
+      p.switchX=p.switchIndex<0?null:x(p.switchIndex);
+      p.x=focus && progress<1 ? Math.min(cursor,p.targetX) : p.targetX;
       if (reduceMotion.matches) p.x = p.targetX;
-      p.dots = [];
-      p.y = null;
-      if(p.x < x(first.i)) continue;
-      const reached = p.switchX !== null && p.x >= p.switchX;
-      const tier = reached ? 'T2' : first.tier;
-      p.y = y(tier)+offset;
-      ctx.globalAlpha = focus ? 1 : .45;
+      const reached=p.switchX!==null && p.x >= p.switchX;
+      const inTurn=focus && reached && fraction<1;
+      const from=y(first.tier)+offset;
+      const tier=reached?'T2':first.tier;
+      p.y=inTurn ? from+(y('T2')-from)*vertical : y(tier)+offset;
+      p.dots=[];
+      ctx.globalAlpha=focus?1:.085;
+      ctx.lineCap='round';
+      ctx.lineWidth=focus?4:1;
       ctx.strokeStyle=colour(first.tier);
-      ctx.lineWidth=focus ? 3 : 1.5;
-      ctx.beginPath();
-      ctx.moveTo(x(first.i), y(first.tier)+offset);
+      ctx.beginPath();ctx.moveTo(x(first.i),from);
+      ctx.lineTo(reached?p.switchX:p.x,from);ctx.stroke();
       if(reached){
-        ctx.lineTo(p.switchX,y(first.tier)+offset);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.strokeStyle=colour(tier);
-        ctx.moveTo(p.switchX,y(first.tier)+offset);
-        ctx.lineTo(p.switchX,p.y);
+        ctx.strokeStyle=colour('T2');
+        ctx.beginPath();ctx.moveTo(p.switchX,from);
+        ctx.lineTo(p.switchX,p.y);ctx.lineTo(p.x,p.y);ctx.stroke();
+        if(focus && p.y-from>26){
+          const mid=(from+p.y)/2;
+          ctx.beginPath();ctx.moveTo(turn-7,mid-5);ctx.lineTo(turn,mid+2);ctx.lineTo(turn+7,mid-5);ctx.stroke();
+          const right=turn<w*.6;
+          ctx.textAlign=right?'left':'right';
+          ctx.fillStyle=colour('T2');
+          ctx.fillText('T1 → T2 · '+stages[p.switchIndex],turn+(right?17:-17),mid+5);
+          ctx.textAlign='center';
+        }
       }
-      ctx.lineTo(p.x,p.y);
-      ctx.stroke();
       for(const pt of p.points){
-        if(x(pt.i)>p.x) continue;
-        ctx.beginPath();
-        p.dots.push({x:x(pt.i),y:y(pt.tier)+offset});
-        ctx.arc(x(pt.i),y(pt.tier)+offset,focus?6:3,0,2*Math.PI);
-        ctx.fillStyle=colour(pt.tier);ctx.fill();
+        const px=x(pt.i),py=y(pt.tier)+offset;
+        const visited=px<=p.x && !(inTurn && pt.i===p.switchIndex);
+        if(visited)p.dots.push({x:px,y:py});
+        ctx.beginPath();ctx.arc(px,py,focus?7:3,0,2*Math.PI);
+        ctx.fillStyle='#09131c';ctx.fill();
+        ctx.lineWidth=focus?3:1;ctx.strokeStyle=visited?colour(pt.tier):'#526573';ctx.stroke();
+        if(focus && visited){
+          ctx.fillStyle=colour(pt.tier);ctx.fillText(pt.tier,px,py+27);
+        }
       }
-      ctx.beginPath();ctx.arc(p.x,p.y,focus?10:5,0,2*Math.PI);
-      ctx.fillStyle=colour(tier);ctx.fill();
       if(focus){
-        ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();
-        ctx.fillStyle='#08131a';ctx.beginPath();ctx.arc(p.x,p.y,4,0,2*Math.PI);ctx.fill();
+        ctx.save();ctx.shadowBlur=16;ctx.shadowColor=colour(tier);
+        ctx.beginPath();ctx.arc(p.x,p.y,9,0,2*Math.PI);
+        ctx.fillStyle=colour(tier);ctx.fill();
+        ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();ctx.restore();
       }
       ctx.globalAlpha=1;
     }
@@ -2036,7 +2073,9 @@ new ResizeObserver(runGalaxyLoop).observe(galaxyCanvas);
 galaxyCanvas.addEventListener('click', e=>{
   const box=galaxyCanvas.getBoundingClientRect();
   const distance=p=>Math.min(...[p,...p.dots].map(dot=>Math.hypot(dot.x-e.clientX+box.left,dot.y-e.clientY+box.top)));
-  const near=galaxyParticles.filter(p=>p.dots && p.y!==null).sort((a,b)=>distance(a)-distance(b))[0];
+  const selected=galaxyParticles[choose.selectedIndex];
+  const near=selected && selected.dots && distance(selected)<17 ? selected :
+    el('flight-compare').checked && galaxyParticles.filter(p=>p.dots && p.y!==null).sort((a,b)=>distance(a)-distance(b))[0];
   if(near && distance(near)<17) location.href=near.link.href;
 });
 

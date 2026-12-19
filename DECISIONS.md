@@ -592,3 +592,7 @@ The optional lab-identities overlay reserves separate internal peer addresses fo
 ## 2026-12-19 - Mission Control service status
 
 Use the running gatekeeper's profile for the service strip because stored decisions may span profiles. In Compose, READY means the internal Cowrie listener returned an SSH greeting. This check sends no credentials and does not verify the published edge port or a complete login. Other deployments keep the unchecked indicator.
+
+## 2026-12-19 - Dashboard replay and figure focus
+
+Mission Control isolates the selected session because overlapping paths hid the switch. Playback holds the recorded stage during a tier change, with illustrative timing. Comparison remains optional. Expand uses a modal dialog to preserve the interactive panel in embedded browsers without requiring fullscreen permission.
