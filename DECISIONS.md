@@ -584,3 +584,7 @@ Replace the helix with a five-slot projected glass archive. The dock uses a shar
 ## 2026-12-19 - LAB_DEMO command boundary
 
 Use the profile returned by the gatekeeper to dispatch S5 once at the command threshold in config/policy_lab.yaml. Repeated S5 decisions from command two onward made it ambiguous which decision changed the tier. DEFAULT retains its existing dispatch behaviour.
+
+## 2026-12-19 - Docker lab visitor identity
+
+The optional lab-identities overlay reserves separate internal peer addresses for edge and lab-relay. Dynamic allocation let a new relay inherit an old peer's history. LAB_VISITOR_PORT selects the alternate loopback port if the default is occupied. Each listener represents one scripted visitor across connections. Client addresses remain hidden, and existing decision history stays intact.

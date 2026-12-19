@@ -1,18 +1,32 @@
-# Optional scripted lab identities: sensor observes edge or lab-relay as its peer.
+# Two scripted peers on an internal documentation subnet. Reserve their addresses
+# outside the dynamic pool so a container restart cannot exchange visitor histories.
+networks:
+  internal_honeypot_net:
+    internal: true
+    ipam:
+      config:
+        - subnet: 192.0.2.0/27
+          ip_range: 192.0.2.16/28
 services:
   edge:
+    networks:
+      internal_honeypot_net:
+        ipv4_address: 192.0.2.2
+      publish_net: {}
     environment:
       EDGE_LAB_MODE: two-listeners
     depends_on: [lab-relay]
     ports:
-      - "127.0.0.1:2223:2223"
+      - "127.0.0.1:${LAB_VISITOR_PORT:-2223}:2223"
   lab-relay:
     build:
       context: ..
       dockerfile: infra/Dockerfile.edge
     environment:
       EDGE_LAB_MODE: relay
-    networks: [internal_honeypot_net]
+    networks:
+      internal_honeypot_net:
+        ipv4_address: 192.0.2.3
     user: "10001:10001"
     read_only: true
     cap_drop: [ALL]
