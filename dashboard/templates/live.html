@@ -1785,7 +1785,7 @@ const TOUR_STEPS = 5;
 const MAX_RECENT_SESSIONS = 50;
 
 const el = id => document.getElementById(id);
-let data = null, signature = '', galaxySignature = '';
+let data = null, signature = '', galaxySignature = '', chartSnapshot = '';
 let galaxyAnimationId = null;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 reduceMotion.addEventListener('change', runGalaxyLoop);
@@ -2346,8 +2346,6 @@ function render() {
     (filter === 'all' || s.reached_t2 === (filter === 'yes'))
   );
 
-  renderTransitions(sessions);
-
   const stamp = JSON.stringify(visible);
   if (stamp === signature) return;
   signature = stamp;
@@ -2450,7 +2448,14 @@ async function poll() {
     data = await res.json();
     // The API groups sessions in first-seen order. Keep each decision history chronological.
     if (Array.isArray(data.sessions)) data.sessions.reverse();
-    renderSummary(data.summary);
+    const nextCharts = JSON.stringify([data.sessions,data.summary,data.status]);
+    if(nextCharts !== chartSnapshot){
+      renderSummary(data.summary);
+      renderActivitySparkline(data.sessions || []);
+      renderTransitions(data.sessions || []);
+      render();
+      chartSnapshot = nextCharts;
+    }
 
     const meta = data.metadata || {};
     const banner = el('banner');
@@ -2503,11 +2508,6 @@ async function poll() {
       galaxySignature = nextGalaxy;
     }
 
-
-    // Update Sparkline
-    renderActivitySparkline(data.sessions || []);
-
-    render();
 
     // Live Gatekeeper verified via same-origin probe
     const dotGk = el('dot-gk');
@@ -2566,6 +2566,10 @@ async function poll() {
       statusDash.style.color = 'var(--invalid)';
     }
     signature = '';
+    chartSnapshot = '';
+    el('status-cowrie').textContent = 'Health unknown';
+    el('dot-cowrie').className = 'status-dot neutral';
+    el('policy-profile-badge').textContent = 'UNKNOWN';
     el('status').textContent = data ? 'Connection lost · showing last update' : 'API unavailable';
     el('empty').textContent = 'NO DATA · Failed to connect to /api/sessions.';
     el('status-gk').textContent = 'Health unknown';

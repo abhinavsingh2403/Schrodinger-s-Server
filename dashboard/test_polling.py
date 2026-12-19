@@ -16,6 +16,16 @@ def test_newest_sessions_lead_both_views_without_reversing_decisions():
     assert "newest = follow.checked && matchingSessions()[0]" in shell
 
 
+def test_refresh_preserves_charts_and_pinned_sessions():
+    live = (TEMPLATES / "live.html").read_text(encoding="utf-8")
+    shell = (TEMPLATES / "page_shell.html").read_text(encoding="utf-8")
+    assert "if(nextCharts !== chartSnapshot)" in live
+    assert "el('status-cowrie').textContent = 'Health unknown'" in live
+    assert "sessions.find(s => s.session_id === activeSessionId)" in shell
+    assert "pendingRefresh && !isPlaying" in shell
+    assert "revealActivePage()" in (TEMPLATES / "observatory.html").read_text(encoding="utf-8")
+
+
 def test_polling_pauses_and_backs_off():
     for template in ("index.html", "live.html"):
         source = (TEMPLATES / template).read_text(encoding="utf-8")

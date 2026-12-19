@@ -528,6 +528,11 @@ body.presentation-mode .kpi-value { font-size: 36px; }
 .grid-forensics .tools{flex-wrap:wrap;gap:8px}
 .grid-forensics .scroll{max-height:60vh}
 .grid-forensics .tools>*{max-width:100%;overflow-wrap:anywhere}
+.grid-forensics label.tools input[type=checkbox]{width:17px;min-width:17px;height:17px;accent-color:var(--accent)}
+.grid-forensics label.tools{align-items:center;cursor:pointer;overflow:visible}
+@media(max-width:600px){
+  .grid-forensics .card>.tools:is(div)>:is(input,select){width:100%;min-width:0}
+}
 #forensics-scrubber-box{--lite:#80e2ce;--rich:#ffc481;min-width:0;margin-top:14px}
 .replay-heading{display:flex;align-items:center;flex-wrap:wrap;gap:14px;font-size:13px}
 .replay-heading strong{margin-right:auto;font-size:16px}
@@ -2038,7 +2043,7 @@ async function initSession() {
         inspectorBody.replaceChildren(el('p', 'NO DATA', 'muted'));
         return;
       }
-      const sessMeta = sessions.find(x => x.session_id === sessionId) || {};
+      const sessMeta = sessions.find(x => x.session_id === sessionId) || res.body?.data || res.body || {};
       currentSessionMeta = sessMeta;
       const visitorId = sessMeta.visitor_id || 'UNKNOWN';
       const returningVisitor = sessMeta.returning_visitor || false;
@@ -2235,11 +2240,14 @@ async function initSession() {
 
   content.replaceChildren(container);
 
+  let pendingRefresh = false;
   function showLatest() {
     const newest = follow.checked && matchingSessions()[0];
-    if (newest && (newest.session_id !== activeSessionId ||
-        JSON.stringify(newest.decisions) !== JSON.stringify(currentSessionMeta?.decisions))) {
-      loadTimeline(newest.session_id);
+    const selected = newest || sessions.find(s => s.session_id === activeSessionId);
+    pendingRefresh = isPlaying;
+    if (!isPlaying && selected && (selected.session_id !== activeSessionId ||
+        JSON.stringify(selected.decisions) !== JSON.stringify(currentSessionMeta?.decisions))) {
+      loadTimeline(selected.session_id);
     } else {
       renderSessionList();
     }
@@ -2263,6 +2271,8 @@ async function initSession() {
         else sessions = sData.sessions.slice().reverse();
         if (initial && urlParamId) loadTimeline(urlParamId);
         else showLatest();
+      } else if(pendingRefresh && !isPlaying) {
+        showLatest();
       }
       const status = `${sessions.length} ${demo ? "demo" : "recorded"} sessions · Newest first · Refresh every 2s`
         + (sData.recent_decision_limit ? ` (latest ${sData.recent_decision_limit} decisions)` : '');

@@ -188,7 +188,8 @@
   }
   body .eyebrow-bar {
     display: inline-flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    max-width: 100%;
     align-items: stretch;
     width: fit-content;
     border: 1px solid rgba(255, 255, 255, 0.14);
@@ -611,6 +612,18 @@ function initObservatory() {
   const activeLink = navLinks.find(link => link.classList.contains('active') || link.getAttribute('aria-current') === 'page');
   const activeHref = activeLink ? (activeLink.getAttribute('href') || window.location.pathname) : window.location.pathname;
 
+  function revealActivePage(){
+    const link=nav.querySelector('a[aria-current="page"]');
+    if(!link)return;
+    for(let box=link.parentElement;box && box!==nav;box=box.parentElement){
+      if(box.scrollWidth<=box.clientWidth || !['auto','scroll'].includes(getComputedStyle(box).overflowX))continue;
+      const item=link.getBoundingClientRect(), bounds=box.getBoundingClientRect();
+      if(item.left<bounds.left || item.right>bounds.right){
+        box.scrollLeft += item.left-bounds.left-(bounds.width-item.width)/2;
+      }
+      break;
+    }
+  }
   function syncNavPadding() {
     if (document.body.classList.contains('presentation-mode')) return;
     const h = nav.getBoundingClientRect().height;
@@ -634,7 +647,7 @@ function initObservatory() {
       return false;
     }
     syncNavPadding();
-    requestAnimationFrame(syncNavPadding);
+    requestAnimationFrame(()=>{syncNavPadding();revealActivePage();});
     return true;
   }
 
@@ -658,9 +671,13 @@ function initObservatory() {
 
   syncNavPadding();
   requestAnimationFrame(syncNavPadding);
-  window.addEventListener('resize', () => { requestAnimationFrame(syncNavPadding); }, { passive: true });
+  let navFrame;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(navFrame);
+    navFrame=requestAnimationFrame(()=>{syncNavPadding();revealActivePage();});
+  }, { passive: true });
   if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(syncNavPadding).catch(() => {});
+    document.fonts.ready.then(()=>{syncNavPadding();revealActivePage();}).catch(() => {});
   }
 
   document.addEventListener('click', (e) => {
