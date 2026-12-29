@@ -548,22 +548,24 @@ body.presentation-mode .kpi-value { font-size: 36px; }
 .scrubber-stage-node[data-tier=T1]{--ink:var(--lite);--lane:68%}
 .scrubber-stage-node[data-tier=T2]{--ink:var(--rich);--lane:32%}
 .scrubber-stage-node[aria-pressed=true]::before,.scrubber-stage-node:hover::before{
-  content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(currentColor,transparent 88%);color:var(--ink);opacity:.12
+  content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(currentColor,transparent 88%);color:var(--ink);opacity:.12;transition:opacity .45s cubic-bezier(.22,1,.36,1)
 }
-.scrubber-stage-node strong{font-size:15px;color:#c5d6e1}
+.scrubber-stage-node strong{font-size:15px;color:#c5d6e1;transition:color .35s ease}
 .scrubber-stage-node[aria-pressed=true] strong{color:var(--ink)}
 .scrubber-stage-node small{font:12px/1.4 ui-monospace,monospace;color:#c4d4e1}
 .grid-forensics .scrubber-node-dot{
   position:absolute;z-index:2;top:var(--lane);left:50%;transform:translate(-50%,-50%);
-  width:40px;height:40px;font:700 14px ui-monospace,monospace;color:var(--ink);border-color:var(--ink);background:#0b1c29
+  width:40px;height:40px;font:700 14px ui-monospace,monospace;color:var(--ink);border-color:var(--ink);background:#0b1c29;
+  transition:background-color .42s cubic-bezier(.22,1,.36,1),color .35s ease,box-shadow .48s cubic-bezier(.22,1,.36,1),transform .42s cubic-bezier(.22,1,.36,1),border-color .35s ease
 }
 .grid-forensics .scrubber-node-dot.active{background:var(--ink);color:#07141b;box-shadow:0 0 0 5px #ffffff1c,0 0 24px color-mix(in srgb,var(--ink) 35%,transparent)}
-.replay-arc{position:absolute;left:-50%;top:0;width:100%;height:100%;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;pointer-events:none}
+.replay-arc{position:absolute;left:-50%;top:0;width:100%;height:100%;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;pointer-events:none;transition:opacity .45s ease}
 .replay-arc path{vector-effect:non-scaling-stroke}
 .scrubber-stage-node{container-type:inline-size}
 .replay-arrow{position:absolute;left:0;top:var(--mid);width:10px;height:10px;pointer-events:none;
   border:solid var(--ink);border-width:3px 3px 0 0;
-  transform:translate(-50%,-50%) rotate(calc(45deg + atan2(var(--rise),63cqw)))}
+  transform:translate(-50%,-50%) rotate(calc(45deg + atan2(var(--rise),63cqw)));
+  transition:opacity .45s ease}
 .scrubber-stage-node.future .replay-arrow{opacity:.55}
 .scrubber-stage-node.future .replay-arc{stroke-dasharray:5 7;opacity:.45}
 .scrubber-stage-node.future .scrubber-node-dot{border-style:dotted}
@@ -576,10 +578,10 @@ body.presentation-mode .kpi-value { font-size: 36px; }
 #forensics-scrubber-box .replay-controls button:disabled{opacity:.5;cursor:default}
 #escalation-callout{flex-wrap:wrap;gap:8px;line-height:1.5;font-size:13px}
 @media(prefers-reduced-motion:no-preference){
-  .scrubber-stage-node.advancing .replay-arrow{animation:draw-hop var(--hop) ease-out}
-  .scrubber-stage-node.advancing .active{animation:receive-hop .32s var(--hop) ease-out}
-  @keyframes draw-hop{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
-  @keyframes receive-hop{50%{transform:translate(-50%,-50%) scale(1.16)}}
+  .scrubber-stage-node.advancing .replay-arrow{animation:draw-hop var(--hop) cubic-bezier(.22,1,.36,1)}
+  .scrubber-stage-node.advancing .active{animation:receive-hop .52s var(--hop) cubic-bezier(.22,1,.36,1)}
+  @keyframes draw-hop{from{opacity:0;scale:.72}to{opacity:1;scale:1}}
+  @keyframes receive-hop{50%{transform:translate(-50%,-50%) scale(1.1)}}
 }
 @media(max-width:600px){
   #forensics-scrubber-box{padding:10px!important}
@@ -1794,14 +1796,14 @@ async function initSession() {
   const speedBtn = el('button', '1×', 'btn');
   speedBtn.type = 'button';
   speedBtn.setAttribute('aria-label', 'Playback speed 1×. Switch to 2×');
-  let playbackSpeed = 1600; // ms per step
+  let playbackSpeed = 2600; // ms per step
   speedBtn.addEventListener('click', () => {
     const resume = isPlaying;
     if (resume) playBtn.click();
-    playbackSpeed = playbackSpeed === 1600 ? 800 : 1600;
+    playbackSpeed = playbackSpeed === 2600 ? 1300 : 2600;
     if (resume) playBtn.click();
-    speedBtn.textContent = playbackSpeed === 800 ? '2×' : '1×';
-    speedBtn.setAttribute('aria-label', 'Playback speed ' + speedBtn.textContent + '. Switch to ' + (playbackSpeed === 800 ? '1×' : '2×'));
+    speedBtn.textContent = playbackSpeed === 1300 ? '2×' : '1×';
+    speedBtn.setAttribute('aria-label', 'Playback speed ' + speedBtn.textContent + '. Switch to ' + (playbackSpeed === 1300 ? '1×' : '2×'));
   });
 
   scrubberBox.appendChild(scrubberTitleRow);
@@ -3606,6 +3608,8 @@ async function initLab() {
 
   let gkStatus = 'NOT CHECKED';
   let gkBadgeClass = 'badge';
+  let sensorLabel = 'NOT CHECKED (SSH protocol requires probe)';
+  let sensorBadgeClass = 'badge';
   try {
     const gkRes = await fetchJson('/api/gatekeeper/health');
     const gkBody = gkRes ? gkRes.body : null;
@@ -3618,6 +3622,13 @@ async function initLab() {
     } else {
       gkStatus = 'UNKNOWN';
       gkBadgeClass = 'badge';
+    }
+    if (gkBody && gkBody.sensor_status === 'READY') {
+      sensorLabel = 'ACTIVE (SSH banner verified)';
+      sensorBadgeClass = 'badge done';
+    } else if (gkBody && gkBody.sensor_status === 'UNAVAILABLE') {
+      sensorLabel = 'UNAVAILABLE';
+      sensorBadgeClass = 'badge invalid';
     }
   } catch (e) {
     gkStatus = 'UNAVAILABLE';
@@ -3634,7 +3645,7 @@ async function initLab() {
   const dashBadgeClass = dashOk ? 'badge done' : 'badge invalid';
 
   const comps = [
-    ['Cowrie Sensor', 'SSH deception listener & telemetry extractor', 'Local service', 'NOT CHECKED (SSH protocol requires probe)', 'badge'],
+    ['Cowrie Sensor', 'SSH deception listener & telemetry extractor', 'Local service', sensorLabel, sensorBadgeClass],
     ['Gatekeeper Policy Engine', 'Decision service (S1–S5 policy evaluation)', 'Local service', gkStatus, gkBadgeClass],
     ['SQLite Audit Store', 'Persistent append-only decision_log schema', 'Configured SQLite database', dbStatus, dbBadgeClass],
     ['Verification Dashboard', 'Offline research artifact inspector & telemetry UI', 'Local service', dashStatus, dashBadgeClass]

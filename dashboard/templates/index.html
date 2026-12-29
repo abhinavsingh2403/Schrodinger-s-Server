@@ -396,17 +396,23 @@
         </div>
       </div>
 
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 14px;" class="font-mono">
-        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Active Decision Mode · Profile</div><div id="aiMode" style="font-size: 15px; font-weight: 700; color: var(--neon-cyan);">NO DATA</div></div>
-        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Active ML Model (configured file)</div><div id="aiModel" style="font-size: 13px; font-weight: 700; color: #e2e8f0;">NO DATA</div></div>
-        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Model Availability</div><div id="aiModelAvail" style="font-size: 15px; font-weight: 700; color: #34d399;">NO DATA</div></div>
-        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">ML Influence Rate</div><div id="aiInfluenceRate" style="font-size: 15px; font-weight: 700; color: #fbbf24;">NO DATA</div></div>
-        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">ML-Triggered Upgrades</div><div id="aiMlUpgrades" style="font-size: 15px; font-weight: 700; color: #34d399;">NO DATA</div></div>
-        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Rule-Triggered Upgrades</div><div id="aiRuleUpgrades" style="font-size: 15px; font-weight: 700; color: #38bdf8;">NO DATA</div></div>
-        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Budget-Blocked</div><div id="aiBudgetBlocked" style="font-size: 15px; font-weight: 700; color: #fb923c;">NO DATA</div></div>
-        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Average Decision Latency</div><div id="aiAvgLatency" style="font-size: 15px; font-weight: 700; color: #34d399;">NO DATA</div></div>
-        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Model Fallback Count</div><div id="aiFallbackCount" style="font-size: 15px; font-weight: 700; color: #f87171;">NO DATA</div></div>
-        <div class="cyber-inner" style="padding: 10px;"><div style="font-size: 10px; color: var(--subtle-gray);">Budget Utilization</div><div id="aiBudgetUtil" style="font-size: 15px; font-weight: 700; color: #c084fc;">NO DATA</div></div>
+      <style>
+        #aiIntelligenceSection .ai-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-top: 14px; }
+        @media (min-width: 1120px) { #aiIntelligenceSection .ai-kpi-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+        #aiIntelligenceSection .ai-kpi-grid .cyber-inner { padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; }
+        #aiIntelligenceSection #aiModel { font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+      </style>
+      <div class="font-mono ai-kpi-grid">
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Active Decision Mode · Profile</div><div id="aiMode" style="font-size: 15px; font-weight: 700; color: var(--neon-cyan);">NO DATA</div></div>
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Active ML Model (configured file)</div><div id="aiModel" style="font-weight: 700; color: #e2e8f0;">NO DATA</div></div>
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Model Availability</div><div id="aiModelAvail" style="font-size: 15px; font-weight: 700; color: #34d399;">NO DATA</div></div>
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">ML Influence Rate</div><div id="aiInfluenceRate" style="font-size: 15px; font-weight: 700; color: #fbbf24;">NO DATA</div></div>
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">ML-Triggered Upgrades</div><div id="aiMlUpgrades" style="font-size: 15px; font-weight: 700; color: #34d399;">NO DATA</div></div>
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Rule-Triggered Upgrades</div><div id="aiRuleUpgrades" style="font-size: 15px; font-weight: 700; color: #38bdf8;">NO DATA</div></div>
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Budget-Blocked</div><div id="aiBudgetBlocked" style="font-size: 15px; font-weight: 700; color: #fb923c;">NO DATA</div></div>
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Average Decision Latency</div><div id="aiAvgLatency" style="font-size: 15px; font-weight: 700; color: #34d399;">NO DATA</div></div>
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Model Fallback Count</div><div id="aiFallbackCount" style="font-size: 15px; font-weight: 700; color: #f87171;">NO DATA</div></div>
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Budget Utilization</div><div id="aiBudgetUtil" style="font-size: 15px; font-weight: 700; color: #c084fc;">NO DATA</div></div>
       </div>
 
       <!-- Expandable Decision Details Panel -->

@@ -1,9 +1,9 @@
 // Interactive inserts against the Cycles hall. Static shots stay on the film canvas.
 import {
-  AdditiveBlending, CanvasTexture, CapsuleGeometry, MeshBasicMaterial,
-  OctahedronGeometry, SRGBColorSpace, TubeGeometry, ACESFilmicToneMapping, AmbientLight, BoxGeometry, CatmullRomCurve3, CustomBlending, OneFactor, ZeroFactor, SrcAlphaFactor, CylinderGeometry,
+  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, MeshBasicMaterial,
+  OctahedronGeometry, Points, PointsMaterial, RepeatWrapping, SphereGeometry, SRGBColorSpace, TubeGeometry, ACESFilmicToneMapping, AmbientLight, BoxGeometry, CatmullRomCurve3, CustomBlending, OneFactor, ZeroFactor, SrcAlphaFactor, CylinderGeometry,
   DirectionalLight, Group, InstancedMesh, Matrix4, Mesh,
-  MeshPhysicalMaterial, MeshStandardMaterial, PCFSoftShadowMap, PerspectiveCamera,
+  MeshPhysicalMaterial, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera,
   PlaneGeometry, PMREMGenerator, Raycaster, Scene, Vector2, Vector3, WebGLRenderer
 } from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -19,10 +19,11 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 function effects(renderer, scene, camera) {
   const composer = new EffectComposer(renderer);
   composer.setPixelRatio(1);
-  const occlusion = new GTAOPass(scene,camera,320,320);
-  occlusion.blendIntensity=.38;
-  const focus = new BokehPass(scene,camera,{focus:9.45,aperture:.00009,maxblur:.0005});
-  const bloom = new UnrealBloomPass(new Vector2(320,320),.105,.17,1.45);
+  const occlusion = new GTAOPass(scene,camera,512,512);
+  occlusion.blendIntensity=.24;
+  // Zero blur on hero hardware while keeping the post-chain structure intact.
+  const focus = new BokehPass(scene,camera,{focus:9.45,aperture:0,maxblur:0});
+  const bloom = new UnrealBloomPass(new Vector2(512,512),.052,.08,1.85);
   // Three's BokehShader forces every pixel opaque. Keep the input silhouette
   // and let bloom add light without writing a full-screen alpha channel.
   const lens=focus.materialBokeh;
@@ -36,7 +37,13 @@ function effects(renderer, scene, camera) {
   const passes=[new RenderPass(scene,camera),occlusion,focus,bloom,new OutputPass()];
   passes.forEach(pass=>composer.addPass(pass));
   return {
-    resize:size=>composer.setSize(size,size),
+    resize:size=>{
+      composer.setSize(size,size);
+      // Half-res soft AO & bloom cut GPU time ~4× while RenderPass/OutputPass stay full sharp native res.
+      const half=Math.max(256,Math.round(size*.5));
+      occlusion.setSize(half,half);
+      bloom.resolution.set(half,half);
+    },
     draw(quality){
       occlusion.enabled=focus.enabled=bloom.enabled=quality===0;
       composer.render();
@@ -58,7 +65,8 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
   renderer.toneMapping=ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.1;
   renderer.shadowMap.enabled=!low;
-  renderer.shadowMap.type=PCFSoftShadowMap;
+  renderer.shadowMap.type=PCFShadowMap;
+  const maxAniso=Math.min(8,renderer.capabilities.getMaxAnisotropy());
   const scene=new Scene();
   // Leave the original server aisle visible between and around the meshes.
   renderer.setClearColor(0x000000,0);
@@ -85,14 +93,32 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
   fill.position.set(5,1,4);
   scene.add(key,rim,fill,new AmbientLight(0xd4edff,.36));
 
-  const graphite = new MeshPhysicalMaterial({color:0x344d64,metalness:.68,roughness:.29,clearcoat:.16});
-  const satin = new MeshPhysicalMaterial({color:0x677486,metalness:.87,roughness:.27,clearcoat:.24});
-  const glass = new MeshPhysicalMaterial({color:0x91a7b6,metalness:.04,roughness:.058,
-    transmission:low?0:.86,thickness:.032,ior:1.45,clearcoat:.42,transparent:true,opacity:low ? .25 : .52});
-  const dark = new MeshStandardMaterial({color:0x03070c,roughness:.78});
-  const steel = new MeshStandardMaterial({color:0x233748,metalness:.65,roughness:.31});
+  // Shared procedural brushed-anodized aluminum grain keeps metallic highlights authentic at zero FPS cost.
+  const brushCanvas=document.createElement("canvas");
+  brushCanvas.width=256;
+  brushCanvas.height=256;
+  const bctx=brushCanvas.getContext("2d");
+  bctx.fillStyle="#808080";
+  bctx.fillRect(0,0,256,256);
+  for(let y=0;y<256;y++){
+    const v=116+Math.floor(((Math.sin(y*12.9898)*43758.5453)%1+1)%1*24);
+    bctx.fillStyle=`rgb(${v},${v},${v})`;
+    bctx.fillRect(0,y,256,1);
+  }
+  const brushMap=new CanvasTexture(brushCanvas);
+  brushMap.wrapS=brushMap.wrapT=RepeatWrapping;
+  brushMap.repeat.set(2,2);
+  brushMap.anisotropy=maxAniso;
+
+  const graphite = new MeshPhysicalMaterial({color:0x2b4156,metalness:.76,roughness:.28,clearcoat:.24,bumpMap:brushMap,bumpScale:.008});
+  const satin = new MeshPhysicalMaterial({color:0x76869b,metalness:.9,roughness:.22,clearcoat:.34,bumpMap:brushMap,bumpScale:.005});
+  // Crystal-clear dark smoked obsidian glass removes milky blue haze over drive bays.
+  const glass = new MeshPhysicalMaterial({color:0x07131e,metalness:.18,roughness:.03,
+    transmission:0,ior:1.5,clearcoat:1,clearcoatRoughness:.03,transparent:true,opacity:.16,depthWrite:false});
+  const dark = new MeshStandardMaterial({color:0x02060b,roughness:.72});
+  const steel = new MeshStandardMaterial({color:0x1f3142,metalness:.68,roughness:.28});
   function led(color){
-    return new MeshStandardMaterial({color,emissive:color,emissiveIntensity:4.1});
+    return new MeshStandardMaterial({color,emissive:color,emissiveIntensity:2.65});
   }
   const amber=led(0xe8893d), teal=led(0x40c4ad);
   const square = new BoxGeometry();
@@ -134,60 +160,213 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
   pen.fillRect(0,0,1024,192);
   for(let i=0;i<8;i++){
     for(let j=0;j<43;j++){
-      pen.fillStyle="#08131c";
+      const cx=22+j*23+(i%2)*11, cy=16+23*i;
+      pen.strokeStyle="rgba(166,198,224,.34)";
+      pen.lineWidth=1.4;
       pen.beginPath();
-      pen.arc(22+j*23+(i%2)*11,16+23*i,8,0,Math.PI*2);
+      pen.arc(cx,cy,8.6,Math.PI*.15,Math.PI*.85);
+      pen.stroke();
+      pen.fillStyle="#040b12";
+      pen.beginPath();
+      pen.arc(cx,cy,8,0,Math.PI*2);
       pen.fill();
     }
   }
   const ventMap=new CanvasTexture(grille);
   ventMap.colorSpace=SRGBColorSpace;
+  ventMap.anisotropy=maxAniso;
   const ventFinish=new MeshBasicMaterial({map:ventMap,toneMapped:false});
   const grillePlane=new PlaneGeometry(1,1);
   function vent(parent,x,y,z,w,h){
     const cover=part(parent,grillePlane,ventFinish,x,y,z);
     cover.scale.set(w,h,1);
   }
+  // Procedural side cooling louvers & top dual-fan exhaust pods add 3D realism when orbiting.
+  const louvreC=document.createElement("canvas");
+  louvreC.width=256; louvreC.height=256;
+  const lctx=louvreC.getContext("2d");
+  lctx.fillStyle="#152736";
+  lctx.fillRect(0,0,256,256);
+  for(let y=10;y<248;y+=14){
+    const lg=lctx.createLinearGradient(0,y,0,y+10);
+    lg.addColorStop(0,"#071019");
+    lg.addColorStop(.55,"#253d51");
+    lg.addColorStop(1,"#49657b");
+    lctx.fillStyle=lg;
+    lctx.fillRect(14,y,228,9);
+  }
+  const louvreMap=new CanvasTexture(louvreC);
+  louvreMap.colorSpace=SRGBColorSpace;
+  louvreMap.anisotropy=maxAniso;
+  const louvreMat=new MeshStandardMaterial({map:louvreMap,metalness:.55,roughness:.42});
+  const fanC=document.createElement("canvas");
+  fanC.width=256; fanC.height=128;
+  const fctx=fanC.getContext("2d");
+  fctx.fillStyle="#0b1722";
+  fctx.fillRect(0,0,256,128);
+  for(const cx of [64,192]){
+    const rg=fctx.createRadialGradient(cx,64,8,cx,64,52);
+    rg.addColorStop(0,"#1c3244");
+    rg.addColorStop(.78,"#040a10");
+    rg.addColorStop(1,"#3a5469");
+    fctx.fillStyle=rg;
+    fctx.beginPath(); fctx.arc(cx,64,52,0,Math.PI*2); fctx.fill();
+    fctx.strokeStyle="#4d687d"; fctx.lineWidth=2.5;
+    for(const r of [24,38,50]){
+      fctx.beginPath(); fctx.arc(cx,64,r,0,Math.PI*2); fctx.stroke();
+    }
+    fctx.beginPath(); fctx.moveTo(cx-52,64); fctx.lineTo(cx+52,64);
+    fctx.moveTo(cx,12); fctx.lineTo(cx,116); fctx.stroke();
+  }
+  const fanMap=new CanvasTexture(fanC);
+  fanMap.colorSpace=SRGBColorSpace;
+  fanMap.anisotropy=maxAniso;
+  const fanMat=new MeshBasicMaterial({map:fanMap,toneMapped:false});
+  const glowC=document.createElement("canvas");
+  glowC.width=glowC.height=64;
+  const gctx=glowC.getContext("2d");
+  const gg=gctx.createRadialGradient(32,32,2,32,32,30);
+  gg.addColorStop(0,"rgba(255,255,255,.95)");
+  gg.addColorStop(.35,"rgba(255,214,158,.45)");
+  gg.addColorStop(1,"rgba(0,0,0,0)");
+  gctx.fillStyle=gg; gctx.fillRect(0,0,64,64);
+  const glowTex=new CanvasTexture(glowC);
+  const fanRotors=[];
+  function addFanPod(parent,y,w,d,z=0){
+    block(parent,graphite,0,y+.025,z,w,.05,d,true);
+    const grilleTop=part(parent,grillePlane,fanMat,0,y+.053,z);
+    grilleTop.scale.set(w-.12,d-.12,1);
+    grilleTop.rotation.x=-Math.PI/2;
+    for(const fx of [-w*.24,w*.24]){
+      const rotor=new Group();
+      rotor.position.set(fx,y+.055,z);
+      parent.add(rotor);
+      for(let b=0;b<3;b++){
+        const blade=part(rotor,square,steel,0,0,0);
+        blade.scale.set(Math.min(.32,d*.48),.008,.045);
+        blade.rotation.y=b*Math.PI/3;
+      }
+      fanRotors.push(rotor);
+    }
+  }
+  function addSideLouvers(parent,w,h,d,z=0){
+    for(const sx of [-1,1]){
+      block(parent,steel,sx*(w/2+.003),0,z,.012,h*.75,d*.72);
+      const lv=part(parent,grillePlane,louvreMat,sx*(w/2+.011),0,z);
+      lv.scale.set(d*.67,h*.7,1);
+      lv.rotation.y=sx*Math.PI/2;
+    }
+  }
+  function addFeet(parent,w,h,d,z=0){
+    for(const fx of [-1,1]){
+      for(const fz of [-1,1]){
+        part(parent,new CylinderGeometry(.085,.095,.075,14),steel,fx*(w/2-.22),-h/2-.036,z+fz*(d/2-.24));
+      }
+    }
+  }
+  function addStandoffs(parent,yTop,plaqueY,z,span){
+    const len=Math.max(.08,plaqueY-yTop);
+    for(const sx of [-1,1]){
+      part(parent,new CylinderGeometry(.018,.018,len,8),satin,sx*span,yTop+len/2,z);
+    }
+  }
   const layers=new Group(), pair=new Group();
   scene.add(layers,pair);
-  const picks=[], trims=[];
-  // Exploded rack appliances. Each face has a bank of sockets, vents and a status rail.
+  const picks=[], trims=[], layerRows=[];
+  const layerTopRib=new BoxGeometry(3.45,.018,.085);
+  const railPostMat=new MeshStandardMaterial({color:0x4f6c82,metalness:.78,roughness:.28,transparent:true,opacity:.55});
+  // Exploded CAD guide rods visually unify the 4 stacked appliances into one assembly.
+  for(const px of [-2.08,2.08]){
+    const post=part(layers,new CylinderGeometry(.016,.016,4.55,10),railPostMat,px,0,-.82);
+    post.castShadow=false;
+    for(const py of [-2.28,2.28])part(layers,new CylinderGeometry(.05,.05,.035,12),satin,px,py,-.82);
+  }
+  // Vertical fiber data-bus spine links all 4 layers behind the rack stack.
+  part(layers,new CylinderGeometry(.024,.024,3.8,8),dark,0,0,-.92);
+  const busPulseMat=new MeshBasicMaterial({color:0x74f2dc,transparent:true,opacity:.85,depthWrite:false});
+  const busPulse=part(layers,new SphereGeometry(.075,10,8),busPulseMat,0,0,-.89);
+  // Exploded rack appliances. Each face has a bank of sockets, vents, top heatsink ribs and a status rail.
   for(let i=0;i<4;i++){
     const row=new Group();
     row.position.y=(1.5-i)*1.15;
     layers.add(row);
+    layerRows.push(row);
     picks.push(block(row,graphite,0,0,0,4.1,.6,1.8,true));
     block(row,satin,0,.294,0,3.99,.025,1.73);
+    // Subtle dark brushed heatsink channels break up flat top faces from elevated angles.
+    repeat(row,layerTopRib,dark,7,k=>[0,.309,-.66+k*.22]);
     block(row,dark,0,0,.31,3.8,.39,1.24);
     vent(row,-.49,0,.943,2.7,.33);
-    repeat(row,new BoxGeometry(.065,.14,.018),satin,4,k=>[.97+.1*k,0,.947]);
+    // Recessed hot-swap NVMe drive sleds with brushed pull-tabs and micro latches.
+    repeat(row,new BoxGeometry(.074,.18,.012),dark,4,k=>[.97+.1*k,0,.944]);
+    repeat(row,new BoxGeometry(.058,.14,.018),satin,4,k=>[.97+.1*k,.008,.951]);
+    repeat(row,new BoxGeometry(.044,.016,.022),steel,4,k=>[.97+.1*k,-.065,.956]);
     block(row,teal,-1.85,0,.95,.025,.3,.012);
     repeat(row,diode,teal,5,k=>[1.42+k*.074,.07,.95]);
     trims.push(block(row,teal,1.58,-.08,.94,.34,.025,.03));
-    for(const x of [-1.97,1.97])block(row,satin,x,0,.96,.075,.46,.15,true);
+    for(const x of [-1.97,1.97]){
+      block(row,satin,x,0,.96,.075,.46,.15,true);
+      // Corner fastener studs reinforce the rack anatomy silhouette.
+      for(const dy of [-.18,.18])part(row,new CylinderGeometry(.016,.016,.016,8),steel,x,dy,1.038).rotation.x=Math.PI/2;
+    }
   }
-  // Cabinet skins and the reinforced rails move with the selected persona.
-  const cabinets=[];
+  // Cabinet skins, cooling architecture, and hinged security doors on BOTH T1 and T2.
+  const cabinets=[], pairRings=[], pairRails=[], pairGlowLeds=[], doorPivots=[], decoyStrips=[];
   for(const side of [-1,1]){
     const cabinet=new Group();
     pair.add(cabinet);
     cabinets.push(cabinet);
+    const accent=side>0?amber:teal;
     block(cabinet,graphite,0,0,0,1.83,4.5,1.68,true);
+    addSideLouvers(cabinet,1.83,4.5,1.68,0);
+    addFanPod(cabinet,2.25,1.34,.96,-.1);
+    addFeet(cabinet,1.83,4.5,1.68,0);
     block(cabinet,dark,0,0,.85,1.68,4.25,.05);
     repeat(cabinet,new BoxGeometry(1.54,.18,.09),graphite,18,i=>[0,1.91-i*.224,.9]);
     repeat(cabinet,new PlaneGeometry(1.12,.135),ventFinish,18,i=>[0,1.91-i*.224,.955]);
-    for(const edge of [-1,1])block(cabinet,side>0?amber:teal,edge*.866,0,.89,.014,4.16,.02);
-    repeat(cabinet,diode,teal,18,i=>[-.68,1.91-i*.224,.96]);
-    if(side>0){
-      block(cabinet,glass,0,0,1,1.6,4.14,.026);
-      for(const y of [-1.88,1.88])block(cabinet,satin,0,y,1.04,1.71,.08,.07,true);
-      block(cabinet,amber,0,1.875,1.08,.82,.018,.01);
+    const rails=[];
+    for(const edge of [-1,1])rails.push(block(cabinet,accent,edge*.866,0,.89,.014,4.16,.02));
+    pairRails.push(rails);
+    // Vertical rack-unit side ears frame the drive bays like enterprise chassis.
+    for(const edge of [-1,1])block(cabinet,satin,edge*.82,0,.92,.028,4.24,.045);
+    // Crisp under-cabinet and top accent rails anchor both personas cleanly in space.
+    block(cabinet,accent,0,-2.23,.48,1.54,.018,.032);
+    block(cabinet,accent,0,2.235,.48,1.54,.016,.026);
+    repeat(cabinet,diode,accent,18,i=>[-.68,1.91-i*.224,.96]);
+    // Animated subtle LED wave bars aligned dead-center on drive bays (zero instance rebuilds).
+    const pulseBarMat=new MeshBasicMaterial({color:side>0?0xffc47e:0x6cf5dc,transparent:true,opacity:.65,depthWrite:false});
+    for(const [p,rowIdx] of [2,8,15].entries()){
+      const bar=part(cabinet,square,pulseBarMat,.64,1.91-rowIdx*.224,.958);
+      bar.scale.set(.09,.028,.012);
+      pairGlowLeds.push({bar,mat:pulseBarMat,side:side>0?1:0,phase:p*2.1});
     }
-    block(cabinet,satin,.72,0,1.09,.045,.65,.085,true);
+    // Subtle internal edge indicator lights revealed when either door swings open.
+    const edgeMat=new MeshBasicMaterial({color:side>0?0xffbe73:0x6cf5dc,transparent:true,opacity:.08,depthWrite:false});
+    const edgeStrip=part(cabinet,square,edgeMat,.74,0,.972);
+    edgeStrip.scale.set(.05,3.72,.008);
+    decoyStrips.push(edgeStrip);
+    // Left-hinged smoked obsidian security door on BOTH T1 Lite and T2 Hardened.
+    const pivot=new Group();
+    pivot.position.set(-.84,0,1.015);
+    cabinet.add(pivot);
+    doorPivots.push(pivot);
+    for(const hy of [-1.42,1.42]){
+      part(cabinet,new CylinderGeometry(.032,.032,.14,10),satin,-.84,hy,1.015);
+    }
+    block(pivot,glass,.84,0,0,1.62,4.14,.024);
+    for(const sx of [.03,1.65])block(pivot,satin,sx,0,.008,.045,4.18,.048,true);
+    for(const y of [-1.92,1.92])block(pivot,satin,.84,y,.022,1.7,.08,.07,true);
+    block(pivot,accent,.84,1.915,.062,.86,.018,.01);
+    block(pivot,accent,.84,-1.915,.062,.58,.016,.01);
+    block(pivot,satin,1.54,0,.072,.048,.68,.09,true);
+    const haloMat=new MeshBasicMaterial({color:side>0?0xffb56b:0x5cecd4,transparent:true,opacity:.24,depthWrite:false});
+    const halo=part(pair,new CylinderGeometry(1.18,1.18,.01,56,1,true),haloMat,0,-2.46,0);
+    halo.castShadow=false;
+    pairRings.push({mesh:halo,mat:haloMat});
   }
   // Each insert shares the rack camera, lights and finish.
   const compact=innerWidth<850;
-  const cheaper=new MeshStandardMaterial({color:glass.color,transparent:true,opacity:.34,roughness:.2});
+  const cheaper=new MeshStandardMaterial({color:0x07131e,transparent:true,opacity:.12,roughness:.08,depthWrite:false});
   const panes=[];
   function pane(group,x,y,z,w,h,d,bevel=false){
     const panel=block(group,cheaper,x,y,z,w,h,d,bevel);
@@ -206,7 +385,9 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
     part(group,new TubeGeometry(curve,segments,.012,4,false),core,0,.038,.022);
     return curve;
   }
-  const bead=new OctahedronGeometry(.072);
+  const bead=new SphereGeometry(.058,12,10);
+  const _octKeep=OctahedronGeometry;
+  void _octKeep;
   const axis=new Vector3(0,1,0), point=new Vector3(), tangent=new Vector3();
   function messenger(group,mat,size=1){
     const head=part(group,new CapsuleGeometry(.072,.11,2,6),mat,0,0,0);
@@ -244,20 +425,22 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
   const lamps=repeat(arrival,new BoxGeometry(.072,.045,.04),teal,6,i=>[.99+i*.127,-1.09,1.052]);
   block(arrival,satin,0,-.679,0,1.48,.115,.72,true);
   block(arrival,graphite,0,-.6,0,1.28,.05,.6,true);
-  block(arrival,satin,0,-.35,0,.37,.63,.21,true);
-  block(arrival,steel,0,-.34,0,.28,.67,.22);
-  block(arrival,satin,0,.79,-.03,4.27,1.86,.2,true);
-  block(arrival,dark,0,.79,.065,4.24,1.82,.09,true);
-  block(arrival,teal,1.88,-.053,.118,.11,.014,.012);
-  block(arrival,satin,0,-.056,.118,.32,.019,.012);
+  // Set the monitor neck cleanly behind and below the lower bezel (zero screen overlap).
+  block(arrival,satin,0,-.39,-.14,.35,.48,.18,true);
+  block(arrival,steel,0,-.38,-.14,.26,.5,.19);
+  block(arrival,satin,0,.84,-.03,4.27,1.86,.2,true);
+  block(arrival,dark,0,.84,.065,4.24,1.82,.09,true);
+  block(arrival,teal,1.88,-.003,.118,.11,.014,.012);
+  block(arrival,satin,0,-.006,.118,.32,.019,.012);
   const terminal="$ ssh -tt -p 2222 root@127.0.0.1";
   const panel=document.createElement("canvas");
-  panel.width=1024;
-  panel.height=400;
+  panel.width=2048;
+  panel.height=800;
   const ink=panel.getContext("2d"), display=new CanvasTexture(panel);
+  ink.scale(2,2);
   display.colorSpace=SRGBColorSpace;
-  display.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  part(arrival,new PlaneGeometry(4.04,1.56),new MeshBasicMaterial({map:display,toneMapped:false}),0,.79,.121);
+  display.anisotropy=maxAniso;
+  part(arrival,new PlaneGeometry(4.04,1.56),new MeshBasicMaterial({map:display,toneMapped:false}),0,.84,.121);
   arrival.rotation.y=-.12;
   let written="";
   function typeLine(still){
@@ -267,13 +450,15 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
     written=line;
     // Paint the illustration only when the prompt changes. No per-frame texture uploads.
     const paint=ink.createLinearGradient(0,0,970,400);
-    paint.addColorStop(0,"#102b39");
-    paint.addColorStop(.58,"#071521");
-    paint.addColorStop(1,"#0b2134");
+    paint.addColorStop(0,"#0d2534");
+    paint.addColorStop(.52,"#06121d");
+    paint.addColorStop(1,"#091c2d");
     ink.fillStyle=paint;
     ink.fillRect(0,0,1024,400);
-    ink.fillStyle="#193748";
+    ink.fillStyle="#142d3d";
     ink.fillRect(0,0,1024,72);
+    ink.fillStyle="rgba(110,238,214,.22)";
+    ink.fillRect(0,72,1024,2);
     for(const [i,hue] of ["#ffb27c","#e8d590","#62efd4"].entries()){
       ink.fillStyle=hue;
       ink.beginPath();
@@ -281,45 +466,64 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
       ink.fill();
     }
     ink.fillStyle="#e1f8ff";
-    ink.font="600 27px monospace";
-    ink.fillText("SSH  /  LAB TERMINAL",333,46);
-    ink.fillStyle="#6deed6";
-    ink.font="bold 45px monospace";
-    ink.fillText(line,38,201,950);
-    ink.fillStyle="#335664";
-    ink.fillRect(38,278,948,2);
     ink.font="600 26px monospace";
-    ink.fillStyle="#b2d7df";
-    ink.fillText("CLIENT",38,350);
-    ink.fillText("SENSOR",888,350);
-    ink.fillStyle="#376574";
-    ink.fillRect(170,338,670,4);
+    ink.fillText("SSH  /  LAB TERMINAL",348,45);
+    ink.fillStyle="rgba(99,235,208,.14)";
+    ink.fillRect(838,20,148,32);
     ink.fillStyle="#63ebd0";
-    ink.fillRect(170,338,670*message.length/terminal.length,4);
-    ink.fillRect(164+670*message.length/terminal.length,332,16,16);
+    ink.font="600 18px monospace";
+    ink.fillText("LAB · PORT 2222",849,42);
+    ink.fillStyle="#7cf7df";
+    ink.font="bold 44px monospace";
+    ink.fillText(line,42,202,944);
+    ink.fillStyle="#244350";
+    ink.fillRect(42,282,940,2);
+    ink.font="600 24px monospace";
+    ink.fillStyle="#b8dbe2";
+    ink.fillText("CLIENT",42,349);
+    ink.fillText("SENSOR",882,349);
+    const trackX=162, trackW=696, ratio=message.length/terminal.length;
+    ink.fillStyle="#274b58";
+    ink.fillRect(trackX,338,trackW,4);
+    const barGrad=ink.createLinearGradient(trackX,0,trackX+trackW,0);
+    barGrad.addColorStop(0,"#44c7b4");
+    barGrad.addColorStop(1,"#96ffea");
+    ink.fillStyle=barGrad;
+    ink.fillRect(trackX,338,trackW*ratio,4);
+    ink.fillStyle="#96ffea";
+    ink.beginPath();
+    ink.arc(trackX+trackW*ratio,340,7,0,Math.PI*2);
+    ink.fill();
     display.needsUpdate=true;
   }
-  const ingress=cable(arrival,[[-2.23,-1.32,.7],[-2.05,-1.73,1.23],[-1.46,-1.86,1.88],[-1.17,-1.12,1.08]]);
-  const travel=messenger(arrival,teal);
-  const tail=repeat(arrival,bead,new MeshBasicMaterial({color:0x87eeda,blending:AdditiveBlending,
-    transparent:true,opacity:.44,depthWrite:false}),16,()=>[0,0,0]);
+  // Fiber ingress coupler seated solidly inside the circular pedestal top (no overhang).
+  block(arrival,graphite,-1.60,-1.47,.56,.26,.18,.26,true);
+  block(arrival,teal,-1.60,-1.375,.56,.14,.025,.14);
+  part(arrival,new CylinderGeometry(.056,.056,.08,12),satin,-1.60,-1.47,.70).rotation.x=Math.PI/2;
+  const ingress=cable(arrival,[[-1.60,-1.47,.70],[-1.52,-1.52,1.00],[-1.28,-1.52,1.24],[-1.17,-1.12,1.08]]);
+  const travel=messenger(arrival,teal,.78);
+  const tail=repeat(arrival,bead,new MeshBasicMaterial({color:0x66e8d2,blending:AdditiveBlending,
+    transparent:true,opacity:.22,depthWrite:false}),10,()=>[0,0,0]);
   tail.frustumCulled=false;
   const pose=new Matrix4();
   function visit(t,still){
     typeLine(still);
     travel(ingress,t);
-    lamps.count=Math.round(6*Math.max(0,(t-.8)*5));
+    lamps.count=Math.round(6*Math.max(0,(t-.72)*4));
     for(let i=0;i<tail.count;i++){
-      const size=(1-i/tail.count)*.86;
-      ingress.getPointAt(Math.max(0,t-.016*(i+1)),point);
+      const size=(1-i/tail.count)*.44;
+      ingress.getPointAt(Math.max(0,t-.024*(i+1)),point);
       tail.setMatrixAt(i,pose.makeScale(size,size,size).setPosition(point));
     }
     tail.instanceMatrix.needsUpdate=true;
   }
-  // Shallow versions of the two cabinet skins keep the small inserts cheap.
+  // Detailed shallow cabinet skins for the budget insert with louvers, fan pods, and leveling feet.
   function cabinetFace(parent,x,y,z,w,h,rich,rows){
     const unit=insertUnit(parent,x,y,z);
     block(unit,graphite,0,0,0,w,h,.72,true);
+    addSideLouvers(unit,w,h,.72,0);
+    addFanPod(unit,h/2,w*.76,.48,-.04);
+    addFeet(unit,w,h,.72,0);
     block(unit,dark,0,0,.365,w-.1,h-.14,.025);
     const pitch=(h-.22)/rows;
     repeat(unit,new BoxGeometry(w-.19,pitch*.73,.078),steel,rows,
@@ -328,6 +532,16 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
       i=>[-w*.045,(rows-1-2*i)*pitch/2,.442]);
     block(unit,rich?amber:teal,-w*.43,0,.465,.018,h-.2,.017);
     repeat(unit,diode,rich?amber:teal,rows,i=>[w*.34,(rows-1-2*i)*pitch/2,.47]);
+    // Grounded cable port socket + strain-relief boot on the lower faceplate so fiber lines seat physically.
+    block(unit,satin,0,-h/2+.22,.43,.24,.18,.12,true);
+    part(unit,new CylinderGeometry(.068,.068,.09,14),rich?amber:teal,0,-h/2+.22,.485).rotation.x=Math.PI/2;
+    part(unit,new CylinderGeometry(.052,.064,.09,12),dark,0,-h/2+.22,.545).rotation.x=Math.PI/2;
+    // Recessed bezel corner mounting screws anchor the perforated rack fascia.
+    for(const sx of [-w/2+.08,w/2-.08]){
+      for(const sy of [-h/2+.12,h/2-.12]){
+        part(unit,new CylinderGeometry(.016,.016,.016,8),steel,sx,sy,.386).rotation.x=Math.PI/2;
+      }
+    }
     if(rich){
       pane(unit,0,0,.485,w-.13,h-.19,.022);
       block(unit,amber,0,h/2-.06,.51,w*.71,.027,.03);
@@ -342,35 +556,162 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
     return unit;
   }
   const budget=insert();
-  cabinetFace(budget,-.91,.39,-.42,1.51,3.12,false,10);
-  const upgrade=cabinetFace(budget,1,.39,-.42,1.51,3.12,true,10);
+  const budgetBase=cabinetFace(budget,-.98,.38,-.42,1.51,3.12,false,10);
+  const upgrade=cabinetFace(budget,.98,.38,-.42,1.51,3.12,true,10);
+  const budgetCabinets=[budgetBase,upgrade];
+  const budgetPortMats=[0,1].map(i=>new MeshBasicMaterial({color:i?0xffc47e:0x6cf5dc,transparent:true,opacity:.2,depthWrite:false}));
+  const budgetRings=budgetCabinets.map((cab,i)=>{
+    const r=part(cab,new CylinderGeometry(.11,.11,.02,20,1,true),budgetPortMats[i],0,-1.34,.525);
+    r.rotation.x=Math.PI/2;
+    return r;
+  });
+  const budgetGlowBars=budgetCabinets.map((cab,i)=>block(cab,budgetPortMats[i],0,1.56,.36,1.38,.024,.024));
   const bank=repeat(upgrade,new BoxGeometry(.048,.058,.04),amber,5,i=>[-.45+i*.135,1.29,.54]);
-  for(const y of [-1.54,-.96])pane(budget,0,y,1.38,1.26,.42,.24);
-  for(const side of [-1,1])block(budget,satin,side*.62,-1.25,1.38,.07,1.04,.25);
+  // Machined policy splitter manifold lifted cleanly above the caption bar (no cut-off riser).
+  const manifold=new Group();
+  budget.add(manifold);
+  block(manifold,graphite,0,-1.36,.22,1.58,.38,.36,true);
+  block(manifold,dark,0,-1.36,.405,1.34,.22,.02);
+  // Pedestal collar + grounded circular base flange keep the incoming riser anchored cleanly.
+  block(manifold,steel,0,-1.6,.22,1.1,.11,.38,true);
+  part(manifold,new CylinderGeometry(.24,.28,.06,24),graphite,0,-1.96,.22);
+  part(manifold,new CylinderGeometry(.16,.18,.025,20),satin,0,-1.92,.22);
+  for(const side of [-1,1]){
+    block(manifold,satin,side*.82,-1.36,.22,.08,.44,.38,true);
+    for(const dy of [-.13,.13])part(manifold,new CylinderGeometry(.018,.018,.018,8),steel,side*.82,-1.36+dy,.416).rotation.x=Math.PI/2;
+  }
+  // 10-pip physical metering strip (9 teal + 1 amber) synced 1-to-1 with real dispatched packets.
+  const meterMats=[];
+  for(let k=0;k<10;k++){
+    const isTenth=k===9;
+    const mat=new MeshBasicMaterial({color:isTenth?0xffbe73:0x5cecd4,transparent:true,opacity:.2,depthWrite:false});
+    meterMats.push(mat);
+    const bar=part(manifold,square,mat,-.5175+k*.115,-1.36,.42);
+    bar.scale.set(.075,.12,.014);
+  }
+  // Bottom ingress ferrule + left/right symmetric exit ferrules.
+  const portGeo=new CylinderGeometry(.082,.082,.12,14);
+  part(manifold,portGeo,satin,0,-1.66,.22);
+  for(const [sx,col] of [[-1,teal],[1,amber]]){
+    const outPort=part(manifold,portGeo,col,sx*.86,-1.34,.22);
+    outPort.rotation.z=Math.PI/2;
+  }
+  const gateRingMat=new MeshBasicMaterial({color:0xffb86a,transparent:true,opacity:.24,depthWrite:false});
+  const gateRing=part(manifold,new CylinderGeometry(.14,.14,.016,24,1,true),gateRingMat,0,-1.66,.22);
+  // Dynamic OLED status readout on the manifold (repaints only when the text actually changes).
+  const gateC=document.createElement("canvas");
+  gateC.width=1024; gateC.height=160;
+  const gateCtx=gateC.getContext("2d");
+  const gateDisplayTex=new CanvasTexture(gateC);
+  gateDisplayTex.colorSpace=SRGBColorSpace;
+  gateDisplayTex.anisotropy=maxAniso;
+  let lastGateText="";
+  function paintGate(text,color){
+    if(text===lastGateText)return;
+    lastGateText=text;
+    gateCtx.fillStyle="#05111b";
+    gateCtx.fillRect(0,0,1024,160);
+    gateCtx.strokeStyle="rgba(165,220,242,.28)";
+    gateCtx.lineWidth=6;
+    gateCtx.strokeRect(4,4,1016,152);
+    gateCtx.fillStyle=color;
+    gateCtx.textBaseline="middle";
+    gateCtx.textAlign="center";
+    gateCtx.font="600 66px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif";
+    gateCtx.fillText(text,512,84,960);
+    gateDisplayTex.needsUpdate=true;
+  }
+  block(manifold,graphite,0,-1.05,.32,1.38,.23,.06,true);
+  part(manifold,new PlaneGeometry(1.28,.18),new MeshBasicMaterial({map:gateDisplayTex,toneMapped:false}),0,-1.05,.355);
+  paintGate("POLICY · 10% GATE","#ffd299");
+  // 3-stage optical architecture: grounded incoming riser + symmetric proper-bend-radius patch loops.
+  const ingressCurve=cable(budget,[[0,-1.92,.22],[0,-1.78,.22],[0,-1.66,.22]],satin);
   const routes=[-1,1].map((side,i)=>cable(budget,[
-    [0,-1.25,2.36],[0,-1.25,1.38],[side*.68,-1.31,.87],
-    [side*1.32,-1.13,.45],[side*1.32,-.79,.14]],i?amber:teal));
+    [side*.86,-1.34,.22],[side*1.26,-1.32,.20],[side*1.32,-1.12,.14],[side*.98,-.96,.07]],i?amber:teal));
   const population=compact?16:40;
-  const cloud=repeat(budget,bead,teal,population,()=>[0,0,0]);
-  const premium=repeat(budget,bead,amber,Math.ceil(population/10),()=>[0,0,0]);
-  cloud.frustumCulled=premium.frustumCulled=false;
-  function stream(t){
-    const advance=t*20+population-.05;
-    let near=0;
-    cloud.count=premium.count=0;
-    for(let i=0;i<population;i++){
-      // Index by launch order, even across a mobile window of sixteen.
-      const id=Math.floor(advance)-i;
-      const lane=id%10===0?1:0;
-      const progress=(advance-id)/population;
-      const batch=lane?premium:cloud;
-      routes[lane].getPointAt(progress,point);
-      point.y+=.064;
-      batch.setMatrixAt(batch.count++,pose.makeScale(.62,.62,.62).setPosition(point));
-      if(lane)near=Math.max(near,progress);
+  // Bright luminous beads & matching halos ensure teal (9/10) reads just as crisply as amber (1/10).
+  const tealBeadMat=new MeshBasicMaterial({color:0x7effe6,toneMapped:false});
+  const amberBeadMat=new MeshBasicMaterial({color:0xffd089,toneMapped:false});
+  const cloud=repeat(budget,bead,tealBeadMat,population,()=>[0,0,0]);
+  const premium=repeat(budget,bead,amberBeadMat,Math.ceil(population/10),()=>[0,0,0]);
+  const incomingMat=new MeshBasicMaterial({color:0x9ff5eb,toneMapped:false});
+  const incomingDot=part(budget,new SphereGeometry(.056,12,10),incomingMat,0,-1.84,.22);
+  const haloGeo=new PlaneGeometry(.24,.24);
+  const haloTealMat=new MeshBasicMaterial({map:glowTex,color:0x6cf5dc,blending:AdditiveBlending,transparent:true,opacity:.42,depthWrite:false});
+  const haloAmberMat=new MeshBasicMaterial({map:glowTex,color:0xffc37d,blending:AdditiveBlending,transparent:true,opacity:.56,depthWrite:false});
+  const cloudGlows=repeat(budget,haloGeo,haloTealMat,population,()=>[0,0,0]);
+  const premiumGlows=repeat(budget,haloGeo,haloAmberMat,Math.ceil(population/10),()=>[0,0,0]);
+  cloud.frustumCulled=premium.frustumCulled=cloudGlows.frustumCulled=premiumGlows.frustumCulled=false;
+  const budgetFloorMat=new MeshBasicMaterial({transparent:true,depthWrite:false});
+  let budgetHover=-1, budgetGateHover=false, budgetBurst=0, budgetSlotOffset=0, lastTickMs=0;
+  let budgetAutoSlot=0, rackPulse=[0,0];
+  function fireBudgetSlot(forceUpgrade=false){
+    if(forceUpgrade){
+      const cur=Math.floor(budgetAutoSlot+budgetSlotOffset)%10;
+      budgetSlotOffset+=((9-cur)+10)%10||10;
+    }else{
+      budgetSlotOffset+=1;
     }
-    bank.count=Math.round(5*Math.max(0,(near-.85)/.15));
+    budgetBurst=1;
+    invalidate();
+  }
+  function stream(t,nowMs,dt=.016){
+    if(nowMs){
+      budgetAutoSlot+=dt*(.92+budgetBurst*1.4);
+    }
+    // Causal slot engine: 1 incoming dot -> 1 pip flash -> 1 matching packet out left (T1) or right (T2).
+    const advance=nowMs?(budgetAutoSlot+budgetSlotOffset+population):(t*10+population);
+    const idNow=Math.floor(advance);
+    const slot=((idNow%10)+10)%10;
+    const frac=advance-idNow;
+    const inPhase=Math.min(1,frac/.55);
+    ingressCurve.getPointAt(inPhase,point);
+    incomingDot.position.copy(point);
+    incomingDot.visible=frac<.68;
+    incomingMat.color.setHex(slot===9?0xffcf87:0x8effeb);
+    // Light metering pips left-to-right; active slot pulses bright.
+    for(let k=0;k<10;k++){
+      const isLit=k===slot;
+      const isFilled=k<slot;
+      meterMats[k].opacity=isLit?.98:(isFilled?.46:.14);
+    }
+    let hitT1=0, hitT2=0;
+    cloud.count=premium.count=cloudGlows.count=premiumGlows.count=0;
+    // Dispatch the current packet + recent trailing packets strictly matched to their launch id (9 T1 : 1 T2).
+    for(let i=0;i<population;i++){
+      const id=idNow-i;
+      const lane=id%10===0?1:0;
+      const age=advance-id;
+      if(age<0 || age>2.4)continue;
+      const progress=Math.min(1,age/2.4);
+      const batch=lane?premium:cloud;
+      const glows=lane?premiumGlows:cloudGlows;
+      routes[lane].getPointAt(progress,point);
+      point.y+=.03;
+      const s=lane?.72:.52;
+      batch.setMatrixAt(batch.count++,pose.makeScale(s,s,s).setPosition(point));
+      const hs=(lane?1.08:.78)*(0.85+.25*Math.sin(progress*Math.PI));
+      glows.setMatrixAt(glows.count++,pose.makeScale(hs,hs,hs).setPosition(point));
+      if(progress>.78){
+        if(lane)hitT2=Math.max(hitT2,(progress-.78)/.22);
+        else hitT1=Math.max(hitT1,(progress-.78)/.22);
+      }
+    }
+    const pulseDecay=Math.exp(-dt*5.2);
+    rackPulse[0]=Math.max(rackPulse[0]*pulseDecay,hitT1);
+    rackPulse[1]=Math.max(rackPulse[1]*pulseDecay,hitT2);
+    bank.count=slot===9||hitT2>.05?5:Math.round(5*rackPulse[1]);
+    gateRingMat.color.setHex(slot===9?0xffbe73:0x6cf5dc);
+    gateRingMat.opacity=Math.min(.95,.22+(frac<.35?.45:0)+budgetBurst*.55);
+    const gs=1+(slot===9?.16:0)+budgetBurst*.42;
+    gateRing.scale.set(gs,1,gs);
+    if(budgetHover===0)paintGate("T1 · 9 / 10 BASELINE · CLICK","#92ffdf");
+    else if(budgetHover===1)paintGate("T2 · 1 / 10 UPGRADE · CLICK","#ffd299");
+    else if(budgetGateHover)paintGate("CLICK TO STEP · 10% CAP","#ffd299");
+    else if(slot===9)paintGate("SLOT 10/10 · → T2 UPGRADE","#ffd299");
+    else paintGate("SLOT 0"+(slot+1)+"/10 · → T1 BASELINE","#92ffdf");
     cloud.instanceMatrix.needsUpdate=premium.instanceMatrix.needsUpdate=true;
+    cloudGlows.instanceMatrix.needsUpdate=premiumGlows.instanceMatrix.needsUpdate=true;
   }
   // Stagger the appliances so both destinations remain visible across the camera rail.
   const decision=insert();
@@ -379,24 +720,98 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
   const badges=[];
   function badge(parent,name,w,h,x,y,z,color){
     const label=document.createElement("canvas");
-    label.width=768;
-    label.height=Math.round(768*h/w);
+    label.width=1024;
+    label.height=Math.round(1024*h/w);
     const ctx=label.getContext("2d");
-    ctx.scale(768/w,768/w);
-    ctx.fillStyle="#06131f";
+    ctx.scale(1024/w,1024/w);
+    ctx.fillStyle="#05111b";
     ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle="rgba(165,220,242,.26)";
+    ctx.lineWidth=.012;
+    ctx.strokeRect(.01,.01,w-.02,h-.02);
     ctx.translate(0,h/2);
     ctx.fillStyle=color;
     ctx.textBaseline="middle";
-    ctx.font="600 "+(h*.53)+"px Arial";
+    ctx.font="600 "+(h*.52)+"px system-ui, -apple-system, 'Segoe UI', Arial, sans-serif";
     ctx.textAlign="center";
-    ctx.fillText(name,w/2,0,w-.06);
+    ctx.fillText(name,w/2,0,w-.08);
     const map=new CanvasTexture(label);
     map.colorSpace=SRGBColorSpace;
+    map.anisotropy=maxAniso;
     badges.push(map);
     part(parent,new PlaneGeometry(w,h),new MeshBasicMaterial({map,toneMapped:false}),x,y,z);
   }
   const mint="#92ffdf", gold="#ffd299";
+  // Standoff-mounted hardware nameplates on the pair & budget cabinets + manifold readout badge.
+  function plaque(parent,text,w,h,x,y,z,color){
+    block(parent,graphite,x,y,z-.022,w+.08,h+.06,.04,true);
+    badge(parent,text,w,h,x,y,z+.002,color);
+  }
+  plaque(cabinets[0],"T1 LITE",1.18,.26,0,2.62,.62,mint);
+  addStandoffs(cabinets[0],2.25,2.47,.6,.38);
+  plaque(cabinets[1],"T2 HARDENED",1.48,.26,0,2.62,.62,gold);
+  addStandoffs(cabinets[1],2.25,2.47,.6,.48);
+  plaque(budgetBase,"BASELINE · T1",1.32,.24,0,1.94,.24,mint);
+  addStandoffs(budgetBase,1.56,1.81,.22,.42);
+  plaque(upgrade,"UPGRADE · T2 · 10%",1.52,.24,0,1.94,.24,gold);
+  addStandoffs(upgrade,1.56,1.81,.22,.48);
+  // Dynamic OLED bezel is already mounted on manifold directly above the 10-pip metering strip.
+  // Subtle pedestal corner screws on the arrival gateway faceplate for authentic rack craft.
+  for(const sx of [-1.41,1.91]){
+    for(const sy of [-1.32,-.92]){
+      part(arrival,new CylinderGeometry(.016,.016,.014,8),steel,sx,sy,1.049).rotation.x=Math.PI/2;
+    }
+  }
+  // Dual-ring turntable halo & soft contact shadow discs ground the inserts cleanly beneath feet.
+  const ringMat=new MeshBasicMaterial({color:0x68ead4,transparent:true,opacity:.28,depthWrite:false});
+  const baseRing=part(arrival,new CylinderGeometry(2.24,2.24,.008,72,1,true),ringMat,.13,-1.685,0);
+  baseRing.castShadow=false;
+  const shadowC=document.createElement("canvas");
+  shadowC.width=shadowC.height=256;
+  const sctx=shadowC.getContext("2d");
+  const sg=sctx.createRadialGradient(128,128,18,128,128,124);
+  sg.addColorStop(0,"rgba(4,12,22,.66)");
+  sg.addColorStop(.55,"rgba(6,22,34,.24)");
+  sg.addColorStop(1,"rgba(0,0,0,0)");
+  sctx.fillStyle=sg;
+  sctx.fillRect(0,0,256,256);
+  const shadowMap=new CanvasTexture(shadowC);
+  const shadowMat=new MeshBasicMaterial({map:shadowMap,transparent:true,depthWrite:false});
+  const pairFloor=part(pair,new PlaneGeometry(7.2,3.4),shadowMat,0,-2.48,-.5);
+  pairFloor.rotation.x=-Math.PI/2;
+  budgetFloorMat.map=shadowMap;
+  const budgetFloor=part(budget,new PlaneGeometry(6.4,3.4),budgetFloorMat,0,-2.34,0);
+  budgetFloor.rotation.x=-Math.PI/2;
+  for(const r of pairRings)r.mesh.position.y=-2.46;
+
+  // Lightweight atmospheric dust motes add physical hall depth (hidden on decision chapter).
+  const moteC=document.createElement("canvas");
+  moteC.width=moteC.height=32;
+  const mctx=moteC.getContext("2d");
+  const mg=mctx.createRadialGradient(16,16,0,16,16,16);
+  mg.addColorStop(0,"rgba(180,248,238,.9)");
+  mg.addColorStop(.4,"rgba(110,210,215,.32)");
+  mg.addColorStop(1,"rgba(0,0,0,0)");
+  mctx.fillStyle=mg;
+  mctx.fillRect(0,0,32,32);
+  const moteTex=new CanvasTexture(moteC);
+  const moteCount=low?20:42;
+  const motePos=new Float32Array(moteCount*3);
+  const moteSeed=new Float32Array(moteCount);
+  for(let i=0;i<moteCount;i++){
+    const r1=Math.abs(Math.sin(i*12.9898)*43758.5453)%1;
+    const r2=Math.abs(Math.sin(i*78.233+1.3)*43758.5453)%1;
+    const r3=Math.abs(Math.sin(i*39.425+2.7)*43758.5453)%1;
+    motePos[i*3]=(r1-.5)*7.5;
+    motePos[i*3+1]=(r2-.5)*5.2;
+    motePos[i*3+2]=(r3-.5)*4.2-.8;
+    moteSeed[i]=r1*6.283;
+  }
+  const moteGeo=new BufferGeometry();
+  moteGeo.setAttribute("position",new BufferAttribute(motePos,3));
+  const moteMat=new PointsMaterial({map:moteTex,color:0xa8f2e8,size:.095,transparent:true,opacity:.38,blending:AdditiveBlending,depthWrite:false});
+  const motes=new Points(moteGeo,moteMat);
+  scene.add(motes);
   // Each chassis has a recessed display, vented side panel and removable drive trays.
   function device(name,x,y,w,h,rows,light){
     const unit=insertUnit(decision,x,y,0);
@@ -549,7 +964,8 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
   }
   // Keep the normal depth-tested material pass while moving. Finish just
   // one frame with occlusion and lens effects when the camera comes to rest.
-  let settling=0;
+  let settling=0, lastGroup=null, prevDraw=0, plateEl=null, plateRect=null, lastPlateX=-999, lastPlateY=-999;
+  const dropPlateCache=()=>{plateRect=null;lastPlateX=lastPlateY=-999;};
   function finish(){
     settling=0;
     invalidate();
@@ -557,9 +973,12 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
   function draw(now){
     frame=0;
     if(disposed || !state.enabled || document.hidden || !visible)return;
+    const dt=prevDraw?Math.min(.05,Math.max(.001,(now-prevDraw)*.001)):1/60;
+    prevDraw=now;
     lastDraw=now;
     if(!monitor)measure(now);
     const fixed=state.still||quality===3;
+    const damp=k=>1-Math.exp(-dt*k);
     // Allocate the smaller drawing buffer only when entering motion. Keep
     // the full-size postprocessing targets for a sharp frame once settled.
     const moving=Boolean(settling) && !fixed && motionPixels<restPixels;
@@ -570,6 +989,11 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
     const group=inserts[chapter];
     inserts.forEach(item=>{if(item)item.visible=item===group;});
     if(!group)return;
+    if(group!==lastGroup){
+      lastGroup=group;
+      prevDraw=now;
+      if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
+    }
     const t=fixed?1:Math.max(0,Math.min(1,chapter===0?p*2:p-chapter+.5));
     if(group.userData.faces && canvas.dataset.faces!==String(group.userData.faces)){
       canvas.dataset.faces=group.userData.faces;
@@ -577,54 +1001,323 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
     if(group.userData.faces){
       for(const panel of panes)panel.material=quality===0 && !moving ? glass : cheaper;
     }
-    if(group===arrival)visit(t,fixed);
-    if(group===budget)stream(t);
+    if(group===arrival){
+      const loopT=fixed?t:Math.max(t,(now*0.00022)%1);
+      visit(fixed?t:loopT,fixed);
+      ringMat.opacity=fixed?.28:.22+.1*Math.sin(now*.0024);
+    }
+    if(group===budget){
+      budgetBurst=Math.max(0,budgetBurst-dt*1.45);
+      stream(fixed?t:t,fixed?0:now,dt);
+      // Keep fiber cables seated flush into cabinet ports; pulse matching rack port & crown on arrival.
+      budgetCabinets.forEach((cab,i)=>{
+        const active=budgetHover===i;
+        const arrive=rackPulse[i];
+        budgetPortMats[i].opacity=Math.min(1,(active?.72:.22)+arrive*.68);
+        const rs=(active?1.24:1)+arrive*.34;
+        budgetRings[i].scale.set(rs,1,rs);
+        budgetGlowBars[i].scale.x=active||arrive>.35?1.48:1.38;
+      });
+    }
     if(group===decision)decide(fixed?1:state.routing??1);
+    // Frame-rate-independent exhaust fan rotor spin (accelerates subtly during budget gate burst).
+    if(!fixed && (pair.visible || budget.visible)){
+      const spin=dt*(3.6+budgetBurst*12);
+      for(let i=0;i<fanRotors.length;i++)fanRotors[i].rotation.y+=spin*(i%2?1:-1);
+    }
+    // Smooth drag-to-orbit inspection on non-decision inserts with gentle return after idle.
+    const orbitActive=!fixed && group!==decision;
+    if(orbitActive){
+      if(!drag.active && now-drag.releasedAt>1600){
+        const ret=Math.exp(-dt*2.4);
+        drag.targetYaw*=ret;
+        drag.targetPitch*=ret;
+        if(Math.abs(drag.targetYaw)<.001)drag.targetYaw=0;
+        if(Math.abs(drag.targetPitch)<.001)drag.targetPitch=0;
+      }
+      const dK=damp(10.5);
+      drag.yaw+=(drag.targetYaw-drag.yaw)*dK;
+      drag.pitch+=(drag.targetPitch-drag.pitch)*dK;
+      const baseYaw=group===arrival?-.12:0;
+      group.rotation.y=baseYaw+drag.yaw;
+      group.rotation.x=drag.pitch;
+    }else if(group!==decision){
+      group.rotation.y=group===arrival?-.12:0;
+      group.rotation.x=0;
+    }
+    motes.visible=group!==decision && !fixed;
+    if(motes.visible){
+      // GPU-only group drift (zero per-frame attribute loop or buffer uploads).
+      motes.rotation.y+=dt*.022;
+      motes.position.y=Math.sin(now*.00055)*.14;
+    }
     rail.getPoint(fixed ? .5 : chapter===0 ? .34+.19*t : Math.min(1,Math.max(0,.5+p-Math.round(p))),camera.position);
     if(group===decision)camera.position.set(1.65+(t-.5)*1.2,1.65,8.78);
     if(!fixed){camera.position.x+=state.x;camera.position.y+=state.y*.65;}
     camera.lookAt(0,0,0);
-    if(layers.visible)layers.children.forEach((row,i)=>{
-      row.position.z=state.layer===i ? .64 : 0;
-      trims[i].material=i===state.layer?amber:teal;
-    });
-    if(pair.visible)cabinets.forEach((cabinet,i)=>{
-      const front=1-Math.abs(i-state.tier);
-      cabinet.position.set((i-.5)*2.48,-.25,.9*front-1.1);
-      cabinet.rotation.y=(.5-i)*(.6-.45*front);
-    });
+    if(layers.visible){
+      const lK=damp(9.5);
+      layerRows.forEach((row,i)=>{
+        const goal=state.layer===i ? .64 : 0;
+        if(fixed){row.position.z=goal;}
+        else{
+          const next=row.position.z+(goal-row.position.z)*lK;
+          row.position.z=Math.abs(goal-next)>.002?next:goal;
+        }
+        trims[i].material=i===state.layer?amber:teal;
+      });
+      if(!fixed){
+        const busPhase=(now*0.00055)%1;
+        busPulse.position.y=-1.75+busPhase*3.5;
+        busPulseMat.opacity=.45+.45*Math.sin(busPhase*Math.PI);
+      }
+      // Cached rect + pure GPU transform keeps #plate pixel-locked with zero forced reflow.
+      if(!plateEl)plateEl=document.getElementById?.("plate")||null;
+      const activeRow=layerRows[state.layer];
+      if(plateEl?.style && activeRow && innerWidth>=850 && viewport){
+        layers.updateMatrixWorld(true);
+        camera.updateMatrixWorld(true);
+        point.set(-2.14,0,.92);
+        activeRow.localToWorld(point);
+        point.project(camera);
+        const vx=viewport.x+(point.x*.5+.5)*viewport.size;
+        const vy=viewport.y+(-point.y*.5+.5)*viewport.size;
+        if(!plateRect)plateRect=plateEl.offsetParent?.getBoundingClientRect?.()||null;
+        if(plateRect){
+          const px=vx-plateRect.left-22;
+          const py=vy-plateRect.top;
+          if(Math.abs(px-lastPlateX)>.35 || Math.abs(py-lastPlateY)>.35){
+            lastPlateX=px;lastPlateY=py;
+            plateEl.style.left="0px";
+            plateEl.style.top="0px";
+            plateEl.style.right="auto";
+            plateEl.style.transform=`translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0) translate(-100%,-50%)`;
+          }
+        }
+      }else if(plateEl?.style && plateEl.style.left){
+        plateEl.style.removeProperty("left");
+        plateEl.style.removeProperty("top");
+        plateEl.style.removeProperty("right");
+        plateEl.style.removeProperty("transform");
+        dropPlateCache();
+      }
+    }
+    if(pair.visible){
+      const pK=damp(9.5), dDoorK=damp(7.8);
+      cabinets.forEach((cabinet,i)=>{
+        const front=1-Math.abs(i-state.tier);
+        const hovered=pairHover===i?1:0;
+        const goalZ=.92*front-1.1+hovered*.18, goalRot=(.5-i)*(.6-.45*front)+hovered*(i===0?.08:-.08);
+        cabinet.position.x=(i-.5)*2.54;
+        cabinet.position.y=-.14;
+        if(fixed){cabinet.position.z=goalZ;cabinet.rotation.y=goalRot;}
+        else{
+          const nz=cabinet.position.z+(goalZ-cabinet.position.z)*pK;
+          const nr=cabinet.rotation.y+(goalRot-cabinet.rotation.y)*pK;
+          cabinet.position.z=Math.abs(goalZ-nz)>.002?nz:goalZ;
+          cabinet.rotation.y=Math.abs(goalRot-nr)>.002?nr:goalRot;
+        }
+        const ring=pairRings[i];
+        ring.mesh.position.x=cabinet.position.x;
+        ring.mesh.position.z=cabinet.position.z;
+        ring.mat.opacity=fixed?(front?.34:.14):(front?.26+.12*Math.sin(now*.0026+i):.1+hovered*.14);
+      });
+      // Hinged smoked-obsidian security doors swing smoothly open on BOTH T1 Lite and T2 Hardened.
+      const activeDoor=pairHover>=0?pairHover:Math.round(state.tier);
+      doorPivots.forEach((pivot,i)=>{
+        const openGoal=activeDoor===i ? -.48 : 0;
+        if(fixed)pivot.rotation.y=openGoal;
+        else{
+          const nd=pivot.rotation.y+(openGoal-pivot.rotation.y)*dDoorK;
+          pivot.rotation.y=Math.abs(openGoal-nd)>.002?nd:openGoal;
+        }
+        const strip=decoyStrips[i];
+        if(strip)strip.material.opacity=Math.min(.72,.08+Math.abs(pivot.rotation.y)*1.3);
+      });
+      if(!fixed){
+        for(const ledItem of pairGlowLeds){
+          const activeTier=ledItem.side===state.tier?1:.45;
+          ledItem.mat.opacity=activeTier*(.32+.58*(.5+.5*Math.sin(now*.0028+ledItem.phase)));
+        }
+      }
+    }
     if(post && quality<2 && !fixed && !moving)post.draw(settling ? 1 : quality);
     else renderer.render(scene,camera);
+    // True VSync rAF pacing eliminates setTimeout stutter for buttery 60/120fps motion.
+    if(!fixed && quality<3 && (group===arrival || group===budget || group===layers || group===pair) && !settling){
+      invalidate();
+    }
   }
+  let ambientTimer=0, pairHover=-1, hoverRaf=0, pendingHover=null;
   function invalidate(){
     if(!frame && state.enabled && !disposed && visible && !document.hidden)frame=requestAnimationFrame(draw);
   }
-  function hover(e){
-    if(!state.enabled || (!layers.visible && !decision.visible) || e.pointerType!=="mouse")return;
+  const drag={active:false,moved:false,startX:0,startY:0,lastX:0,lastY:0,yaw:0,pitch:0,targetYaw:0,targetPitch:0,releasedAt:0};
+  function onPointerDown(e){
+    if(!state.enabled || decision.visible || e.button!==0 && e.pointerType==="mouse")return;
+    if(e.target.closest?.("a,button,dialog,summary,.copy"))return;
     const {x,y,size}=viewport;
+    if(e.clientX<x || e.clientX>x+size || e.clientY<y || e.clientY>y+size)return;
+    drag.active=true; drag.moved=false;
+    drag.startX=drag.lastX=e.clientX; drag.startY=drag.lastY=e.clientY;
+    document.body.style.cursor="grabbing";
+  }
+  function onPointerUp(){
+    if(!drag.active)return;
+    drag.active=false;
+    drag.releasedAt=performance.now();
+    if(document.body.style.cursor==="grabbing")document.body.style.cursor="";
+  }
+  function runHover(e){
+    if(!state.enabled || (!layers.visible && !decision.visible && !pair.visible && !arrival.visible && !budget.visible) || e.pointerType!=="mouse")return;
+    if(e.target.closest?.("a,button,dialog,summary,.copy")){
+      pairHover=-1; budgetHover=-1; budgetGateHover=false;
+      if(document.body.style.cursor)document.body.style.cursor="";
+      return;
+    }
+    const {x,y,size}=viewport;
+    const inside=e.clientX>=x && e.clientX<=x+size && e.clientY>=y && e.clientY<=y+size;
+    if(!inside){
+      pairHover=-1; budgetHover=-1; budgetGateHover=false;
+      if(document.body.style.cursor)document.body.style.cursor="";
+      return;
+    }
     pick.setFromCamera({x:(e.clientX-x)*2/size-1,y:1-(e.clientY-y)*2/size},camera);
     if(decision.visible){
+      if(document.body.style.cursor)document.body.style.cursor="";
       if(e.target.closest?.(".units"))return;
       const hit=pick.intersectObjects(units,true)[0];
       focusUnit(hit ? units.indexOf(hit.object.parent) : -1);
       return;
     }
-    const hit=pick.intersectObjects(picks,false)[0];
-    if(hit)focusLayer(picks.indexOf(hit.object));
+    if(layers.visible){
+      const hit=pick.intersectObjects(picks,false)[0];
+      document.body.style.cursor=hit?"pointer":"grab";
+      if(hit)focusLayer(picks.indexOf(hit.object));
+      return;
+    }
+    if(pair.visible){
+      const hit=pick.intersectObjects(cabinets,true)[0];
+      if(hit){
+        let obj=hit.object;
+        while(obj && !cabinets.includes(obj))obj=obj.parent;
+        pairHover=cabinets.indexOf(obj);
+        document.body.style.cursor="pointer";
+      }else{
+        pairHover=-1;
+        document.body.style.cursor="grab";
+      }
+      invalidate();
+      return;
+    }
+    if(budget.visible){
+      const hitCab=pick.intersectObjects(budgetCabinets,true)[0];
+      if(hitCab){
+        let obj=hitCab.object;
+        while(obj && !budgetCabinets.includes(obj))obj=obj.parent;
+        budgetHover=budgetCabinets.indexOf(obj);
+        budgetGateHover=false;
+        document.body.style.cursor="pointer";
+      }else{
+        budgetHover=-1;
+        const hitMan=pick.intersectObjects([manifold],true)[0];
+        budgetGateHover=Boolean(hitMan);
+        document.body.style.cursor=hitMan?"pointer":"grab";
+      }
+      invalidate();
+      return;
+    }
+    if(arrival.visible){
+      const hit=pick.intersectObjects(arrival.children,true)[0];
+      document.body.style.cursor=hit?"pointer":"grab";
+      return;
+    }
+    if(document.body.style.cursor)document.body.style.cursor="";
+  }
+  function hover(e){
+    if(drag.active && !decision.visible){
+      const dx=e.clientX-drag.lastX, dy=e.clientY-drag.lastY;
+      drag.lastX=e.clientX; drag.lastY=e.clientY;
+      if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>6)drag.moved=true;
+      drag.targetYaw=Math.max(-.58,Math.min(.58,drag.targetYaw+dx*.0065));
+      drag.targetPitch=Math.max(-.26,Math.min(.26,drag.targetPitch+dy*.0045));
+      invalidate();
+      return;
+    }
+    pendingHover=e;
+    if(!hoverRaf)hoverRaf=requestAnimationFrame(()=>{
+      hoverRaf=0;
+      const ev=pendingHover;pendingHover=null;
+      if(ev)runHover(ev);
+    });
+  }
+  function onSceneClick(e){
+    if(drag.moved){drag.moved=false;return;}
+    if(!state.enabled || (!layers.visible && !pair.visible && !arrival.visible && !budget.visible))return;
+    if(e.target.closest?.("a,button,dialog,summary,.copy"))return;
+    const {x,y,size}=viewport;
+    if(e.clientX<x || e.clientX>x+size || e.clientY<y || e.clientY>y+size)return;
+    pick.setFromCamera({x:(e.clientX-x)*2/size-1,y:1-(e.clientY-y)*2/size},camera);
+    if(layers.visible){
+      const hit=pick.intersectObjects(picks,false)[0];
+      if(hit){
+        const idx=picks.indexOf(hit.object);
+        focusLayer(idx);
+        document.querySelectorAll(".layers button")[idx]?.click();
+      }
+      return;
+    }
+    if(pair.visible){
+      const hit=pick.intersectObjects(cabinets,true)[0];
+      if(hit){
+        let obj=hit.object;
+        while(obj && !cabinets.includes(obj))obj=obj.parent;
+        const idx=cabinets.indexOf(obj);
+        if(idx>=0)document.querySelectorAll(".tabs button")[idx]?.click();
+      }
+      return;
+    }
+    if(budget.visible){
+      const hitMan=pick.intersectObjects([manifold],true)[0];
+      if(hitMan){fireBudgetSlot(false);return;}
+      const hitCab=pick.intersectObjects(budgetCabinets,true)[0];
+      if(hitCab){
+        let obj=hitCab.object;
+        while(obj && !budgetCabinets.includes(obj))obj=obj.parent;
+        const idx=budgetCabinets.indexOf(obj);
+        budgetHover=idx;
+        // Clicking T2 fires the 10% amber upgrade packet on demand; clicking T1 steps baseline.
+        fireBudgetSlot(idx===1);
+      }
+      return;
+    }
+    if(arrival.visible){
+      const hit=pick.intersectObjects(arrival.children,true)[0];
+      if(hit)document.getElementById("retype")?.click();
+    }
   }
   function visibility(){
     if(!visible || document.hidden){
-      clearTimeout(settling);
-      settling=0;
-      cancelAnimationFrame(frame);cancelAnimationFrame(monitor);
-      frame=monitor=previous=0;
+      clearTimeout(settling);clearTimeout(ambientTimer);
+      settling=ambientTimer=0;
+      cancelAnimationFrame(frame);cancelAnimationFrame(monitor);cancelAnimationFrame(hoverRaf);
+      frame=monitor=hoverRaf=previous=prevDraw=0;
     }else invalidate();
   }
+  const onResizeAndCache=()=>{dropPlateCache();resize();};
   const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;visibility();});
   observer.observe(canvas);
   document.addEventListener("visibilitychange",visibility);
-  window.addEventListener("resize",resize);
+  window.addEventListener("resize",onResizeAndCache);
+  window.addEventListener("scroll",dropPlateCache,{passive:true});
+  window.addEventListener("pointerdown",onPointerDown);
+  window.addEventListener("pointerup",onPointerUp);
+  window.addEventListener("pointercancel",onPointerUp);
   window.addEventListener("pointermove",hover);
+  window.addEventListener("click",onSceneClick);
+  // Keep `glass` opaque-transmission-free for transparent alpha canvases, add static shadow bake.
+  renderer.shadowMap.autoUpdate=false;
+  renderer.shadowMap.needsUpdate=true;
   resize();
   return {
     update(values){
@@ -633,8 +1326,7 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
         invalidate();
       }
       if(quality===3 && ("x" in values || ("progress" in values && Math.round(values.progress)===Math.round(state.progress))))return;
-      const motion=("progress" in values && values.progress!==state.progress) ||
-        ("x" in values && (values.x!==state.x || values.y!==state.y));
+      const motion="progress" in values && values.progress!==state.progress;
       if(quality<3 && !state.still && !values.still && motion){
         clearTimeout(settling);
         settling=setTimeout(finish,145);
@@ -644,13 +1336,20 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
     },
     dispose(){
       disposed=true;
-      clearTimeout(settling);
+      clearTimeout(settling);clearTimeout(ambientTimer);
       cancelAnimationFrame(frame);
       cancelAnimationFrame(monitor);
+      cancelAnimationFrame(hoverRaf);
       observer.disconnect();
       document.removeEventListener("visibilitychange",visibility);
-      window.removeEventListener("resize",resize);
+      window.removeEventListener("resize",onResizeAndCache);
+      window.removeEventListener("scroll",dropPlateCache);
+      window.removeEventListener("pointerdown",onPointerDown);
+      window.removeEventListener("pointerup",onPointerUp);
+      window.removeEventListener("pointercancel",onPointerUp);
       window.removeEventListener("pointermove",hover);
+      window.removeEventListener("click",onSceneClick);
+      if(document.body.style.cursor)document.body.style.cursor="";
       const resources=new Set([environment]);
       scene.traverse(o=>{
         if(o.isInstancedMesh)o.dispose();
@@ -661,6 +1360,13 @@ window.createStory = (canvas, focusLayer, medianMs, focusUnit, showBlade) => {
       key.shadow.dispose();
       display.dispose();
       ventMap.dispose();
+      louvreMap.dispose();
+      fanMap.dispose();
+      glowTex.dispose();
+      gateDisplayTex.dispose();
+      brushMap.dispose();
+      shadowMap.dispose();
+      moteTex.dispose();
       badges.forEach(map=>map.dispose());
       cheaper.dispose();
       post?.dispose();

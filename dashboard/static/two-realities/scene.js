@@ -308,6 +308,7 @@ export function mountTwoRealities(hostEl, options = {}) {
   renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = !lowHardware;
   renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
   renderer.autoClear = false;
 
   const sceneT1 = new Scene();
@@ -333,10 +334,10 @@ export function mountTwoRealities(hostEl, options = {}) {
   const controls = new OrbitControls(camera, canvas);
   controls.target.copy(DEFAULT_TARGET);
   controls.enableDamping = true;
-  controls.dampingFactor = 0.07;
+  controls.dampingFactor = 0.045;
   controls.enablePan = false;
   controls.enableZoom = false; // Enabled only when expanded to keep normal page scroll smooth
-  controls.rotateSpeed = 0.58;
+  controls.rotateSpeed = 0.42;
   controls.minDistance = 6.2;
   controls.maxDistance = 14.5;
   controls.minPolarAngle = 0.58;
@@ -425,30 +426,47 @@ export function mountTwoRealities(hostEl, options = {}) {
     return null;
   }
 
+  let canvasRect = null;
+  let pickRaf = 0;
+  let pendingPick = null;
+  const invalidateCanvasRect = () => { canvasRect = null; };
+  window.addEventListener('scroll', invalidateCanvasRect, { passive: true });
+  function flushPick() {
+    pickRaf = 0;
+    const ev = pendingPick;
+    pendingPick = null;
+    if (!ev || comparison.isDragging) return;
+    const hitId = pickNodeAtClientXY(ev.clientX, ev.clientY);
+    hoveredNodeId = hitId;
+    canvas.classList.toggle('is-hovering-node', Boolean(hitId));
+    const activeId = hitId || selectedNodeId;
+    if (activeId) showTooltipForNode(activeId);
+    else tooltipEl.hidden = true;
+  }
+
   canvas.addEventListener('pointerdown', (e) => {
     pointerDownXY = { x: e.clientX, y: e.clientY };
   });
 
   canvas.addEventListener('pointermove', (e) => {
     pointerHovering = true;
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width > 0 && rect.height > 0) {
-      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+    if (!canvasRect) canvasRect = canvas.getBoundingClientRect();
+    if (canvasRect.width > 0 && canvasRect.height > 0) {
+      const nx = ((e.clientX - canvasRect.left) / canvasRect.width) * 2 - 1;
+      const ny = ((e.clientY - canvasRect.top) / canvasRect.height) * 2 - 1;
       parallaxTarget.set(nx * 0.14, -ny * 0.08);
     }
     if (e.buttons === 0 && !comparison.isDragging) {
-      const hitId = pickNodeAtClientXY(e.clientX, e.clientY);
-      hoveredNodeId = hitId;
-      canvas.classList.toggle('is-hovering-node', Boolean(hitId));
-      const activeId = hitId || selectedNodeId;
-      if (activeId) showTooltipForNode(activeId);
-      else tooltipEl.hidden = true;
+      pendingPick = e;
+      if (!pickRaf) pickRaf = requestAnimationFrame(flushPick);
     }
-  });
+  }, { passive: true });
 
   canvas.addEventListener('pointerleave', () => {
     pointerHovering = false;
+    canvasRect = null;
+    if (pickRaf) { cancelAnimationFrame(pickRaf); pickRaf = 0; }
+    pendingPick = null;
     parallaxTarget.set(0, 0);
     hoveredNodeId = null;
     canvas.classList.remove('is-hovering-node');
@@ -488,8 +506,8 @@ export function mountTwoRealities(hostEl, options = {}) {
   function syncRendererSize() {
     const w = Math.max(1, stageEl.clientWidth);
     const h = Math.max(1, stageEl.clientHeight);
-    // Limit the total shaded area, particularly on high-DPI displays.
-    const maxDpr = Math.min(lowHardware ? 1 : 1.5, Math.sqrt(1100000 / (w * h)));
+    // Limit total shaded pixels for smooth dual-pass rendering over the page background.
+    const maxDpr = Math.min(lowHardware ? 1 : 1.15, Math.sqrt(600000 / (w * h)));
     const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
@@ -562,7 +580,8 @@ export function mountTwoRealities(hostEl, options = {}) {
   }
 
   let scrollUntil = 0;
-  const pauseDuringScroll = () => { scrollUntil = performance.now() + 130; };
+  let lastIdleDraw = 0;
+  const pauseDuringScroll = () => { scrollUntil = performance.now() + 200; };
   window.addEventListener('scroll', pauseDuringScroll, { passive: true });
 
   function tick(now) {
@@ -576,10 +595,12 @@ export function mountTwoRealities(hostEl, options = {}) {
     comparison.setReducedMotion(reduced);
 
     if (!reduced) elapsed += rawDt;
-    const movingSlider = comparison.step(rawDt);
+    const stageW = Math.max(1, stageEl.clientWidth);
+    const movingSlider = comparison.step(rawDt, stageW);
+    controls.enabled = !comparison.isDragging;
 
     // Smooth pointer parallax applied identically to both server assemblies
-    const lerpRate = Math.min(1, rawDt * 6);
+    const lerpRate = 1 - Math.exp(-rawDt * 3.0);
     parallaxCurrent.x += (parallaxTarget.x - parallaxCurrent.x) * lerpRate;
     parallaxCurrent.y += (parallaxTarget.y - parallaxCurrent.y) * lerpRate;
     const parallaxYaw = parallaxCurrent.x * 0.24;
@@ -587,27 +608,36 @@ export function mountTwoRealities(hostEl, options = {}) {
     dualSystem.t1Root.rotation.set(parallaxPitch, parallaxYaw, 0);
     dualSystem.t2Root.rotation.set(parallaxPitch, parallaxYaw, 0);
     const orbitMoved = controls.update();
+    const parallaxMoving = Math.abs(parallaxTarget.x - parallaxCurrent.x) > 0.001 || Math.abs(parallaxTarget.y - parallaxCurrent.y) > 0.001;
+    const interactive = movingSlider || orbitMoved || needsRender || comparison.isDragging || parallaxMoving || replay.state.playing || Boolean(hoveredNodeId);
+
+    // Run full 60+ fps while interacting; throttle ambient idle animation to ~24 fps to eliminate GPU lag.
+    if (!interactive && now - lastIdleDraw < 42) return;
 
     if (!reduced || movingSlider || orbitMoved || needsRender) {
+      const stepDt = interactive ? rawDt : Math.min(0.06, Math.max(rawDt, (now - lastIdleDraw) * 0.001));
       dualSystem.update({
         elapsed,
-        dt: rawDt,
+        dt: stepDt,
         hoveredId: hoveredNodeId,
         selectedId: selectedNodeId,
         activeTier,
       });
-      sceneEffects.update({ elapsed, dt: rawDt, activeTier });
+      sceneEffects.update({ elapsed, dt: stepDt, activeTier });
       renderFrame();
+      lastIdleDraw = now;
       if (selectedNodeId && !pointerHovering) showTooltipForNode(selectedNodeId);
       needsRender = false;
     }
   }
 
   syncRendererSize();
-  // Force an immediate crisp initial frame even under prefers-reduced-motion
+  // Force an immediate crisp initial frame and bake static shadows once.
   dualSystem.update({ elapsed: 0, dt: 0.016, hoveredId: null, selectedId: null, activeTier });
   sceneEffects.update({ elapsed: 0, dt: 0.016, activeTier });
+  if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
   renderFrame();
+  lastIdleDraw = performance.now();
   rafId = requestAnimationFrame(tick);
 
   const onEscSelection = (e) => {
@@ -624,6 +654,8 @@ export function mountTwoRealities(hostEl, options = {}) {
     replay,
     dispose() {
       window.removeEventListener('scroll', pauseDuringScroll);
+      window.removeEventListener('scroll', invalidateCanvasRect);
+      if (pickRaf) cancelAnimationFrame(pickRaf);
       if (rafId) cancelAnimationFrame(rafId);
       if (resizeObserver) resizeObserver.disconnect();
       if (intersectionObserver) intersectionObserver.disconnect();

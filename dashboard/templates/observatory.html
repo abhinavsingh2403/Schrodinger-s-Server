@@ -282,9 +282,9 @@
 
   /* Glassmorphism Surfaces & Cards Aligned With Mission Control */
   body :is(.card, .cyber-card, .tour-box, .galaxy-card, .pipeline-card, .status-strip, .summary-strip, .context-inspector-panel, .scrubber-card, .trace):not(header):not(.kpis-grid .cyber-card):not(.kpis > .card):not(.kpi-row > .card) {
-    background: linear-gradient(160deg, rgba(12, 16, 24, 0.8) 0%, rgba(7, 10, 16, 0.88) 100%);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
+    background: linear-gradient(160deg, rgba(12, 16, 24, 0.9) 0%, rgba(7, 10, 16, 0.94) 100%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 14px;
     position: relative;
@@ -292,6 +292,7 @@
     padding: clamp(16px, 1.7vw, 22px);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     min-width: 0;
+    contain: layout style;
     transition: border-color .16s ease, box-shadow .18s ease;
   }
   body :is(.card, .cyber-card, .tour-box, .galaxy-card, .pipeline-card, .status-strip, .summary-strip, .context-inspector-panel, .scrubber-card):not(header):not(.kpis-grid .cyber-card):not(.kpis > .card):hover {
@@ -324,9 +325,9 @@
   body .card h3 { font-size: 14px; font-weight: 600; color: var(--text-primary); }
   body .card :is(p, li) { line-height: 1.65; }
   body .takeaway-banner {
-    background: rgba(10, 14, 21, 0.78) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
-    backdrop-filter: blur(12px) !important;
+    background: rgba(10, 14, 21, 0.9) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
     border: 1px solid rgba(255, 255, 255, 0.1) !important;
     border-left: 2px solid #5682B1 !important;
     border-radius: 10px !important;
@@ -701,26 +702,47 @@ function initObservatory() {
   // Spotlight & Beams Background
   const cardSelector = '.card, .cyber-card, .tour-box, .galaxy-card, .pipeline-card, .context-inspector-panel, .scrubber-card';
   let activeCard = null;
+  let activeRect = null;
+  let spotRaf = 0;
+  let pendingSpot = null;
   function clearActiveCard() {
+    if (spotRaf) { cancelAnimationFrame(spotRaf); spotRaf = 0; }
+    pendingSpot = null;
     if (activeCard) { activeCard.style.setProperty('--spot-o', '0'); activeCard = null; }
+    activeRect = null;
+  }
+  function invalidateSpotRect() {
+    activeRect = null;
+  }
+  function flushSpot() {
+    spotRaf = 0;
+    const ev = pendingSpot;
+    pendingSpot = null;
+    if (!ev || reducedQuery.matches || document.body.dataset.magicBento === '1') {
+      clearActiveCard();
+      return;
+    }
+    const card = ev.target && ev.target.closest ? ev.target.closest(cardSelector) : null;
+    if (activeCard && activeCard !== card) {
+      activeCard.style.setProperty('--spot-o', '0');
+      activeRect = null;
+    }
+    activeCard = card;
+    if (!card) return;
+    if (!activeRect) activeRect = card.getBoundingClientRect();
+    card.style.setProperty('--spot-x', (ev.clientX - activeRect.left).toFixed(1) + 'px');
+    card.style.setProperty('--spot-y', (ev.clientY - activeRect.top).toFixed(1) + 'px');
+    card.style.setProperty('--spot-o', '1');
   }
   if (!reducedQuery.matches) {
     document.addEventListener('pointermove', (ev) => {
-      if (reducedQuery.matches || document.body.dataset.magicBento === '1') {
-        clearActiveCard();
-        return;
-      }
-      const card = ev.target && ev.target.closest ? ev.target.closest(cardSelector) : null;
-      if (activeCard && activeCard !== card) activeCard.style.setProperty('--spot-o', '0');
-      activeCard = card;
-      if (!card) return;
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty('--spot-x', (ev.clientX - rect.left).toFixed(1) + 'px');
-      card.style.setProperty('--spot-y', (ev.clientY - rect.top).toFixed(1) + 'px');
-      card.style.setProperty('--spot-o', '1');
+      pendingSpot = ev;
+      if (!spotRaf) spotRaf = requestAnimationFrame(flushSpot);
     }, { passive: true });
     document.addEventListener('pointerleave', clearActiveCard, { passive: true });
     window.addEventListener('blur', clearActiveCard, { passive: true });
+    window.addEventListener('scroll', invalidateSpotRect, { passive: true });
+    window.addEventListener('resize', invalidateSpotRect, { passive: true });
   }
 
   function fallbackFog() {

@@ -117,6 +117,7 @@ body:has(.tr-card.is-expanded) nav.topnav {
     radial-gradient(85% 44% at 50% 94%, rgba(16, 46, 74, 0.24) 0%, transparent 100%),
     linear-gradient(180deg, rgba(6, 11, 18, 0.22) 0%, rgba(4, 8, 14, 0.56) 100%);
   border: 1px solid rgba(255, 255, 255, 0.07);
+  contain: layout paint;
 }
 
 .card.tr-card:fullscreen .tr-stage,
@@ -169,11 +170,13 @@ body:has(.tr-card.is-expanded) nav.topnav {
 .tr-side-label--left {
   left: clamp(18px, 3.6%, 44px);
   text-align: left;
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tr-side-label--right {
   right: clamp(18px, 3.6%, 44px);
   text-align: right;
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tr-side-title {
@@ -201,9 +204,8 @@ body:has(.tr-card.is-expanded) nav.topnav {
   font: 600 10.5px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: 0.03em;
   border: 1px solid rgba(115, 178, 238, 0.28);
-  background: rgba(8, 16, 28, 0.66);
+  background: rgba(8, 16, 28, 0.88);
   color: #A9D4FA;
-  backdrop-filter: blur(8px);
 }
 
 .tr-side-label--right .tr-side-chip {
@@ -216,14 +218,15 @@ body:has(.tr-card.is-expanded) nav.topnav {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(var(--tr-split, 0.5) * 100%);
-  transform: translateX(-50%);
+  left: 0;
+  transform: translate3d(calc(var(--tr-split-px, 50%) - 50%), 0, 0);
   width: 44px;
   z-index: 6;
   pointer-events: none;
   display: flex;
   align-items: center;
   justify-content: center;
+  will-change: transform;
 }
 
 .tr-divider-beam {
@@ -253,10 +256,9 @@ body:has(.tr-card.is-expanded) nav.topnav {
   top: 10%;
   bottom: 10%;
   left: 50%;
-  width: 14px;
+  width: 22px;
   transform: translateX(-50%);
-  background: radial-gradient(closest-side, rgba(114, 218, 255, 0.36), transparent);
-  filter: blur(3px);
+  background: radial-gradient(closest-side, rgba(114, 218, 255, 0.34), rgba(114, 218, 255, 0.08) 55%, transparent);
 }
 
 .tr-handle {
@@ -268,10 +270,8 @@ body:has(.tr-card.is-expanded) nav.topnav {
   padding: 0;
   border-radius: 50%;
   border: 1.5px solid rgba(190, 236, 255, 0.72);
-  background: radial-gradient(circle at 35% 30%, rgba(36, 66, 98, 0.74), rgba(10, 18, 30, 0.84));
+  background: radial-gradient(circle at 35% 30%, rgba(36, 66, 98, 0.94), rgba(10, 18, 30, 0.96));
   color: #F2FAFF;
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
   box-shadow:
     0 0 0 4px rgba(102, 206, 255, 0.14),
     0 0 22px rgba(84, 206, 255, 0.48),

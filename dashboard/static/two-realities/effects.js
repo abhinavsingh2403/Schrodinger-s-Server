@@ -227,8 +227,8 @@ export function createSceneEffects(renderer, sceneT1, sceneT2, options = {}) {
     const arr = p.geo.attributes.position.array;
     for (let i = 0; i < p.seeds.length; i++) {
       const idx = i * 3;
-      arr[idx + 1] += dt * (0.11 + (p.seeds[i] % 0.08));
-      arr[idx] += Math.sin(elapsed * 0.4 + p.seeds[i]) * dt * 0.03;
+      arr[idx + 1] += dt * (0.065 + (p.seeds[i] % 0.05));
+      arr[idx] += Math.sin(elapsed * 0.24 + p.seeds[i]) * dt * 0.02;
       if (arr[idx + 1] > p.maxY + 0.3) arr[idx + 1] = 0.15;
     }
     p.geo.attributes.position.needsUpdate = true;
@@ -238,8 +238,8 @@ export function createSceneEffects(renderer, sceneT1, sceneT2, options = {}) {
     animateParticles(p1, dt, elapsed);
     animateParticles(p2, dt, elapsed);
     const tierGlow = activeTier === 'T2' ? 1.18 : 0.94;
-    t2TealBounce.intensity = (3.8 + Math.sin(elapsed * 1.4) * 0.45) * tierGlow;
-    beamMat.opacity = (0.13 + Math.sin(elapsed * 0.85) * 0.02) * tierGlow;
+    t2TealBounce.intensity = (3.8 + Math.sin(elapsed * 0.85) * 0.38) * tierGlow;
+    beamMat.opacity = (0.13 + Math.sin(elapsed * 0.5) * 0.018) * tierGlow;
   }
 
   return {

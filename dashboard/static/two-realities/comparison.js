@@ -15,20 +15,35 @@ export function createComparisonController({
   let target = current;
   let dragging = false;
   let reduce = Boolean(reducedMotion);
+  let cachedRect = null;
+  let lastPct = -1;
+  let lastSplitPx = -1;
+  let lastLeftOpacity = '';
+  let lastRightOpacity = '';
 
   function clampSplit(val) {
     return Math.min(0.98, Math.max(0.02, Number.isFinite(val) ? val : 0.5));
   }
 
   function applyMagneticSnap(val, activeDrag) {
-    if (activeDrag && Math.abs(val - 0.5) < 0.016) return 0.5;
+    if (activeDrag && Math.abs(val - 0.5) < 0.014) return 0.5;
     return clampSplit(val);
   }
 
-  function syncDom() {
-    stageEl.style.setProperty('--tr-split', current.toFixed(4));
+  function syncDom(stageWidth) {
+    const w = stageWidth || stageEl.clientWidth || 0;
+    if (w > 0) {
+      const splitPx = Math.max(0, Math.min(w, Math.round(current * w)));
+      if (splitPx !== lastSplitPx) {
+        lastSplitPx = splitPx;
+        stageEl.style.setProperty('--tr-split-px', `${splitPx}px`);
+      }
+    } else {
+      stageEl.style.setProperty('--tr-split', current.toFixed(4));
+    }
     const pct = Math.round(current * 100);
-    if (handleEl) {
+    if (handleEl && pct !== lastPct) {
+      lastPct = pct;
       handleEl.setAttribute('aria-valuenow', String(pct));
       handleEl.setAttribute(
         'aria-valuetext',
@@ -36,15 +51,17 @@ export function createComparisonController({
       );
     }
     if (leftLabelEl) {
-      leftLabelEl.style.opacity = current < 0.12 ? '0.32' : '1';
+      const lo = current < 0.12 ? '0.32' : '1';
+      if (lo !== lastLeftOpacity) { lastLeftOpacity = lo; leftLabelEl.style.opacity = lo; }
     }
     if (rightLabelEl) {
-      rightLabelEl.style.opacity = current > 0.88 ? '0.32' : '1';
+      const ro = current > 0.88 ? '0.32' : '1';
+      if (ro !== lastRightOpacity) { lastRightOpacity = ro; rightLabelEl.style.opacity = ro; }
     }
   }
 
   function clientXToRatio(clientX) {
-    const rect = stageEl.getBoundingClientRect();
+    const rect = cachedRect || stageEl.getBoundingClientRect();
     if (!rect.width) return 0.5;
     return (clientX - rect.left) / rect.width;
   }
@@ -59,24 +76,27 @@ export function createComparisonController({
     if (reduce) setImmediate(target);
   }
 
-  function step(dt) {
-    if (reduce || dragging) {
+  function step(dt, stageWidth) {
+    if (reduce) {
       if (Math.abs(current - target) > 0.0002) {
         current = target;
-        syncDom();
+        syncDom(stageWidth);
       }
       return false;
     }
     const diff = target - current;
-    if (Math.abs(diff) < 0.0005) {
+    if (Math.abs(diff) < 0.0003) {
       if (current !== target) {
         current = target;
-        syncDom();
+        syncDom(stageWidth);
       }
       return false;
     }
-    current += diff * Math.min(1, dt * 11);
-    syncDom();
+    // Instant-feeling micro-smoothed follow while dragging eliminates mouse-polling jitter
+    // while keeping divider locked to the exact WebGL scissor pixel in the same rAF frame.
+    const rate = dragging ? 26 : 4.2;
+    current += diff * (1 - Math.exp(-dt * rate));
+    syncDom(stageWidth);
     return true;
   }
 
@@ -87,34 +107,38 @@ export function createComparisonController({
       e.preventDefault();
       e.stopPropagation();
       dragging = true;
+      cachedRect = stageEl.getBoundingClientRect();
       stageEl.classList.add('is-dragging');
       if (triggerEl.setPointerCapture && e.pointerId !== undefined) {
         try {
           triggerEl.setPointerCapture(e.pointerId);
         } catch (_) {}
       }
+      target = applyMagneticSnap(clientXToRatio(e.clientX), true);
+      if (reduce) setImmediate(target);
       if (typeof onUserInteract === 'function') onUserInteract();
-      const ratio = applyMagneticSnap(clientXToRatio(e.clientX), true);
-      setImmediate(ratio);
     });
 
     triggerEl.addEventListener('pointermove', (e) => {
       if (!dragging) return;
       e.preventDefault();
       e.stopPropagation();
-      const ratio = applyMagneticSnap(clientXToRatio(e.clientX), true);
-      setImmediate(ratio);
+      target = applyMagneticSnap(clientXToRatio(e.clientX), true);
+      if (reduce) setImmediate(target);
+      if (typeof onUserInteract === 'function') onUserInteract();
     });
 
     const endDrag = (e) => {
       if (!dragging) return;
       dragging = false;
+      cachedRect = null;
       stageEl.classList.remove('is-dragging');
       if (triggerEl.releasePointerCapture && e && e.pointerId !== undefined) {
         try {
           triggerEl.releasePointerCapture(e.pointerId);
         } catch (_) {}
       }
+      if (typeof onUserInteract === 'function') onUserInteract();
     };
     triggerEl.addEventListener('pointerup', endDrag);
     triggerEl.addEventListener('pointercancel', endDrag);

@@ -844,32 +844,32 @@ export function createDualServerSystem(options = {}) {
   function update({ elapsed, dt, hoveredId, selectedId, activeTier }) {
     const time = elapsed || 0;
     const t2Active = activeTier === 'T2' ? 1 : 0;
-    stageTierBias += (t2Active - stageTierBias) * Math.min(1, dt * 4);
-    pulseBoost = Math.max(0, pulseBoost - dt * 1.4);
+    stageTierBias += (t2Active - stageTierBias) * (1 - Math.exp(-dt * 2.2));
+    pulseBoost = Math.max(0, pulseBoost - dt * 0.72);
 
     t1HoloShell.uniforms.uTime.value = time;
     t1HoloBlade.uniforms.uTime.value = time;
     t1HoloShell.uniforms.uIntensity.value = 1.05 - stageTierBias * 0.15;
 
     // Gentle synchronized idle motion keeps both towers pixel-locked
-    const idleY = Math.sin(time * 0.72) * 0.014;
+    const idleY = Math.sin(time * 0.45) * 0.012;
     t1Root.position.y = idleY;
     t2Root.position.y = idleY;
 
     // LED wave along server front panel
     for (const bar of t2Hardware.ledBars) {
-      const wave = 0.65 + 0.35 * Math.sin(time * 2.1 - bar.phase);
+      const wave = 0.65 + 0.35 * Math.sin(time * 1.25 - bar.phase);
       const boost = 1.0 + stageTierBias * 0.45 + pulseBoost * 1.1;
       bar.mat.emissiveIntensity = (2.2 + wave * 1.8) * boost;
     }
     for (const bar of t1Hardware.ledBars) {
-      const wave = 0.5 + 0.5 * Math.sin(time * 1.5 - bar.phase);
+      const wave = 0.5 + 0.5 * Math.sin(time * 0.95 - bar.phase);
       bar.mat.opacity = 0.35 + wave * 0.38;
     }
 
     // Circuit energy pulses flowing along motherboard traces
     for (const p of circuitPulses) {
-      const rate = p.speed * (1.0 + stageTierBias * 0.45 + pulseBoost * 1.2);
+      const rate = p.speed * 0.65 * (1.0 + stageTierBias * 0.45 + pulseBoost * 0.85);
       const u = (time * rate + p.offset) % 1;
       p.curve.getPointAt(u, p.mesh.position);
       const fade = Math.sin(u * Math.PI);
@@ -881,10 +881,10 @@ export function createDualServerSystem(options = {}) {
     // Floating holographic filesystem folders/documents
     for (const v of nodeVisuals) {
       const isFocused = v.meta.id === hoveredId || v.meta.id === selectedId;
-      const targetScale = isFocused ? 1.16 : 1.0;
-      const nextScale = v.holder.scale.x + (targetScale - v.holder.scale.x) * Math.min(1, dt * 10);
+      const targetScale = isFocused ? 1.14 : 1.0;
+      const nextScale = v.holder.scale.x + (targetScale - v.holder.scale.x) * (1 - Math.exp(-dt * 5.0));
       v.holder.scale.set(nextScale, nextScale, nextScale);
-      v.holder.position.y = v.baseY + Math.sin(time * 1.35 + v.phase) * 0.055;
+      v.holder.position.y = v.baseY + Math.sin(time * 0.78 + v.phase) * 0.048;
       v.lineMat.opacity = isFocused ? 1.0 : (v.isT2 ? 0.88 : 0.78);
       v.glassMat.opacity = isFocused ? 0.52 : (v.isT2 ? 0.32 : 0.2);
       v.halo.material.opacity = isFocused ? 0.72 : (v.isT2 ? 0.38 : 0.25);

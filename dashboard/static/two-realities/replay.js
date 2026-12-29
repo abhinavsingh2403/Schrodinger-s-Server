@@ -145,7 +145,7 @@ export function createReplayController({
       return;
     }
     const isNextSwitch = nextIdx === switchIndex;
-    const delay = isNextSwitch ? 1250 : 820;
+    const delay = isNextSwitch ? 2600 : 1650;
     timerId = window.setTimeout(() => {
       if (!playing) return;
       applyStep(nextIdx, true);

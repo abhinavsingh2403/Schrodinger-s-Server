@@ -871,13 +871,14 @@
 
     /* 4 Bento Focal Cards */
     html body.mission-editorial .mission-bento-grid > :is(#sec-pipeline, #sec-galaxy, #breakdown-card, #transitions-card) {
-      background: linear-gradient(160deg, rgba(14, 19, 28, 0.72) 0%, rgba(7, 10, 16, 0.84) 100%);
-      -webkit-backdrop-filter: blur(14px);
-      backdrop-filter: blur(14px);
+      background: linear-gradient(160deg, rgba(14, 19, 28, 0.88) 0%, rgba(7, 10, 16, 0.94) 100%);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 14px;
       padding: 18px 20px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      contain: layout style;
       margin-bottom: 0;
     }
     html body.mission-editorial .mission-bento-grid h2 {
@@ -983,14 +984,15 @@
 
     /* Framed Recent Sessions Stream Table */
     html body.mission-editorial #sessions-ledger.sessions-ledger {
-      background: rgba(10, 14, 21, 0.8);
-      -webkit-backdrop-filter: blur(14px);
-      backdrop-filter: blur(14px);
+      background: rgba(10, 14, 21, 0.92);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 14px;
       overflow: hidden;
       margin: 0 0 18px;
       padding: 0 !important;
+      contain: layout style;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
     html body.mission-editorial #sessions-ledger .tools {
@@ -1196,13 +1198,14 @@
       align-items: stretch;
     }
     html body.mission-editorial :is(#latency-card, #readiness-card, #tour-section.tour-box) {
-      background: linear-gradient(160deg, rgba(12, 16, 24, 0.8) 0%, rgba(7, 10, 16, 0.88) 100%) !important;
-      -webkit-backdrop-filter: blur(14px) !important;
-      backdrop-filter: blur(14px) !important;
+      background: linear-gradient(160deg, rgba(12, 16, 24, 0.9) 0%, rgba(7, 10, 16, 0.95) 100%) !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
       border: 1px solid rgba(255, 255, 255, 0.12) !important;
       border-radius: 14px !important;
       padding: 18px 22px !important;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+      contain: layout style;
       margin: 0 !important;
       display: flex;
       flex-direction: column;
@@ -1211,9 +1214,9 @@
       margin: 0 0 16px !important;
     }
     html body.mission-editorial .summary-strip {
-      background: rgba(10, 14, 21, 0.78) !important;
-      -webkit-backdrop-filter: blur(12px) !important;
-      backdrop-filter: blur(12px) !important;
+      background: rgba(10, 14, 21, 0.9) !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
       border: 1px solid rgba(255, 255, 255, 0.11) !important;
       border-radius: 10px !important;
       padding: 10px 18px !important;
@@ -1360,9 +1363,9 @@
       font-size: 12px;
     }
     html body.mission-editorial .takeaway-banner {
-      background: rgba(10, 14, 21, 0.78) !important;
-      -webkit-backdrop-filter: blur(12px) !important;
-      backdrop-filter: blur(12px) !important;
+      background: rgba(10, 14, 21, 0.9) !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
       border: 1px solid rgba(255, 255, 255, 0.1) !important;
       border-left: 2px solid #5682B1 !important;
       border-radius: 10px !important;
@@ -1963,13 +1966,15 @@ function runGalaxyLoop() {
   const w = galaxyCanvas.clientWidth, h = galaxyCanvas.clientHeight;
   if(!w || !h) return;
   const ctx = galaxyCanvas.getContext('2d');
-  const scale = Math.min(3,devicePixelRatio || 1);
+  const scale = Math.min(2,devicePixelRatio || 1);
   galaxyCanvas.width = Math.round(w*scale);
   galaxyCanvas.height = Math.round(h*scale);
   ctx.scale(scale,scale);
   const x = i => 55+i*(w-86)/4;
-  const y = tier => h * (tier === 'T2' ? .76 : .34);
+  const y = tier => h * (tier === 'T2' ? .72 : .34);
   const colour = tier => tier==='T2'?'#ffbe72':'#83e7d2';
+  const easeInOut = t => t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2)/2;
+  const smoother = t => t*t*t*(t*(t*6-15)+10);
   function draw(now) {
     ctx.clearRect(0,0,w,h);
     ctx.textAlign='center';
@@ -1995,12 +2000,13 @@ function runGalaxyLoop() {
     const turn = selected.switchIndex<0 ? null : x(selected.switchIndex);
     // Hold x at the recorded column for the entire change of lane.
     const travel = Math.max(1,end-start);
-    const drop = turn===null ? 0 : travel*.35;
-    const progress = flightStart===null ? 1 : Math.max(0,Math.min(1,(now-flightStart)/(drop?4300:2900)));
+    const drop = turn===null ? 0 : travel*.48;
+    const rawProgress = flightStart===null ? 1 : Math.max(0,Math.min(1,(now-flightStart)/(drop?9200:6200)));
+    const progress = flightStart===null ? 1 : easeInOut(rawProgress);
     const distance = progress*(travel+drop);
     const before = turn===null ? Infinity : turn-start;
     const fraction = drop ? Math.max(0,Math.min(1,(distance-before)/drop)) : 0;
-    const vertical = fraction*fraction*(3-2*fraction);
+    const vertical = smoother(fraction);
     const cursor = distance<before ? start+distance : fraction<1 ? turn : turn+(distance-before-drop);
     if(turn!==null){
       ctx.fillStyle='#ffbe7210';
@@ -2031,17 +2037,24 @@ function runGalaxyLoop() {
       ctx.beginPath();ctx.moveTo(x(first.i),from);
       ctx.lineTo(reached?p.switchX:p.x,from);ctx.stroke();
       if(reached){
-        ctx.strokeStyle=colour('T2');
+        const dropGrad=ctx.createLinearGradient(p.switchX,from,p.switchX,Math.max(from+1,p.y));
+        dropGrad.addColorStop(0,colour(first.tier));
+        dropGrad.addColorStop(1,colour('T2'));
+        ctx.strokeStyle=focus?dropGrad:colour('T2');
         ctx.beginPath();ctx.moveTo(p.switchX,from);
         ctx.lineTo(p.switchX,p.y);ctx.lineTo(p.x,p.y);ctx.stroke();
-        if(focus && p.y-from>26){
+        if(focus && p.y-from>20){
           const mid=(from+p.y)/2;
+          const labelAlpha=Math.min(1,(p.y-from-20)/40);
+          ctx.save();ctx.globalAlpha=labelAlpha;
+          ctx.strokeStyle=colour('T2');
           ctx.beginPath();ctx.moveTo(turn-7,mid-5);ctx.lineTo(turn,mid+2);ctx.lineTo(turn+7,mid-5);ctx.stroke();
           const right=turn<w*.6;
           ctx.textAlign=right?'left':'right';
           ctx.fillStyle=colour('T2');
           ctx.fillText('T1 → T2 · '+stages[p.switchIndex],turn+(right?17:-17),mid+5);
           ctx.textAlign='center';
+          ctx.restore();
         }
       }
       for(const pt of p.points){
@@ -2052,18 +2065,27 @@ function runGalaxyLoop() {
         ctx.fillStyle='#09131c';ctx.fill();
         ctx.lineWidth=focus?3:1;ctx.strokeStyle=visited?colour(pt.tier):'#526573';ctx.stroke();
         if(focus && visited){
-          ctx.fillStyle=colour(pt.tier);ctx.fillText(pt.tier,px,py+27);
+          const labelReveal=rawProgress>=1?1:Math.min(1,Math.max(0,(p.x-px+18)/34));
+          ctx.save();ctx.globalAlpha=inTurn&&pt.i===p.switchIndex?0:labelReveal;
+          ctx.fillStyle=colour(pt.tier);ctx.fillText(pt.tier,px,py+26);
+          ctx.restore();
         }
       }
       if(focus){
-        ctx.save();ctx.shadowBlur=16;ctx.shadowColor=colour(tier);
+        const pulse=rawProgress<1?1+.1*Math.sin(now*.006):1;
+        const haloR=27*pulse;
+        const halo=ctx.createRadialGradient(p.x,p.y,4,p.x,p.y,haloR);
+        halo.addColorStop(0,colour(tier)+'a8');
+        halo.addColorStop(1,colour(tier)+'00');
+        ctx.fillStyle=halo;
+        ctx.beginPath();ctx.arc(p.x,p.y,haloR,0,2*Math.PI);ctx.fill();
         ctx.beginPath();ctx.arc(p.x,p.y,9,0,2*Math.PI);
         ctx.fillStyle=colour(tier);ctx.fill();
-        ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();ctx.restore();
+        ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();
       }
       ctx.globalAlpha=1;
     }
-    if(progress<1) galaxyAnimationId = reduceMotion.matches ? null : requestAnimationFrame(draw);
+    if(rawProgress<1) galaxyAnimationId = reduceMotion.matches ? null : requestAnimationFrame(draw);
     else {flightStart=null;galaxyAnimationId=null;replay.textContent='↻ Replay'}
   }
   replay.textContent = flightStart===null?'↻ Replay':'Show final';
@@ -2609,18 +2631,28 @@ el('search').addEventListener('input', render);
 el('tier').addEventListener('change', render);
 
 let retryDelay = 2000;
+let refreshTimer = 0;
+let refreshInFlight = false;
 async function refresh() {
+  clearTimeout(refreshTimer);
+  refreshTimer = 0;
   if (document.hidden) {
-    setTimeout(refresh, 5000);
+    refreshTimer = setTimeout(refresh, 5000);
     return;
   }
+  if (refreshInFlight) return;
+  refreshInFlight = true;
   try {
     const ok = await poll();
     retryDelay = ok ? 2000 : Math.min(60000, retryDelay * 2);
   } finally {
-    setTimeout(refresh, retryDelay);
+    refreshInFlight = false;
+    refreshTimer = setTimeout(refresh, retryDelay);
   }
 }
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !refreshInFlight) refresh();
+});
 refresh();
 
 // Presentation Mode Implementation
