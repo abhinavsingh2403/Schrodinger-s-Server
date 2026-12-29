@@ -608,3 +608,7 @@ On desktop the selected decision sits below the scrollable session list. This us
 ## 2026-12-29 - Shared repeat-visit demo
 
 Use the same local lab demo preference in Visitor Atlas and Session Forensics. A separate recorded-only default on the replay page hid repeat visits when navigating directly. Keep recorded rows first for Follow newest and append labeled display copies without writing them to the decision log.
+
+## 2026-12-29 - Mission Control routing
+
+Use the bundled Three.js renderer for the equipment and SVG for timed pulses so the hardware only needs rendering on layout changes and when Gatekeeper indicators switch. Keep the step buttons available when WebGL is unavailable. Both tiers represent responses on the same SSH connection and share one decision log. The animation illustrates recorded decisions, avoiding any claim of live packet capture. Keep the selected session's breakdown separate from the dashboard totals.

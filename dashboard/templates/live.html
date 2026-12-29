@@ -1442,6 +1442,7 @@
       #session-flow button small{margin-left:auto}
     }
 </style>
+<link rel="stylesheet" href="/static/two-realities/mission-routing.css">
 </head>
 <body class="mission-editorial">
 <canvas id="vanta-fog-bg" aria-hidden="true"></canvas>
@@ -1464,6 +1465,7 @@
       <a class="story-link" href="/landing/">View project story →</a>
       <div class="masthead-status">
         <div id="status" role="status" aria-live="polite" class="mono">NO DATA · waiting for API</div>
+        <button type="button" id="mission-toggle" aria-pressed="false">Pause updates</button>
         <div id="updated" class="muted mono">Last updated: NO DATA</div>
       </div>
     </div>
@@ -1495,42 +1497,25 @@
   </div>
 </section>
 
-<!-- 3) Full-Width Hairline KPI Strip -->
-<section class="kpis" aria-label="Database session metrics">
-  <div class="card">
-    <div class="kpi-title">Recorded SSH Sessions</div>
-    <div class="kpi-value" id="sessions">NO DATA</div>
-    <div class="kpi-sub">Total observed sessions in database</div>
-  </div>
-  <div class="card">
-    <div class="kpi-title">Escalated Sessions (Reached T2)</div>
-    <div class="kpi-value" id="escalated" style="color: var(--soft-brass);">NO DATA</div>
-    <div class="kpi-sub">Migrated to enhanced T2 persona</div>
-  </div>
-  <div class="card">
-    <div class="kpi-title">Escalation Fraction</div>
-    <div class="kpi-value" id="fraction">NO DATA</div>
-    <div class="kpi-sub">Escalated / recorded sessions</div>
-  </div>
-  <div class="card">
-    <div class="kpi-title">Median Engine Compute Time</div>
-    <div class="kpi-value" id="latency">NO DATA</div>
-    <div class="kpi-sub">Engine compute time, not end-to-end</div>
-  </div>
-</section>
-
 <!-- 4) 2-Column Top Bento Row + Full-Width Session Replay Tile Below -->
 <div class="mission-bento-grid">
   <!-- Top Left Tile (col 1, row 1-2): Pipeline -->
   <section id="sec-pipeline" class="pipeline-card" aria-label="Pipeline Architecture Illustration">
     <div class="flow-header">
-    <h2>How a session gets its tier</h2>
-    <div class="flow-actions">
-      <span class="badge">Illustration</span>
-      <button type="button" id="flow-play" aria-controls="session-flow">Play flow</button>
+      <div class="flow-actions">
+        <h2>Session routing</h2>
+        <select id="route-session" aria-label="Routing session" disabled></select>
+      </div>
+      <div class="flow-actions">
+        <span class="route-key t1">T1 Lite</span><span class="route-key t2">T2 Hardened</span>
+        <button type="button" id="flow-play" aria-controls="session-flow">Play flow</button>
+        <button type="button" id="route-expand" aria-label="Expand routing" aria-expanded="false">⛶</button>
+      </div>
     </div>
-  </div>
-    <div class="muted">Adaptive SSH routing across S1–S5 from Cowrie sensor telemetry through the gatekeeper to T1/T2 personas.</div>
+    <div id="route-model" hidden>
+      <svg aria-hidden="true" id="route-wires"></svg>
+      <canvas aria-hidden="true"></canvas>
+    </div>
     <svg class="pipeline-svg" viewBox="0 0 640 230" role="img" aria-label="Cowrie Sensor to Gatekeeper to T1 Lite, T2 Hardened and Decision DB">
       <defs>
         <marker id="pipe-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -1575,12 +1560,57 @@
     <span class="flow-link" aria-hidden="true"></span>
     <button data-note="The decision log records the stage, assigned tier and compute time. Session replay uses those records."><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="7" rx="12" ry="5"/><path d="M4 7v18c0 6 24 6 24 0V7M4 16c0 6 24 6 24 0"/></svg>Decision log<small>Store decision</small></button>
   </div>
+    <div class="route-footer">
+      <strong id="route-event" aria-live="polite">Waiting for recorded decisions</strong>
+      <a id="route-open" hidden>Open replay ↗</a>
+    </div>
     <p id="flow-note" role="status"></p>
   </section>
+  <div id="route-stats">
+    <section class="route-panel">
+      <h2>Recent decisions</h2>
+      <div class="route-scroll">
+        <table aria-label="Decisions in selected session">
+          <thead><tr><th>Stage</th><th>Decision</th><th>Latency</th><th>Source</th></tr></thead>
+          <tbody id="route-rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="route-panel">
+      <h2>Decision breakdown</h2>
+      <div id="route-scope">Selected session</div>
+      <div id="route-meter" aria-hidden="true"></div>
+      <div id="route-totals"></div>
+    </section>
+  </div>
 
-  <!-- Top Right Top (col 2, row 1): Stage Breakdown -->
+<!-- 3) Full-Width Hairline KPI Strip -->
+<section class="kpis" aria-label="Database session metrics">
+  <div class="card">
+    <div class="kpi-title">Recorded SSH Sessions</div>
+    <div class="kpi-value" id="sessions">NO DATA</div>
+    <div class="kpi-sub">Total observed sessions in database</div>
+  </div>
+  <div class="card">
+    <div class="kpi-title">Escalated Sessions (Reached T2)</div>
+    <div class="kpi-value" id="escalated" style="color: var(--soft-brass);">NO DATA</div>
+    <div class="kpi-sub">Migrated to enhanced T2 persona</div>
+  </div>
+  <div class="card">
+    <div class="kpi-title">Escalation Fraction</div>
+    <div class="kpi-value" id="fraction">NO DATA</div>
+    <div class="kpi-sub">Escalated / recorded sessions</div>
+  </div>
+  <div class="card">
+    <div class="kpi-title">Median Engine Compute Time</div>
+    <div class="kpi-value" id="latency">NO DATA</div>
+    <div class="kpi-sub">Engine compute time, not end-to-end</div>
+  </div>
+</section>
+
+  <!-- Aggregate decision metrics -->
   <section class="card" id="breakdown-card">
-    <h2>Decision breakdown</h2>
+    <h2>All recorded decisions</h2>
     <div class="muted">Live distribution of policy engine assignments across stored decision events.</div>
 
     <!-- Stage Funnel -->
@@ -1855,6 +1885,105 @@ document.addEventListener('keydown', e => {
 });
 
 // Decision Galaxy Canvas Implementation
+// Use the same session selection as the existing replay. Each row is a recorded
+// decision, including repeated stages. The moving signal is illustrative.
+const routeSelect = el('route-session');
+const routePanel = el('sec-pipeline');
+const tierNames = {T1:'T1 Lite',T2:'T2 Hardened'};
+let routeView, routeIndex = -1, routeSession;
+function routeStep(index){
+  routeIndex = index;
+  const rows = routeSession?.decisions || [];
+  const row = rows[index];
+  const tier = row?.tier;
+  const previous = rows[index-1]?.tier;
+  const change = previous && previous !== tier && tierNames[previous] ? tierNames[previous] + ' → ' : '';
+  el('route-event').textContent = row ? (row.stage || 'Unknown stage') + '  ·  ' + change +
+    (tierNames[tier] || 'Unknown tier') + '  ·  Decision logged' : 'No recorded decisions';
+  el('route-event').className = tier==='T2'?'t2':tier==='T1'?'t1':'';
+  for(const tr of el('route-rows').rows){
+    tr.querySelector('button').setAttribute('aria-pressed',String(Number(tr.dataset.index)===index));
+  }
+  routeView?.select(tier);
+}
+function syncRoute(session){
+  const sameSession = session && session.session_id === routeSession?.session_id;
+  if (sameSession && JSON.stringify(session.decisions) === JSON.stringify(routeSession.decisions)) {
+    routeSelect.value = session.session_id;
+    return false;
+  }
+  const follow = sameSession && routeIndex === routeSession.decisions.length - 1;
+  const selectedIndex = sameSession && !follow ? routeIndex : -1;
+  routeSession = session;
+  const rows = session?.decisions || [];
+  const link = el('route-open');
+  link.hidden = !rows.length;
+  if(rows.length) link.href='/session?id='+encodeURIComponent(session.session_id);
+  routeSelect.value=session?.session_id || '';
+  const counts={T1:0,T2:0,Unknown:0};
+  const body=el('route-rows');
+  body.replaceChildren();
+  rows.forEach((row,index)=>{
+    const tier=row.tier==='T1'||row.tier==='T2'?row.tier:'Unknown';
+    counts[tier]++;
+    const tr=body.insertRow(0);
+    tr.dataset.index=index;
+    tr.className=tier.toLowerCase();
+    const b=text('button',row.stage || 'Unknown');
+    b.type='button';
+    b.onclick=()=>{
+      routeStep(index);
+      flowStarted=true;
+      flowPlaying=!reduceMotion.matches;
+      showFlow(flowPlaying?0:4);
+    };
+    tr.insertCell().append(b);
+    tr.insertCell().textContent=tierNames[tier] || tier;
+    tr.insertCell().textContent=Number.isFinite(row.latency_ms)?row.latency_ms.toFixed(2)+' ms':'—';
+    tr.insertCell().textContent=row.provenance || 'UNKNOWN';
+  });
+  el('route-scope').textContent=rows.length?'Session …'+session.session_id.slice(-8)+' · Recorded decisions':'No recorded decisions';
+  const meter=el('route-meter'), totals=el('route-totals');
+  meter.replaceChildren();totals.replaceChildren();
+  for(const [tier,count] of Object.entries(counts)){
+    if(!count && tier==='Unknown')continue;
+    const part=text('span','',tier.toLowerCase());
+    part.style.flex=String(count);
+    meter.append(part);
+    totals.append(text('span',count+' '+(tierNames[tier] || tier),'route-key '+tier.toLowerCase()));
+  }
+  routeStep(rows[selectedIndex] ? selectedIndex : rows.length-1);
+  return follow;
+}
+routeSelect.onchange=()=>{
+  choose.value=routeSelect.value;
+  choose.dispatchEvent(new Event('change'));
+};
+const expandRoute=el('route-expand');
+const routeDialog=document.createElement('dialog');
+routeDialog.className='route-dialog';
+routeDialog.setAttribute('aria-label','Session routing');
+const place=document.createComment('Session routing');
+expandRoute.onclick=()=>{
+  if(routeDialog.open){routeDialog.close();return;}
+  routePanel.before(place);
+  document.body.append(routeDialog);
+  routeDialog.append(routePanel);
+  routeDialog.showModal();
+  expandRoute.textContent='Close ×';
+  expandRoute.setAttribute('aria-label','Close routing');
+  expandRoute.setAttribute('aria-expanded','true');
+  expandRoute.focus();
+};
+routeDialog.onclose=()=>{
+  place.replaceWith(routePanel);
+  routeDialog.remove();
+  expandRoute.textContent='⛶';
+  expandRoute.setAttribute('aria-label','Expand routing');
+  expandRoute.setAttribute('aria-expanded','false');
+  expandRoute.focus({preventScroll:true});
+};
+
 const flowButtons = document.querySelectorAll('.flow-nodes button');
 const flowPlay = el('flow-play');
 const flowTrack = el('session-flow');
@@ -1874,9 +2003,10 @@ function showFlow(index) {
 function scheduleFlow() {
   clearTimeout(flowTimer);
   const running = flowPlaying && flowVisible && !document.hidden;
+  routeView?.show(flowIndex,running && !reduceMotion.matches);
   flowTrack.classList.toggle('playing', running && !reduceMotion.matches);
   flowPlay.textContent = flowPlaying ? 'Pause flow' : flowIndex === flowButtons.length - 1 ? 'Replay flow' : flowIndex ? 'Resume flow' : 'Play flow';
-  if (running) flowTimer = setTimeout(() => showFlow(flowIndex + 1), 3000);
+  if (running) flowTimer = setTimeout(() => showFlow(flowIndex + 1), 1400);
 }
 
 flowButtons.forEach((button,i) => {
@@ -1898,11 +2028,26 @@ new IntersectionObserver(([entry]) => {
     flowStarted = flowPlaying = true;
   }
   scheduleFlow();
-}, {threshold: [0, 0.35]}).observe(flowTrack);
+}, {threshold: [0, 0.35]}).observe(routePanel);
 document.addEventListener('visibilitychange', scheduleFlow);
 reduceMotion.addEventListener('change', () => {
   flowPlaying = false;
   scheduleFlow();
+});
+
+import('/static/two-realities/mission-routing.js').then(({mountRouting})=>{
+  routeView=mountRouting(el('route-model'),flowButtons,i=>{
+    flowButtons[[0,1,2,3,3,4][i]].click();
+    if(i===3) el('flow-note').textContent='T1 Lite uses the basic shell on the same SSH connection.';
+    if(i===4) el('flow-note').textContent='T2 Hardened changes emulated files and responses on the same SSH connection.';
+    routeView.show(flowIndex,false,i);
+  });
+  routePanel.classList.add('has-hardware');
+  routeView.select(routeSession?.decisions[routeIndex]?.tier);
+  scheduleFlow();
+}).catch(()=>{
+  el('route-model').hidden=true;
+  routePanel.classList.remove('has-hardware');
 });
 
 const galaxyCanvas = el('galaxy-canvas');
@@ -1936,6 +2081,9 @@ function initGalaxyParticles(sessions) {
   const active = galaxyParticles.find(p=>p.sessionId===previous) || galaxyParticles.find(p=>p.switchIndex>=0) || galaxyParticles[0];
   if(active) choose.value = active.sessionId;
   choose.disabled = !active;
+  routeSelect.replaceChildren(...Array.from(choose.options, option=>new Option('…'+option.value.slice(-8),option.value)));
+  routeSelect.disabled = !active;
+  if(!active) routeSelect.add(new Option('No sessions',''));
   replay.disabled = !active || reduceMotion.matches;
   el('flight-link').hidden = !active;
   if(!active) list.append(text('li','NO DATA'));
@@ -1945,6 +2093,12 @@ function initGalaxyParticles(sessions) {
 choose.onchange = event => {
   if(event) flightStart = null;
   const selected = galaxyParticles[choose.selectedIndex];
+  const follow = syncRoute(selected && data.sessions.find(s=>s.session_id===selected.sessionId));
+  if(event || (follow && flowVisible && flowIndex === 4)){
+    flowStarted=true;
+    flowPlaying=!reduceMotion.matches;
+    showFlow(flowPlaying?0:4);
+  } else scheduleFlow();
   const summary = el('flight-summary');
   const switched = selected && selected.switchIndex>=0;
   summary.textContent = !selected ? 'NO DATA' : switched ? 'T1 → T2 at '+stages[selected.switchIndex] :
@@ -2524,7 +2678,7 @@ async function poll() {
 
     // Update Decision Galaxy Particles
     const galaxySessions = (data.sessions || []).slice(0, MAX_GALAXY_PARTICLES);
-    const nextGalaxy = JSON.stringify(galaxySessions.map(s => [s.session_id, s.visitor_id, s.stages, s.transitions, s.reached_t2]));
+    const nextGalaxy = JSON.stringify(galaxySessions.map(s => [s.session_id, s.visitor_id, s.stages, s.transitions, s.reached_t2, s.decisions]));
     if (nextGalaxy !== galaxySignature) {
       initGalaxyParticles(galaxySessions);
       galaxySignature = nextGalaxy;
@@ -2631,11 +2785,20 @@ el('search').addEventListener('input', render);
 el('tier').addEventListener('change', render);
 
 let retryDelay = 2000;
+let pollingPaused=false;
+el('mission-toggle').onclick=()=>{
+  pollingPaused=!pollingPaused;
+  el('mission-toggle').textContent=pollingPaused?'Resume updates':'Pause updates';
+  el('mission-toggle').setAttribute('aria-pressed',String(pollingPaused));
+  if(pollingPaused)clearTimeout(refreshTimer);
+  else refresh();
+};
 let refreshTimer = 0;
 let refreshInFlight = false;
 async function refresh() {
   clearTimeout(refreshTimer);
   refreshTimer = 0;
+  if (pollingPaused) return;
   if (document.hidden) {
     refreshTimer = setTimeout(refresh, 5000);
     return;
@@ -2647,7 +2810,7 @@ async function refresh() {
     retryDelay = ok ? 2000 : Math.min(60000, retryDelay * 2);
   } finally {
     refreshInFlight = false;
-    refreshTimer = setTimeout(refresh, retryDelay);
+    if(!pollingPaused) refreshTimer = setTimeout(refresh, retryDelay);
   }
 }
 document.addEventListener('visibilitychange', () => {
