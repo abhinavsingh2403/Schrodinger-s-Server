@@ -105,6 +105,20 @@ assert.equal(atlasLink('/session',out[4].session_id),'/session?id='+out[4].sessi
 atlasDemoActive=false;
 assert.equal(atlasLink('/visitors','vis_1'),'/visitors?id=vis_1&demo=off');
 assert.deepEqual(atlasSample(rows),out);
+// Both routes use the same preference, including after a reload without a query.
+function setBanner() {}
+function setStatus() {}
+function el() { return {style:{},append(){}}; }
+const view=()=>atlasView({sessions:lab},el(),'').sessions.length;
+assert.equal(view(),39);
+location.search='?demo=off';
+assert.equal(view(),4);
+location.search='';
+assert.equal(view(),4);
+location.search='?demo=triple';
+assert.equal(view(),39);
+location.search='';
+assert.equal(view(),39);
 rows[1].visitor_id=rows[0].visitor_id;
 assert.equal(new Set(atlasSample(rows).map(s=>s.visitor_id)).size,9);
 """, encoding="utf8")

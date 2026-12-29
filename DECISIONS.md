@@ -596,3 +596,15 @@ Use the running gatekeeper's profile for the service strip because stored decisi
 ## 2026-12-19 - Dashboard replay and figure focus
 
 Mission Control isolates the selected session because overlapping paths hid the switch. Playback holds the recorded stage during a tier change, with illustrative timing. Comparison remains optional. Expand uses a modal dialog to preserve the interactive panel in embedded browsers without requiring fullscreen permission.
+
+## 2026-12-29 - Session replay view
+
+Render recorded decisions as racks using the existing local Three.js bundle. The racks represent stages of one session, not separate hosts. Reuse the graph's tier and latency labels and equal-step playback to avoid duplicating session logic. Keep the graph as a selectable fallback instead of requiring WebGL. Limit the visible racks to a moving window to keep labels readable on long sessions.
+
+## 2026-12-29 - Forensics column alignment
+
+On desktop the selected decision sits below the scrollable session list. This uses the space beside the taller 3D replay without stretching the individual session cards indefinitely. Keep the inspector with the replay in the single-column layout and expanded replay dialog so it remains visible while stepping through decisions.
+
+## 2026-12-29 - Shared repeat-visit demo
+
+Use the same local lab demo preference in Visitor Atlas and Session Forensics. A separate recorded-only default on the replay page hid repeat visits when navigating directly. Keep recorded rows first for Follow newest and append labeled display copies without writing them to the decision log.

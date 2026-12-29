@@ -535,6 +535,21 @@ body.presentation-mode .kpi-value { font-size: 36px; }
 }
 #forensics-scrubber-box{--lite:#80e2ce;--rich:#ffc481;min-width:0;margin-top:14px}
 .replay-heading{display:flex;align-items:center;flex-wrap:wrap;gap:14px;font-size:13px}
+.rack-view{position:relative;height:clamp(340px,35vw,620px);overflow:hidden;border-radius:12px;margin:12px 0;background:#061321}
+.rack-view canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.rack-view canvas:active{cursor:grabbing}
+.rack-tools{display:flex;gap:5px}
+#forensics-scrubber-box [hidden]{display:none!important}
+#forensics-scrubber-box .rack-label{position:absolute;transform:translate(-50%,-15%);background:#020b12ed;border:1px solid var(--tier);color:white;white-space:nowrap;border-radius:8px;padding:6px 14px;font:700 16px/1.3 system-ui;cursor:pointer}
+.rack-label small{display:block;font:13px/1.5 monospace}
+.rack-label:is(:hover,[aria-pressed=true]){box-shadow:0 0 16px color-mix(in srgb,var(--tier) 38%,transparent)}
+.replay-heading .btn{padding:6px 10px}
+@media(max-width:640px){
+  .rack-view{height:245px}
+  #forensics-scrubber-box .rack-label{font-size:11px;padding:3px 5px}
+  .rack-label small{font-size:10px}
+  .replay-heading{gap:7px}
+}
 .replay-heading strong{margin-right:auto;font-size:16px}
 .replay-heading span::before{content:'';display:inline-block;width:8px;height:8px;background:currentColor;border-radius:50%;margin-right:6px}
 .replay-heading .lite{color:var(--lite)}
@@ -599,6 +614,48 @@ body.presentation-mode .kpi-value { font-size: 36px; }
 .decision-readout strong{font:600 17px monospace;color:#c1ebff}
 .grid-forensics .escalation-moment-badge{flex-wrap:wrap;overflow-wrap:anywhere}
 @media(max-width:760px){.grid-forensics{grid-template-columns:minmax(0,1fr)}.grid-forensics .scroll{max-height:175px}}
+/* Keep the selected decision beside the replay on wide screens. */
+@media(min-width:1024px){
+  #content .grid-forensics{
+    grid-template-columns:clamp(312px,23%,405px) minmax(0,1fr);
+    align-items:stretch;
+  }
+  .grid-forensics>.session-browser{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:auto auto auto minmax(180px,1fr) auto;
+    align-content:start;
+  }
+  .session-browser>h2{grid-area:1/1;align-self:center}
+  .session-browser>.expand-figure{grid-area:1/2;align-self:start}
+  .session-browser>.tools,.session-browser>.scroll,.session-browser>.forensics-inspector{grid-column:1/-1}
+  .grid-forensics>.session-browser>div.tools{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;
+  }
+  .grid-forensics>.session-browser>div.tools input{grid-column:1/-1;width:100%}
+  .grid-forensics>.session-browser select{min-width:0;width:100%;font-size:12px;padding-inline:7px;text-overflow:ellipsis}
+  .grid-forensics>.session-browser>.scroll{
+    display:grid;grid-auto-rows:minmax(max-content,auto);
+    height:100%;max-height:none;contain:size;
+  }
+  .grid-forensics>.session-browser>.scroll:not(:has(.item-btn:nth-child(4))){
+    align-content:start;border-color:transparent;
+  }
+  .session-browser .item-btn>.tools{margin-bottom:0}
+  .session-browser .item-btn:last-child{margin-bottom:0}
+  .grid-forensics>.session-browser>.forensics-inspector{
+    margin:12px 0 0!important;padding:14px!important;overflow-wrap:anywhere;
+  }
+  .session-browser .decision-readout h3{width:100%}
+  .session-browser .decision-readout{gap:8px}
+  .session-browser .decision-readout strong{font-size:14px}
+  .session-browser table{table-layout:fixed}
+  .grid-forensics .rack-view{height:clamp(330px,30vw,560px)}
+}
+@media(max-width:1023px){
+  #content .grid-forensics{grid-template-columns:minmax(0,1fr)}
+  .grid-forensics>.session-browser>.scroll{max-height:190px}
+}
 .chart-detail{display:block;min-height:3em;font-size:14px;color:var(--accent);padding:9px 0}
 .chart g[aria-pressed=true] rect,.chart circle[aria-pressed=true]{stroke:#fff;stroke-width:2}
 .chart line[aria-pressed=true]{opacity:1}
@@ -666,23 +723,30 @@ dialog.figure-view{position:fixed;inset:0;margin:auto;padding:0;width:96vw;heigh
 #archive { --ice:#48dbff; --gold:#ffc35b; container-type:inline-size; color:#effaff;
  background:radial-gradient(ellipse at 48% 58%,#14608d47,transparent 57%),#03101db3;
  border:1px solid #609fc478; box-shadow:inset 0 1px 16px #47b6ff1a; }
-#archive h2 {font-size:clamp(24px,3cqw,38px);letter-spacing:-.04em;margin:0}
+#archive h2 {font-size:clamp(1.5rem,1.75rem + .65cqw,2.375rem);letter-spacing:-.04em;margin:0}
 #archive :is(button,input,.archive-link) {background:#0715239c;color:inherit;border:1px solid #7dbad359;border-radius:10px;padding:9px 12px;font:inherit;cursor:pointer}
 #archive input {width:100%;min-width:0;cursor:text}
 #archive :is(button,.archive-link):hover,#archive [aria-pressed=true],#archive [aria-current=true] {border-color:var(--ice);box-shadow:0 0 13px #04cbff52,inset 0 0 16px #08bfff36}
 #archive :focus-visible {outline:2px solid white;outline-offset:2px}
 #archive button:disabled {opacity:.36;cursor:default}
 #archive .archive-meta {font:12px monospace;color:#aac7db;margin:8px 0 16px;line-height:1.6}
-#archive .archive-grid {display:grid;align-items:center;grid-template-columns:24% 52% 24%;border-block:1px solid #75b7dd45;padding:16px 0}
+/* A percentage-only canvas shrinks in CSS pixels as browser zoom increases.
+   Keep a readable base size and reflow the side panels before they crowd it. */
+#archive .archive-grid {
+  --scene-width:min(100%,30rem + 14cqw,52rem);
+  display:grid;align-items:center;justify-content:center;
+  grid-template-columns:minmax(0,25rem) var(--scene-width) minmax(0,25rem);
+  border-block:1px solid #75b7dd45;padding:16px 0;
+}
 #archive .archive-grid>* {min-width:0}
-#archive .archive-list {max-height:clamp(300px,34cqw,480px);overflow:auto;padding:6px;scrollbar-width:thin}
-#archive .archive-person {width:100%;display:flex;gap:8px;align-items:center;text-align:left;margin:5px 0;padding:4px;min-height:70px;font:clamp(13px,1.35cqw,20px) monospace}
-#archive .archive-person canvas {width:32%;height:auto;flex:none}
+#archive .archive-list {max-height:28rem;overflow:auto;padding:6px;scrollbar-width:thin}
+#archive .archive-person {width:100%;display:flex;gap:8px;align-items:center;text-align:left;margin:5px 0;padding:4px;min-height:70px;font:1rem monospace;overflow-wrap:anywhere}
+#archive .archive-person canvas {width:min(30%,6rem);height:auto;flex:none}
 #archive small {color:#bfd5e4;display:block;font:14px system-ui;margin-top:6px}
 #archive .archive-scene {text-align:center;position:relative}
 #archive .archive-art {width:100%;height:auto;display:block;aspect-ratio:700/640;touch-action:manipulation}
 #archive .archive-info {padding-left:7%;border-left:1px solid #6392af66;overflow-wrap:anywhere}
-#archive .archive-info h3 {font:600 clamp(20px,2.4cqw,32px) monospace;margin:0}
+#archive .archive-info h3 {font:600 1.5rem monospace;margin:0}
 #archive .archive-row {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #archive .archive-controls {margin-top:20px;padding-top:16px;border-top:1px solid #6392af66;justify-content:space-between;font-size:14px;gap:4px}
 #archive .archive-controls button {padding:4px 10px;font-size:20px}
@@ -707,16 +771,16 @@ dialog.figure-view{position:fixed;inset:0;margin:auto;padding:0;width:96vw;heigh
 #archive .archive-history button {min-width:38px}
 #archive .archive-history [aria-expanded] {margin-left:auto}
 #archive .archive-all button {overflow-wrap:anywhere}
-@container (max-width: 950px) {
- #archive .archive-grid {grid-template-columns:60% 40%}
+@container (max-width: 74rem) {
+ #archive .archive-grid {grid-template-columns:var(--scene-width) minmax(0,24rem);row-gap:1rem}
  #archive .archive-browser {grid-column:1/-1}
  #archive .archive-list {display:flex;gap:10px;max-height:none}
- #archive .archive-person {flex:0 0 178px}
+ #archive .archive-person {flex:0 0 12rem}
 }
-@container (max-width: 610px) {
- #archive .archive-grid {display:block}
+@container (max-width: 55rem) {
+ #archive .archive-grid {grid-template-columns:minmax(0,1fr)}
  #archive .archive-info {padding:20px 0 0;border:none}
- #archive .archive-art {height:auto}
+ #archive .archive-scene {width:var(--scene-width);justify-self:center}
  #archive .archive-history strong {width:100%}
 }
 
@@ -1684,10 +1748,10 @@ function atlasMode(rows){
 }
 
 let atlasDemoActive=false;
-function atlasView(data,container,windowLabel,recordedDefault=false){
+function atlasView(data,container,windowLabel){
   const rows=Array.isArray(data?.sessions)?data.sessions:[];
   const params=new URLSearchParams(location.search);
-  const demo=(!recordedDefault || params.get('demo')==='triple') && atlasMode(rows) && rows.length>0;
+  const demo=atlasMode(rows) && rows.length>0;
   atlasDemoActive=demo;
   const sessions=demo?atlasSample(rows):rows;
   const summary=demo?'DEMO · '+rows.length+' recorded + '+(sessions.length-rows.length)+' synthetic sessions · Display only':'';
@@ -1729,6 +1793,7 @@ async function initSession() {
 
   // Level 1: Left — Session Navigator
   const listCard = el('section', '', 'card');
+  listCard.classList.add('session-browser');
   listCard.appendChild(el('h2', 'Choose a session'));
 
   let queryText = '';
@@ -1809,6 +1874,21 @@ async function initSession() {
   scrubberBox.appendChild(scrubberTitleRow);
 
   const scrubberTrackHoriz = el('div', '', 'scrubber-track-horiz');
+  const rackView = el('div','','rack-view');
+  rackView.hidden = true;
+  rackView.setAttribute('aria-label','Decision stages in one session. Drag to rotate or select a server to inspect it.');
+  scrubberBox.appendChild(rackView);
+  let updateRacks;
+  import('/static/two-realities/session-replay.js').then(({mountReplay}) => {
+    updateRacks = mountReplay(rackView, scrubberTitleRow, scrubberTrackHoriz, index => {
+      pauseReplay();
+      setScrubberIndex(index);
+    });
+    if (currentDecisions.length) updateRacks(scrubberIndex,0);
+  }).catch(() => {
+    rackView.hidden = true;
+    scrubberTrackHoriz.hidden = false;
+  });
   scrubberBox.append(scrubberTrackHoriz, el('div','Recorded decisions · Engine time per decision · Playback uses equal steps','replay-caption'));
 
   // Controls Row: Play/Pause, Step Back, Step Forward, Slider
@@ -1913,6 +1993,7 @@ async function initSession() {
         behavior:reduced.matches ? 'instant' : 'smooth'});
     }
 
+    updateRacks?.(idx, advance ? playbackSpeed * 0.45 : 0);
     // Highlight timeline row
     const timelineWrap = timelineBody.querySelector('.timeline');
     if (timelineWrap && timelineWrap.children[idx]) {
@@ -2231,8 +2312,20 @@ async function initSession() {
   });
 
   renderSessionList();
-  timelineBody.before(inspectorCard);
   grid.append(listCard, timelineCard);
+  const desktop = matchMedia('(min-width:1024px)');
+  function placeInspector(){
+    const beside = desktop.matches && !timelineCard.classList.contains('is-expanded')
+      && !listCard.classList.contains('is-expanded');
+    const parent = beside ? listCard : timelineCard;
+    if (inspectorCard.parentElement !== parent) {
+      if (beside) listCard.append(inspectorCard);
+      else timelineBody.before(inspectorCard);
+    }
+  }
+  placeInspector();
+  // Figure focus also sends a resize after moving a card into or out of its dialog.
+  window.addEventListener('resize', placeInspector);
   container.appendChild(grid);
 
   const takeaway = el('div', '', 'takeaway-banner');
@@ -2267,10 +2360,11 @@ async function initSession() {
         const initial = snapshot === null;
         snapshot = next;
         modeBar.replaceChildren();
-        const view = atlasView(sData, modeBar, '', true);
+        const view = atlasView(sData, modeBar, '');
         demo = view.demo;
-        if (demo) sessions = view.sessions.slice().reverse();
-        else sessions = sData.sessions.slice().reverse();
+        // Keep Follow newest on a real record, even in the mixed demo list.
+        sessions = sData.sessions.slice().reverse();
+        if (demo) sessions.push(...view.sessions.slice(sData.sessions.length));
         if (initial && urlParamId) loadTimeline(urlParamId);
         else showLatest();
       } else if(pendingRefresh && !isPlaying) {
@@ -2323,6 +2417,10 @@ function archiveHit(plates,x,y){
     const v=(dy-p.skew*dx)/(1+p.skew*p.lean);
     if(v<=0 && v>=-p.h && Math.abs(dx+p.lean*v)<=p.w/2) return p;
   }
+}
+
+function archiveSessionLabel(index){
+  return 'S'+(index+1);
 }
 
 function archivePaint(canvas,seed,nodes,selected,travel=1,previous=-1){
@@ -2451,7 +2549,7 @@ function archivePaint(canvas,seed,nodes,selected,travel=1,previous=-1){
     line(rim,edge,2.8,'#ffffff03');
     if(!mini){
       c.font='bold 19px monospace';c.fillStyle='white';
-      c.fillText(String(p.index+1).padStart(2,'0'),lift>.5?w/2-45:-w/2+10,-h+30);
+      c.fillText(archiveSessionLabel(p.index),lift>.5?w/2-45:-w/2+10,-h+30);
       for(const [x,y] of [rim[1],rim[4],rim[7]]){
         light(x,y,24,color,.8);disk(x,y,2.4,'white');
       }
@@ -2475,7 +2573,7 @@ function archivePaint(canvas,seed,nodes,selected,travel=1,previous=-1){
       c.fillStyle=index===selected?tone:'#d7e1e9';
       c.font='bold 20px monospace';
       c.textAlign='center';
-      c.fillText(String(index+1).padStart(2,'0'),0,6);
+      c.fillText(archiveSessionLabel(index),0,6);
       c.restore();
     }
   }
@@ -2605,12 +2703,18 @@ function mountArchive(container, visitors, data, choose, demo) {
   motion.addEventListener('change',()=>{
     if(motion.matches){cancelAnimationFrame(frame);progress=1;paint();}
   });
-  new ResizeObserver(()=>{
-    const scale=Math.min(devicePixelRatio||1,2);
-    canvas.width=Math.round(canvas.clientWidth*scale);
-    canvas.height=Math.round(canvas.clientHeight*scale);
+  function resizeArchive(){
+    const rect=canvas.getBoundingClientRect();
+    if(!rect.width || !rect.height) return;
+    // Limit the bitmap size, not the zoom ratio on narrow layouts.
+    const scale=Math.min(window.devicePixelRatio||1,1800/rect.width);
+    const width=Math.round(rect.width*scale),height=Math.round(rect.height*scale);
+    if(canvas.width===width && canvas.height===height) return;
+    canvas.width=width;
+    canvas.height=height;
     paint();
-  }).observe(canvas);
+  }
+  new ResizeObserver(resizeArchive).observe(canvas);
   function hit(e){
     const r=canvas.getBoundingClientRect();
     const scale=Math.min(r.width/700,r.height/640);
@@ -2633,7 +2737,7 @@ function mountArchive(container, visitors, data, choose, demo) {
   function sessionButton(i,full){
     const s=visitor.sessions[i],tier=archiveTier(s);
     const label=['Session '+(i+1),stamp(s),tier,s.session_id].filter(Boolean).join(' · ');
-    const b=button(full?label:String(i+1).padStart(2,'0'),label,()=>select(i));
+    const b=button(full?label:archiveSessionLabel(i),label,()=>select(i));
     b.title=label;
     b.style.setProperty('--tone',archiveColor(tier));
     b.setAttribute('aria-current',String(index===i));

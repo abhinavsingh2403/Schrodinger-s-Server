@@ -11,6 +11,7 @@ from dashboard.app import DashboardServer, PAGE_TITLES, make_dashboard_handler
 STATIC_ROOT = Path(__file__).resolve().parent / "static" / "two-realities"
 JS_MODULES = [
     "scene.js",
+    "session-replay.js",
     "server-model.js",
     "comparison.js",
     "effects.js",
@@ -36,6 +37,7 @@ def _render(path: str):
 @pytest.mark.parametrize("rel_path,expected_mime", [
     ("two-realities.css", "text/css"),
     ("scene.js", "text/javascript"),
+    ("session-replay.js", "text/javascript"),
     ("server-model.js", "text/javascript"),
     ("comparison.js", "text/javascript"),
     ("effects.js", "text/javascript"),
