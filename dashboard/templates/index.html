@@ -212,17 +212,52 @@
     /* Keep the rack and light paths in one 3:1 coordinate system at any crop. */
     #banner .rack-scene {
       position:absolute; inset:0; container-type:size; pointer-events:none; overflow:hidden;
-      mask-image:linear-gradient(transparent,#000 16%,#000 66%,transparent);
+      mask-image:linear-gradient(transparent,#000 11%,#000 62%,transparent);
     }
     #banner .rack-frame {
       position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
       width:max(100cqw,300cqh); height:max(100cqh,33.33334cqw);
-      background:radial-gradient(ellipse 28% 44% at 49% 43%,#001923e6,transparent);
+      background:radial-gradient(ellipse 29% 45% at 70% 48%,#020508 54%,transparent),
+                 radial-gradient(ellipse 30% 48% at 52% 43%,#05304be0,transparent);
     }
-    #banner .rack-art {
-      position:absolute; inset:0; width:100%; height:100%;
-      /* Follow the metal edge, hiding the original still wave artwork. */
-      clip-path:polygon(59% 0,100% 0,100% 100%,54% 100%,54.6% 70%,56.1% 23%,57.8% 17%);
+    #banner .rack-body {
+      position:absolute; inset:0;
+      /* Match the bevel and upper rail so the moving beams stay behind the grille. */
+      clip-path:polygon(58.5% 16%,78% 0,100% 0,100% 100%,54% 100%,
+                        54.5% 70%,55.5% 36%,56% 23%,56.25% 21.8%,57.6% 17.6%);
+      mask-image:linear-gradient(90deg,#000 89%,#000c 96%,transparent),
+                 linear-gradient(#000 60%,transparent 85%);
+      mask-composite:intersect;
+    }
+    #banner .rack-art {display:block;width:100%;height:100%}
+    /* Light grazes the bevel behind the lip, with the texture still visible. */
+    #banner .rail-spill {
+      position:absolute; width:3.6%; height:13%; transform:translate(-35%,-50%) skewX(-5deg);
+      background:radial-gradient(ellipse 45% 8% at 30% 50%,currentColor,transparent),
+                 radial-gradient(ellipse 29% 49% at 33% 50%,currentColor,transparent);
+      mix-blend-mode:screen;
+    }
+    #banner .rack-body::after {
+      content:"";position:absolute;inset:0;
+      background:radial-gradient(ellipse 13% 48% at 50% 40%,#acdfff40,transparent);
+      mix-blend-mode:soft-light;
+      transform:translateX(var(--reflection,19%));
+      transition:transform .65s ease-out;
+    }
+    /* Local exposure changes keep the original diode shapes and their reflected light. */
+    #banner .rack-led {
+      position:absolute;width:6%;height:14%;transform:translate(-50%,-50%);
+      background:radial-gradient(ellipse closest-side,#020911 16%,transparent 96%);
+      animation:rack-activity 5.2s linear infinite;
+    }
+    @keyframes rack-activity {
+      0%,24%,29%,34%,70%,77%,100% {opacity:.15}
+      26%,32%,73% {opacity:.78}
+      48%,60%,90% {opacity:0}
+    }
+    @media(prefers-reduced-motion:reduce) {
+      #banner .rack-led {animation:none;opacity:.12}
+      #banner .rack-body::after {transition:none}
     }
     #banner .rack-waves {
       position:absolute; left:24%; top:17%; width:35%; height:54%;
@@ -293,8 +328,10 @@
     <header id="banner" class="cyber-card">
       <div class="rack-scene" aria-hidden="true">
         <div class="rack-frame">
-          <img class="rack-art" src="/landing/assets/dashboard/server.webp" fetchpriority="high" alt="">
           <canvas class="rack-waves" width="1512" height="778"></canvas>
+          <div class="rack-body">
+            <img class="rack-art" src="/landing/assets/dashboard/server.webp" fetchpriority="high" alt="">
+          </div>
         </div>
       </div>
       <div class="intro">
@@ -678,37 +715,74 @@
       if (!ctx) return;
       ctx.scale(2,2);
       const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      const banner = canvas.closest('#banner');
+      const rack = banner.querySelector('.rack-body');
+      // Decorative light changes only. No service status is inferred from these LEDs.
+      const indicators = [[1634,202],[1634,292],[1634,382],[1634,474],
+                          [2002,129],[2003,228],[2005,329],[2007,434]];
+      indicators.forEach(([x,y],i) => {
+        const led = document.createElement('i');
+        led.className = 'rack-led';
+        led.style.left = x/2160*100+'%';
+        led.style.top = y/720*100+'%';
+        led.style.animationDelay = -i*1.47+'s';
+        led.style.animationDuration = 4.2+(i%5)*0.53+'s';
+        rack.append(led);
+      });
+      banner.addEventListener('pointermove', event => {
+        if (motion.matches || event.pointerType !== 'mouse') return;
+        const rect = banner.getBoundingClientRect();
+        const u = (event.clientX-rect.left)/rect.width;
+        rack.style.setProperty('--reflection', (8+32*u)+'%');
+      });
+      banner.addEventListener('pointerleave', () => rack.style.removeProperty('--reflection'));
       const width = 756, height = 389;
       const lights = [
-        {x:684, y:147, tint:'#00d7ef', core:'#a8ffff', phase:0},
-        {x:677, y:218, tint:'#ff950d', core:'#ffeab3', phase:Math.PI}
+        {x:696, y:147, tint:'#00d7ef', core:'#a8ffff', phase:0},
+        {x:689, y:218, tint:'#ff950d', core:'#ffeab3', phase:Math.PI}
       ];
+      // Align each reflection with the wave where it passes behind the front rail.
+      for (const light of lights) {
+        const spill = document.createElement('span');
+        spill.className = 'rail-spill';
+        spill.style.left = (24 + 35*(light.x-14)/width)+'%';
+        spill.style.top = (17 + 54*light.y/height)+'%';
+        spill.style.color = light.tint;
+        rack.append(spill);
+        light.spill = spill;
+      }
       let frame, visible = false, last = 0;
       function draw(seconds) {
         ctx.clearRect(0,0,width,height);
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
-        const phase = seconds * 0.94 + 0.15 * Math.sin(seconds * 0.8);
+        const phase = seconds * 1.08 + 0.12 * Math.sin(seconds * 0.64);
+        const weight = canvas.clientWidth < 300 ? 1.65 : 1;
         for (const light of lights) {
           const {x,y,tint,core} = light;
           const wave = new Path2D();
-          const intensity = 0.5 + 0.5 * Math.cos(seconds * 1.9 + light.phase);
           // A travelling swell tapers smoothly into the fixed end of the fibre.
           for (let i=0; i<=120; i++) {
             const u = i/120;
             const angle = 6.35*u - phase + light.phase;
-            const taper = Math.sin(Math.PI*u);
+            // Ease both displacement and slope to zero at the rack.
+            const envelope = Math.sin(Math.PI*u);
+            const taper = envelope * Math.tanh(8*(1-u));
             const offset = Math.sin(angle) * (72 + 9*Math.cos(seconds*0.71 + u*3))
                          + 9*Math.sin(2*angle + seconds*0.33);
-            const py = 191 + (y-191)*u*u + taper*offset;
+            const py = 191 + (y-191)*u*u*(3-2*u) + taper*offset;
             if (!i) wave.moveTo(0,py);
             else wave.lineTo(x*u,py);
           }
           const shine = ctx.createLinearGradient(0,0,x,0);
+          // The same travelling highlight powers the reflected light on the metal.
+          const pulse = u => Math.pow((1+Math.cos(2*Math.PI*(u-1)-seconds*2.2-light.phase))/2,10);
+          const arrival = pulse((x-14)/x);
+          light.spill.style.opacity = (0.1 + 0.31*arrival).toFixed(3);
           for (let j=0; j<=32; j++) {
             const u = j/32;
-            const glint = Math.pow((1+Math.cos(6.28*(u-1)-seconds*1.9-light.phase))/2,6);
-            shine.addColorStop(u,'rgba(255,255,241,'+(0.04+0.47*glint)+')');
+            const glint = pulse(u);
+            shine.addColorStop(u,'rgba(255,255,241,'+(0.02+0.76*glint)+')');
           }
           // Spread the colour out from a thin bright centre, with a softer moving highlight.
           function stroke(colour, size, opacity) {
@@ -717,26 +791,14 @@
             ctx.strokeStyle = colour;
             ctx.stroke(wave);
           }
-          const weight = canvas.clientWidth < 300 ? 1.65 : 1;
           ctx.shadowColor = tint;
           ctx.shadowBlur = 40;
-          stroke(tint,11,0.13);
+          stroke(tint,9,0.11);
           ctx.shadowBlur = 16;
-          stroke(tint,5*weight,0.56);
+          stroke(tint,4.8*weight,0.64);
           ctx.shadowBlur = 0;
-          stroke(core,2.8*weight,0.76);
-          stroke(shine,2.5*weight,0.85);
-          ctx.save();
-          ctx.translate(x,y);
-          ctx.scale(0.56,1);
-          const reflection = ctx.createRadialGradient(0,0,0,0,0,43);
-          reflection.addColorStop(0,core);
-          reflection.addColorStop(0.12,tint);
-          reflection.addColorStop(1,tint+'00');
-          ctx.globalAlpha = 0.29 + intensity*0.24;
-          ctx.fillStyle = reflection;
-          ctx.fillRect(-43,-43,86,86);
-          ctx.restore();
+          stroke(core,2.6*weight,0.64);
+          stroke(shine,3.4*weight,0.94);
         }
         ctx.globalAlpha = 1;
       }
