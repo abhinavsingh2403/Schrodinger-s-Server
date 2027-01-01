@@ -91,3 +91,16 @@ def test_non_frame_routes_are_not_cached(tmp_path):
         status, headers, _ = request(path, tmp_path)
         assert status == 200
         assert headers["Cache-Control"] == "no-store"
+
+
+def test_dashboard_artwork_and_explore_routes(tmp_path):
+    html = request("/", tmp_path)[2].decode()
+    cards = html.split('<div class="overview-links">')[1].split("</div>")[0]
+    assert re.findall(r'href="([^"]+)"', cards) == ["/mission", "/session", "/visitors", "/deception"]
+    for name in ("server", "mission", "session", "visitors", "deception"):
+        url = f"/landing/assets/dashboard/{name}.webp"
+        assert url in html
+        status, headers, body = request(url, tmp_path)
+        assert status == 200 and headers["Content-Type"] == "image/webp"
+        assert body[:4] == b"RIFF" and body[8:12] == b"WEBP"
+    assert request("/landing/assets/dashboard/other.webp", tmp_path)[0] == 404

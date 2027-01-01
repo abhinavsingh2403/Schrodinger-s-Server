@@ -955,6 +955,8 @@ def api_response(server, path, *, include_summary=False):
 _STORY_FRAME = re.compile(r"/landing/assets/seq(?:-m)?/[0-9]{4}\.webp")
 _STORY_ROOT = Path(__file__).resolve().parents[1] / "landing"
 _STORY_FILES = {
+    **{f"/landing/assets/dashboard/{name}.webp": (f"assets/dashboard/{name}.webp", "image/webp")
+       for name in ("server", "mission", "session", "visitors", "deception")},
     "/landing/": ("index.html", "text/html; charset=utf-8"),
     "/landing/style.css": ("style.css", "text/css; charset=utf-8"),
     "/landing/main.js": ("main.js", "text/javascript"),

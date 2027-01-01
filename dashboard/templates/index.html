@@ -203,7 +203,86 @@
       #trace-steps strong{transition:color .2s,background .2s,box-shadow .25s}
       #trace-steps i:has(+ [aria-pressed=true])::before{content:'';position:absolute;inset:-1px 0;background:#e4fffa;box-shadow:0 0 10px #80edd7;transform-origin:left;animation:connect .5s ease-out forwards}
       @keyframes connect{from{transform:scaleX(0)}to{transform:scaleX(1);opacity:0}}}
-</style>
+
+    /* Feather the rack into the shared animated beams. */
+    body #beams-bg {opacity:.62}
+    #history-find {width:220px!important}
+    .overview-row .overview-row {flex-wrap:wrap}
+    body .page-stage header#banner {min-height:clamp(315px,25vw,470px)!important;align-items:center;margin:0!important}
+    /* Keep the rack and light paths in one 3:1 coordinate system at any crop. */
+    #banner .rack-scene {
+      position:absolute; inset:0; container-type:size; pointer-events:none; overflow:hidden;
+      mask-image:linear-gradient(transparent,#000 16%,#000 66%,transparent);
+    }
+    #banner .rack-frame {
+      position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+      width:max(100cqw,300cqh); height:max(100cqh,33.33334cqw);
+      background:radial-gradient(ellipse 28% 44% at 49% 43%,#001923e6,transparent);
+    }
+    #banner .rack-art {
+      position:absolute; inset:0; width:100%; height:100%;
+      /* Follow the metal edge, hiding the original still wave artwork. */
+      clip-path:polygon(59% 0,100% 0,100% 100%,54% 100%,54.6% 70%,56.1% 23%,57.8% 17%);
+    }
+    #banner .rack-waves {
+      position:absolute; left:24%; top:17%; width:35%; height:54%;
+      mask-image:linear-gradient(90deg,transparent 10%,#0002 25%,#000 60%);
+      mix-blend-mode:screen;
+    }
+    @media(max-width:900px) {
+      #banner .rack-frame {left:60%;transform:translate(-60%,-50%)}
+    }
+    @media(max-width:680px) {
+      #banner .rack-scene {height:clamp(145px,39vw,225px)}
+      #banner .rack-frame {left:100%;transform:translate(-100%,-50%)}
+    }
+    body .page-stage #banner::before {display:none}
+    #banner .intro {position:relative;z-index:1;display:grid;gap:12px;justify-items:start}
+    body #banner .hero-subtitle {max-width:min(34vw,540px);text-shadow:0 1px 5px #000}
+    body #banner .legend,.overview-row,.overview-pair {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+    .overview-row {justify-content:space-between;max-width:100%}
+    .overview h2 {margin:0;font-size:clamp(20px,1.8vw,29px)}
+    .overview {min-width:0;margin-bottom:18px}
+    .overview small {font-size:13px;color:#a2b4c7}
+    #activity-counts,.overview-links {margin:20px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+    #activity-counts div+div {border-left:1px solid #ffffff24;padding-left:18px}
+    #activity-counts b {display:block;font:normal clamp(25px,2.4vw,40px) Georgia,serif}
+    #activity-chart {display:flex;gap:3px;align-items:end;height:100px;border-block:1px solid #ffffff1f;
+      background:repeating-linear-gradient(0deg,transparent 0 24px,#ffffff09 24px 25px)}
+    #activity-chart>span {flex:1;display:flex;flex-direction:column-reverse;height:100%}
+    .overview [data-tier] {background:#8995a4;color:#8995a4}
+    .overview [data-tier="T1"] {background:#81add9;color:#81add9}
+    .overview [data-tier="T2"] {background:#ffdebd;color:#ffdebd}
+    .overview [data-tier="T3"] {background:#c3a9eb;color:#c3a9eb}
+    .overview .tier-label {background:transparent;font:600 14px Consolas,monospace}
+    .overview input {width:min(260px,100%);min-width:0}
+    .overview-scroll {overflow:auto;margin:14px 0}
+    #history-table {width:100%;white-space:nowrap;text-align:left;border-collapse:collapse}
+    #history-table :is(td,th) {padding:13px 10px;border-bottom:1px solid #ffffff1a}
+    #history-table td {font:14px Consolas,monospace}
+    #history-table tr.active {background:#73a8da21}
+    .overview-stage {display:inline-block;text-align:center;margin-right:4px;border-radius:5px;padding:4px 7px;color:#0b111a!important;font-weight:bold}
+    .overview-pair {align-items:stretch;gap:18px}
+    .overview-pair>section {flex:1 1 360px}
+    #tier-bar {display:flex;height:12px;border-radius:5px;overflow:hidden;margin:20px 0;background:#ffffff11}
+    .overview-links a {display:grid;background:#090d13;border:1px solid #ffffff26;border-radius:12px;overflow:hidden;
+      color:#eef4fa;font-weight:650;padding-bottom:14px;gap:12px;transition:border-color .2s}
+    .overview-links a:hover,.overview-links a:first-child {border-color:#7097ba}
+    .overview-links img {display:block;width:100%;aspect-ratio:320/132;object-fit:cover}
+    .overview-links span {padding-inline:14px}
+    @media(max-width:900px){
+      .overview-links,#activity-counts {grid-template-columns:repeat(2,minmax(0,1fr))}
+      #activity-counts div:nth-child(3) {border:0;padding:0}
+      body #banner .hero-subtitle {max-width:50vw}
+    }
+    @media(max-width:680px){
+      body .page-stage header#banner {padding:0 0 12px!important}
+      #banner .intro {padding-top:clamp(145px,39vw,225px);gap:8px;min-width:0}
+      body #banner .hero-subtitle {max-width:none}
+      .overview-links {gap:8px;font-size:13px}
+      .overview-links span {padding-inline:7px}
+    }
+  </style>
 </head>
 <body class="cyber-grid-bg">
   <canvas id="vanta-fog-bg" aria-hidden="true"></canvas>
@@ -212,7 +291,13 @@
 
     <!-- Top Status Bar & Header -->
     <header id="banner" class="cyber-card">
-      <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px; width: 100%;">
+      <div class="rack-scene" aria-hidden="true">
+        <div class="rack-frame">
+          <img class="rack-art" src="/landing/assets/dashboard/server.webp" fetchpriority="high" alt="">
+          <canvas class="rack-waves" width="1512" height="778"></canvas>
+        </div>
+      </div>
+      <div class="intro">
         <div>
           <div class="eyebrow-bar" style="margin-bottom: 10px;">
             <span class="eyebrow-seg active">Overview</span>
@@ -225,7 +310,7 @@
           </p>
         </div>
 
-        <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px;" class="font-mono legend">
+        <div class="font-mono legend">
           <a href="/landing/">View project story →</a>
           <div style="display: flex; align-items: center; gap: 6px; padding: 5px 11px;" class="cyber-inner">
             <span class="pulse-cyber"></span>
@@ -234,32 +319,6 @@
         </div>
       </div>
     </header>
-
-    <details class="cyber-inner" style="padding:12px 16px;margin-bottom:16px">
-      <summary style="cursor:pointer">Where does this data come from?</summary>
-      <p id="log-origin">Checking the decision log…</p>
-      <p>Session paths and decisions come from the configured SQLite log. Mission Control counts sessions. The rate below counts individual decisions.</p>
-      <p>Dataset totals, simulations and research results come from saved files. Service availability is shown in <a href="/lab">Lab Console</a>.</p>
-    </details>
-    <p id="refresh-warning" role="status" hidden>Some panels could not refresh. Retrying automatically.</p>
-    <section class="trace" aria-label="Recent session path">
-      <div>
-        <h2>Session path</h2>
-        <label for="trace-session">Recent decisions</label>
-        <select id="trace-session" disabled></select>
-        <p id="trace-source">NO DATA</p>
-        <a id="trace-open" hidden>Open session forensics →</a>
-      </div>
-      <div class="trace-plot" hidden>
-        <div class="trace-controls">
-          <strong id="trace-title">Session path</strong>
-          <button id="trace-prev" aria-label="Previous stage">←</button>
-          <button id="trace-next">Next stage →</button>
-        </div>
-        <div id="trace-steps" aria-label="Select a decision"></div>
-        <div role="status" id="trace-detail"></div>
-      </div>
-    </section>
 
     <!-- Top Command KPI Ribbon -->
     <div class="kpis-grid">
@@ -318,6 +377,184 @@
       </div>
     </div>
 
+    <section class="cyber-card overview">
+      <div class="overview-row">
+        <h2>Session activity <span id="activity-source" class="badge">UNKNOWN</span></h2>
+        <a id="latest-replay" hidden>Replay latest →</a>
+      </div>
+      <small id="activity-scope"></small>
+      <div id="activity-counts"></div>
+      <div class="overview-row"><small id="activity-range"></small><small>Latest decision per session · UTC</small></div>
+      <div id="activity-chart" role="img" aria-label="Session activity"></div>
+      <div class="overview-row"><small id="activity-start"></small><small id="activity-end"></small></div>
+    </section>
+    <section class="cyber-card overview">
+      <div class="overview-row">
+        <h2>Session history <span id="history-source" class="badge">UNKNOWN</span></h2>
+        <div class="overview-row">
+          <input type="search" id="history-find" aria-label="Find session or visitor" placeholder="Find session or visitor">
+          <select id="history-tier" aria-label="Latest tier">
+            <option value="">All tiers</option><option>T1</option><option>T2</option><option>T3</option><option>UNKNOWN</option>
+          </select>
+        </div>
+      </div>
+      <div class="overview-scroll">
+        <table id="history-table">
+          <thead><tr><th>Session</th><th>Visitor</th><th>Decision path</th><th>Latest tier</th><th>Latency</th><th>Replay</th></tr></thead>
+          <tbody id="history-rows"></tbody>
+        </table>
+      </div>
+      <div class="overview-row"><small id="history-page" role="status"></small>
+        <div><button id="history-prev">← Previous</button> <button id="history-next">Next →</button></div>
+      </div>
+    </section>
+
+    <section class="trace" aria-label="Recent session path">
+      <div>
+        <h2>Session path</h2>
+        <label for="trace-session">Recent decisions</label>
+        <select id="trace-session" disabled></select>
+        <p id="trace-source">NO DATA</p>
+        <a id="trace-open" hidden>Open session forensics →</a>
+      </div>
+      <div class="trace-plot" hidden>
+        <div class="trace-controls">
+          <strong id="trace-title">Session path</strong>
+          <button id="trace-prev" aria-label="Previous stage">←</button>
+          <button id="trace-next">Next stage →</button>
+        </div>
+        <div id="trace-steps" aria-label="Select a decision"></div>
+        <div role="status" id="trace-detail"></div>
+      </div>
+    </section>
+
+    <div class="overview-pair">
+      <section class="cyber-card overview">
+        <h2>Tier distribution <span id="tier-source" class="badge">UNKNOWN</span></h2>
+        <div id="tier-bar"></div><div class="overview-row" id="tier-legend"></div>
+      </section>
+      <section class="cyber-card overview">
+        <div class="overview-row"><h2>System status <span class="badge">LAB</span></h2><a href="/lab">Lab Console →</a></div>
+        <p class="overview-row font-mono"><span id="sensor-health"></span><span id="gate-health"></span><span id="db-health"></span></p>
+      </section>
+    </div>
+
+    <!-- Tier 3: Decision Stream Table -->
+    <div class="cyber-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--card-border);">
+        <div>
+          <h2 style="font-size: 15px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px;">
+            Gatekeeper Decision Stream
+            <span class="badge badge-lab" id="decisionsSourceBadge">LAB</span>
+            <span class="badge" id="decisionsPolicyBadge" aria-live="polite">Policy: UNKNOWN</span>
+          </h2>
+          <p style="font-size: 11px; color: var(--subtle-gray); margin: 4px 0 0 0;">
+            Recorded stages, masked visitors and tier decisions
+          </p>
+        </div>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search visitor ID, session, stage..."
+            class="font-mono"
+            aria-label="Filter decisions"
+            style="min-width: 240px;"
+          />
+          <select id="tierFilter" class="font-mono" aria-label="Filter by tier">
+            <option value="ALL">All Tiers</option>
+            <option value="T1">T1 Lite</option>
+            <option value="T2">T2 Hardened</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="overflow-x: auto; margin-top: 12px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Session ID</th>
+              <th>Masked Visitor ID</th>
+              <th>Stage</th>
+              <th>Value Score</th>
+              <th>Assigned Tier</th>
+              <th>Decision Latency</th>
+              <th>Audit</th>
+            </tr>
+          </thead>
+          <tbody id="decisionsTableBody">
+            <tr id="noDecisionsRow">
+              <td colspan="7" style="text-align: center; padding: 24px; color: var(--subtle-gray);" class="font-mono">NO DATA</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tier 2.5: AI Decision Intelligence -->
+    <section class="cyber-card" id="aiIntelligenceSection" aria-label="AI Decision Intelligence">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--card-border);">
+        <div>
+          <h2 style="font-size: 15px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px;">
+            AI Decision Intelligence
+            <span class="badge" id="aiSourceBadge">UNKNOWN</span>
+            <span class="badge badge-recorded" id="aiEvalStatusBadge">NOT RUN</span>
+          </h2>
+          <p style="font-size: 11px; color: var(--subtle-gray); margin: 4px 0 0 0;">
+            <span id="policy-context">Checking policy profile…</span> Engine mode and policy profile are separate. A model file can be present even when the lab rule decides the tier.
+          </p>
+        </div>
+      </div>
+
+      <style>
+        #aiIntelligenceSection .ai-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-top: 14px; }
+        @media (min-width: 1120px) { #aiIntelligenceSection .ai-kpi-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+        #aiIntelligenceSection .ai-kpi-grid .cyber-inner { padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; }
+        #aiIntelligenceSection #aiModel { font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+      </style>
+      <div class="font-mono ai-kpi-grid">
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Active Decision Mode · Profile</div><div id="aiMode" style="font-size: 15px; font-weight: 700; color: var(--neon-cyan);">NO DATA</div></div>
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Active ML Model (configured file)</div><div id="aiModel" style="font-weight: 700; color: #e2e8f0;">NO DATA</div></div>
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Model Availability</div><div id="aiModelAvail" style="font-size: 15px; font-weight: 700; color: #34d399;">NO DATA</div></div>
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">ML Influence Rate</div><div id="aiInfluenceRate" style="font-size: 15px; font-weight: 700; color: #fbbf24;">NO DATA</div></div>
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">ML-Triggered Upgrades</div><div id="aiMlUpgrades" style="font-size: 15px; font-weight: 700; color: #34d399;">NO DATA</div></div>
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Rule-Triggered Upgrades</div><div id="aiRuleUpgrades" style="font-size: 15px; font-weight: 700; color: #38bdf8;">NO DATA</div></div>
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Budget-Blocked</div><div id="aiBudgetBlocked" style="font-size: 15px; font-weight: 700; color: #fb923c;">NO DATA</div></div>
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Average Decision Latency</div><div id="aiAvgLatency" style="font-size: 15px; font-weight: 700; color: #34d399;">NO DATA</div></div>
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Model Fallback Count</div><div id="aiFallbackCount" style="font-size: 15px; font-weight: 700; color: #f87171;">NO DATA</div></div>
+        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Budget Utilization</div><div id="aiBudgetUtil" style="font-size: 15px; font-weight: 700; color: #c084fc;">NO DATA</div></div>
+      </div>
+
+      <!-- Expandable Decision Details Panel -->
+      <details id="aiDetailsPanel" class="cyber-inner" style="margin-top: 14px; padding: 12px;">
+        <summary style="cursor: pointer; font-weight: 700; font-size: 12px;" class="font-mono">
+          Expandable Decision Explanation &amp; Feature Attribution Panel
+        </summary>
+        <div id="aiDecisionDetailsBody" style="margin-top: 12px; font-size: 12px; color: var(--subtle-gray);" class="font-mono">
+          NO DATA
+        </div>
+      </details>
+
+      <!-- Real Evaluation Comparison & Plots -->
+      <details id="aiEvalSection" class="cyber-inner" style="margin-top: 12px; padding: 12px;">
+        <summary style="cursor: pointer; font-weight: 700; font-size: 12px;" class="font-mono">
+          Policy &amp; Model Comparison Artifacts (results/hybrid/)
+        </summary>
+        <div id="aiEvalBody" style="margin-top: 12px; font-size: 12px; color: var(--subtle-gray);" class="font-mono">
+          NOT RUN
+        </div>
+      </details>
+    </section>
+
+    <h2>Research &amp; benchmarks</h2>
+    <details class="cyber-inner" style="padding:12px 16px;margin-bottom:16px">
+      <summary style="cursor:pointer">Where does this data come from?</summary>
+      <p id="log-origin">Checking the decision log…</p>
+      <p>Session paths and decisions come from the configured SQLite log. Mission Control counts sessions. The escalation rate counts individual decisions.</p>
+      <p>Dataset totals, simulations and research results come from saved files. Service availability is shown in <a href="/lab">Lab Console</a>.</p>
+    </details>
+    <p id="refresh-warning" role="status" hidden>Some panels could not refresh. Retrying automatically.</p>
     <!-- Tier 2: Dual Threat Analytics Panels -->
     <div class="grid-12">
       <!-- Panel 1: Experimental Arms Simulation (7 cols) -->
@@ -381,113 +618,15 @@
       </div>
     </div>
 
-    <!-- Tier 2.5: AI Decision Intelligence -->
-    <section class="cyber-card" id="aiIntelligenceSection" aria-label="AI Decision Intelligence">
-      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--card-border);">
-        <div>
-          <h2 style="font-size: 15px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px;">
-            AI Decision Intelligence
-            <span class="badge" id="aiSourceBadge">UNKNOWN</span>
-            <span class="badge badge-recorded" id="aiEvalStatusBadge">NOT RUN</span>
-          </h2>
-          <p style="font-size: 11px; color: var(--subtle-gray); margin: 4px 0 0 0;">
-            <span id="policy-context">Checking policy profile…</span> Engine mode and policy profile are separate. A model file can be present even when the lab rule decides the tier.
-          </p>
-        </div>
+    <section class="cyber-card overview" aria-label="Explore">
+      <h2>Explore</h2>
+      <div class="overview-links">
+        <a href="/mission"><img loading="lazy" alt="" src="/landing/assets/dashboard/mission.webp"><span>Mission Control ↗</span></a>
+        <a href="/session"><img loading="lazy" alt="" src="/landing/assets/dashboard/session.webp"><span>Session Forensics ↗</span></a>
+        <a href="/visitors"><img loading="lazy" alt="" src="/landing/assets/dashboard/visitors.webp"><span>Visitor Atlas ↗</span></a>
+        <a href="/deception"><img loading="lazy" alt="" src="/landing/assets/dashboard/deception.webp"><span>Deception Engine ↗</span></a>
       </div>
-
-      <style>
-        #aiIntelligenceSection .ai-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-top: 14px; }
-        @media (min-width: 1120px) { #aiIntelligenceSection .ai-kpi-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-        #aiIntelligenceSection .ai-kpi-grid .cyber-inner { padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; }
-        #aiIntelligenceSection #aiModel { font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
-      </style>
-      <div class="font-mono ai-kpi-grid">
-        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Active Decision Mode · Profile</div><div id="aiMode" style="font-size: 15px; font-weight: 700; color: var(--neon-cyan);">NO DATA</div></div>
-        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Active ML Model (configured file)</div><div id="aiModel" style="font-weight: 700; color: #e2e8f0;">NO DATA</div></div>
-        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Model Availability</div><div id="aiModelAvail" style="font-size: 15px; font-weight: 700; color: #34d399;">NO DATA</div></div>
-        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">ML Influence Rate</div><div id="aiInfluenceRate" style="font-size: 15px; font-weight: 700; color: #fbbf24;">NO DATA</div></div>
-        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">ML-Triggered Upgrades</div><div id="aiMlUpgrades" style="font-size: 15px; font-weight: 700; color: #34d399;">NO DATA</div></div>
-        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Rule-Triggered Upgrades</div><div id="aiRuleUpgrades" style="font-size: 15px; font-weight: 700; color: #38bdf8;">NO DATA</div></div>
-        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Budget-Blocked</div><div id="aiBudgetBlocked" style="font-size: 15px; font-weight: 700; color: #fb923c;">NO DATA</div></div>
-        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Average Decision Latency</div><div id="aiAvgLatency" style="font-size: 15px; font-weight: 700; color: #34d399;">NO DATA</div></div>
-        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Model Fallback Count</div><div id="aiFallbackCount" style="font-size: 15px; font-weight: 700; color: #f87171;">NO DATA</div></div>
-        <div class="cyber-inner"><div style="font-size: 10px; color: var(--subtle-gray);">Budget Utilization</div><div id="aiBudgetUtil" style="font-size: 15px; font-weight: 700; color: #c084fc;">NO DATA</div></div>
-      </div>
-
-      <!-- Expandable Decision Details Panel -->
-      <details id="aiDetailsPanel" class="cyber-inner" style="margin-top: 14px; padding: 12px;">
-        <summary style="cursor: pointer; font-weight: 700; font-size: 12px;" class="font-mono">
-          Expandable Decision Explanation &amp; Feature Attribution Panel
-        </summary>
-        <div id="aiDecisionDetailsBody" style="margin-top: 12px; font-size: 12px; color: var(--subtle-gray);" class="font-mono">
-          NO DATA
-        </div>
-      </details>
-
-      <!-- Real Evaluation Comparison & Plots -->
-      <details id="aiEvalSection" class="cyber-inner" style="margin-top: 12px; padding: 12px;">
-        <summary style="cursor: pointer; font-weight: 700; font-size: 12px;" class="font-mono">
-          Policy &amp; Model Comparison Artifacts (results/hybrid/)
-        </summary>
-        <div id="aiEvalBody" style="margin-top: 12px; font-size: 12px; color: var(--subtle-gray);" class="font-mono">
-          NOT RUN
-        </div>
-      </details>
     </section>
-
-    <!-- Tier 3: Decision Stream Table -->
-    <div class="cyber-card">
-      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--card-border);">
-        <div>
-          <h2 style="font-size: 15px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px;">
-            Gatekeeper Decision Stream
-            <span class="badge badge-lab" id="decisionsSourceBadge">LAB</span>
-            <span class="badge" id="decisionsPolicyBadge" aria-live="polite">Policy: UNKNOWN</span>
-          </h2>
-          <p style="font-size: 11px; color: var(--subtle-gray); margin: 4px 0 0 0;">
-            Recorded stages, masked visitors and tier decisions
-          </p>
-        </div>
-
-        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-          <input
-            id="searchInput"
-            type="text"
-            placeholder="Search visitor ID, session, stage..."
-            class="font-mono"
-            aria-label="Filter decisions"
-            style="min-width: 240px;"
-          />
-          <select id="tierFilter" class="font-mono" aria-label="Filter by tier">
-            <option value="ALL">All Tiers</option>
-            <option value="T1">T1 Lite</option>
-            <option value="T2">T2 Hardened</option>
-          </select>
-        </div>
-      </div>
-
-      <div style="overflow-x: auto; margin-top: 12px;">
-        <table>
-          <thead>
-            <tr>
-              <th>Session ID</th>
-              <th>Masked Visitor ID</th>
-              <th>Stage</th>
-              <th>Value Score</th>
-              <th>Assigned Tier</th>
-              <th>Decision Latency</th>
-              <th>Audit</th>
-            </tr>
-          </thead>
-          <tbody id="decisionsTableBody">
-            <tr id="noDecisionsRow">
-              <td colspan="7" style="text-align: center; padding: 24px; color: var(--subtle-gray);" class="font-mono">NO DATA</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
 
     <!-- Inspector Modal -->
     <dialog id="inspectorModal" class="modal-backdrop" aria-labelledby="modalSessionId">
@@ -531,6 +670,97 @@
 
   </div>
 
+  <script>
+    // Draw in the artwork's coordinates so the light meets the same metal edge at every size.
+    (() => {
+      const canvas = document.querySelector('#banner .rack-waves');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.scale(2,2);
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      const width = 756, height = 389;
+      const lights = [
+        {x:684, y:147, tint:'#00d7ef', core:'#a8ffff', phase:0},
+        {x:677, y:218, tint:'#ff950d', core:'#ffeab3', phase:Math.PI}
+      ];
+      let frame, visible = false, last = 0;
+      function draw(seconds) {
+        ctx.clearRect(0,0,width,height);
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        const phase = seconds * 0.94 + 0.15 * Math.sin(seconds * 0.8);
+        for (const light of lights) {
+          const {x,y,tint,core} = light;
+          const wave = new Path2D();
+          const intensity = 0.5 + 0.5 * Math.cos(seconds * 1.9 + light.phase);
+          // A travelling swell tapers smoothly into the fixed end of the fibre.
+          for (let i=0; i<=120; i++) {
+            const u = i/120;
+            const angle = 6.35*u - phase + light.phase;
+            const taper = Math.sin(Math.PI*u);
+            const offset = Math.sin(angle) * (72 + 9*Math.cos(seconds*0.71 + u*3))
+                         + 9*Math.sin(2*angle + seconds*0.33);
+            const py = 191 + (y-191)*u*u + taper*offset;
+            if (!i) wave.moveTo(0,py);
+            else wave.lineTo(x*u,py);
+          }
+          const shine = ctx.createLinearGradient(0,0,x,0);
+          for (let j=0; j<=32; j++) {
+            const u = j/32;
+            const glint = Math.pow((1+Math.cos(6.28*(u-1)-seconds*1.9-light.phase))/2,6);
+            shine.addColorStop(u,'rgba(255,255,241,'+(0.04+0.47*glint)+')');
+          }
+          // Spread the colour out from a thin bright centre, with a softer moving highlight.
+          function stroke(colour, size, opacity) {
+            ctx.globalAlpha = opacity;
+            ctx.lineWidth = size;
+            ctx.strokeStyle = colour;
+            ctx.stroke(wave);
+          }
+          const weight = canvas.clientWidth < 300 ? 1.65 : 1;
+          ctx.shadowColor = tint;
+          ctx.shadowBlur = 40;
+          stroke(tint,11,0.13);
+          ctx.shadowBlur = 16;
+          stroke(tint,5*weight,0.56);
+          ctx.shadowBlur = 0;
+          stroke(core,2.8*weight,0.76);
+          stroke(shine,2.5*weight,0.85);
+          ctx.save();
+          ctx.translate(x,y);
+          ctx.scale(0.56,1);
+          const reflection = ctx.createRadialGradient(0,0,0,0,0,43);
+          reflection.addColorStop(0,core);
+          reflection.addColorStop(0.12,tint);
+          reflection.addColorStop(1,tint+'00');
+          ctx.globalAlpha = 0.29 + intensity*0.24;
+          ctx.fillStyle = reflection;
+          ctx.fillRect(-43,-43,86,86);
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      }
+      function animate(now) {
+        if (now-last >= 32) {
+          draw(now/1000);
+          last = now;
+        }
+        frame = requestAnimationFrame(animate);
+      }
+      function sync() {
+        cancelAnimationFrame(frame);
+        if (motion.matches) draw(0);
+        else if (visible && !document.hidden) frame = requestAnimationFrame(animate);
+      }
+      new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        sync();
+      }).observe(canvas);
+      document.addEventListener('visibilitychange',sync);
+      motion.addEventListener('change',sync);
+      draw(0);
+    })();
+  </script>
   <script>
     // The decisions endpoint is a newest-first window. Keep repeated stages and gaps intact.
     const pickSession = document.getElementById('trace-session');
@@ -617,6 +847,129 @@
 
     if (location.pathname === '/research') document.title = 'Research Dashboard';
     'use strict';
+
+
+    // Use the masked decision window already grouped by updateTrace.
+    const overview = id => document.getElementById(id);
+    let historyPage = 0;
+    const pageSize = 5;
+    const replayUrl = id => '/session?id=' + encodeURIComponent(id);
+    function addText(parent, tag, text, tier) {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      if (tier) node.dataset.tier = tier;
+      parent.append(node);
+      return node;
+    }
+
+    function showHistory() {
+      const query = overview('history-find').value.trim().toLowerCase();
+      const tier = overview('history-tier').value;
+      const matches = [...traces].filter(([id,path]) => {
+        const last = path.at(-1);
+        return (!tier || tier === last.tier) &&
+          [id,last.visitor_id].some(value => String(value).toLowerCase().includes(query));
+      });
+      historyPage = Math.max(0, Math.min(historyPage, Math.ceil(matches.length/pageSize)-1));
+      const start = historyPage * pageSize;
+      const body = overview('history-rows');
+      body.replaceChildren();
+      for (const [id,path] of matches.slice(start,start+pageSize)) {
+        const last = path.at(-1);
+        const row = body.insertRow();
+        if (id === pickSession.value) row.className = 'active';
+        const button = addText(row.insertCell(),'button','…'+id.slice(-8));
+        button.title = 'Show session path';
+        button.onclick = () => {
+          pickSession.value = id;
+          drawTrace();
+          body.querySelector('.active')?.classList.remove('active');
+          row.classList.add('active');
+          pickSession.focus();
+        };
+        row.insertCell().textContent = last.visitor_id || 'UNKNOWN';
+        const stages = row.insertCell();
+        for (const step of path) {
+          const chip = addText(stages,'span',step.stage,step.tier);
+          chip.className = 'overview-stage';
+          chip.title = step.stage + ' · ' + step.tier;
+          chip.setAttribute('aria-label',chip.title);
+        }
+        addText(row.insertCell(),'span',last.tier,last.tier).className = 'tier-label';
+        row.insertCell().textContent = Number.isFinite(last.latency_ms) ? last.latency_ms.toFixed(2)+' ms' : 'NO DATA';
+        addText(row.insertCell(),'a','Replay →').href = replayUrl(id);
+      }
+      overview('history-page').textContent = matches.length
+        ? (start+1)+'–'+(start+body.rows.length)+' of '+matches.length+' sessions'
+        : traces.size ? 'No matching sessions' : 'NO DATA';
+      overview('history-prev').disabled = !start;
+      overview('history-next').disabled = start+pageSize >= matches.length;
+    }
+    overview('history-prev').onclick = () => { historyPage--; showHistory(); };
+    overview('history-next').onclick = () => { historyPage++; showHistory(); };
+    overview('history-tier').onchange = overview('history-find').oninput = () => { historyPage=0; showHistory(); };
+    pickSession.addEventListener('change',showHistory);
+
+    function showActivity(data) {
+      const latest = [...traces.values()].map(path => path.at(-1));
+      for (const name of ['history','activity','tier']) overview(name+'-source').textContent = data.source || 'UNKNOWN';
+      overview('db-health').textContent = 'Decision log · '+(data.status === 'ok' ? 'Readable' : 'No data');
+      overview('activity-scope').textContent = data.truncated
+        ? 'Latest '+data.decisions.length+' decisions · Some session paths may be partial.'
+        : 'Current decision log · One entry per masked session.';
+      const replay = overview('latest-replay');
+      replay.hidden = !latest.length;
+      if (latest.length) replay.href = replayUrl(latest[0].session_id);
+      const counts = overview('activity-counts');
+      counts.replaceChildren();
+      const times = latest.map(r=>r.latency_ms).filter(Number.isFinite).sort((a,b)=>a-b);
+      const visitors = new Set(latest.map(r=>r.visitor_id).filter(id=>id?.startsWith('vis_')));
+      const totals = new Map();
+      for (const row of latest) totals.set(row.tier,(totals.get(row.tier)||0)+1);
+      for (const [name,value] of [
+        ['Sessions',latest.length],['Masked visitors',visitors.size || '—'],['Latest tier T2',totals.get('T2')||0],
+        ['P95 latest latency',times.length ? times[Math.ceil(times.length*.95)-1].toFixed(2)+' ms' : '—']
+      ]) {
+        const cell = addText(counts,'div','');
+        addText(cell,'small',name);
+        addText(cell,'b',latest.length ? value : '—');
+      }
+      const bar = overview('tier-bar'), legend = overview('tier-legend');
+      bar.replaceChildren();
+      legend.textContent = latest.length ? '' : 'NO DATA';
+      for (const [tier,count] of [...totals].sort()) {
+        addText(bar,'span','',tier).style.flex = count;
+        addText(legend,'span',tier+' · '+count,tier).className = 'tier-label';
+      }
+      const chart = overview('activity-chart');
+      chart.replaceChildren();
+      const dated = latest.map(r=>[Date.parse(r.timestamp),r.tier]).filter(([time])=>Number.isFinite(time));
+      const end = Math.max(...dated.map(([time])=>time));
+      const hour = 3600000;
+      const start = end-24*hour;
+      const buckets = Array.from({length:24},()=>[]);
+      for (const [time,tier] of dated) {
+        if (time>start) buckets[Math.ceil((time-start)/hour)-1].push(tier);
+      }
+      const peak = Math.max(...buckets.map(values=>values.length));
+      const stamp = time => peak ? new Date(time).toISOString().slice(0,16).replace('T',' ') : '';
+      overview('activity-start').textContent = stamp(start);
+      overview('activity-end').textContent = stamp(end);
+      overview('activity-range').textContent = peak ? '24 hours ending at latest event · Peak '+peak+(peak===1?' session/h':' sessions/h') : 'No dated sessions';
+      chart.setAttribute('aria-label',overview('activity-range').textContent);
+      buckets.forEach((values,i)=>{
+        const column = addText(chart,'span','');
+        column.title = stamp(start+i*hour)+' UTC · '+values.length+' sessions';
+        for (const tier of values.sort()) addText(column,'i','',tier).style.height = 100/peak+'%';
+      });
+      showHistory();
+    }
+
+    async function refreshHealth() {
+      const health = await readPanel('/api/gatekeeper/health').catch(()=>null);
+      overview('sensor-health').textContent = 'Cowrie SSH · '+(health?.sensor_status || 'UNKNOWN');
+      overview('gate-health').textContent = 'Gatekeeper · '+(health?.status || 'UNKNOWN');
+    }
 
     function filterTable() {
       const search = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
@@ -820,6 +1173,7 @@
         const snapshot = JSON.stringify(decData);
         if (snapshots.get('dec') !== snapshot) {
           updateTrace(decData.status === "ok" && Array.isArray(decData.decisions) ? decData.decisions : []);
+          showActivity(decData);
           origin.textContent = decData.source === 'SYNTHETIC'
             ? 'SYNTHETIC · Scripted inputs processed by the gatekeeper. No live traffic in these rows.'
             : 'Decision log · ' + (decData.source || 'UNKNOWN');
@@ -866,7 +1220,7 @@
 
               const tdLat = document.createElement('td');
               tdLat.className = 'font-mono';
-              tdLat.textContent = (Number.isFinite(d.latency_ms) ? d.latency_ms + ' ms' : 'NO DATA');
+              tdLat.textContent = (Number.isFinite(d.latency_ms) ? d.latency_ms.toFixed(2) + ' ms' : 'NO DATA');
 
               const tdAudit = document.createElement('td');
               tdAudit.style.textAlign = 'center';
@@ -905,6 +1259,7 @@
         policyBadge.textContent = 'Policy: UNKNOWN';
         document.getElementById('decisionsSourceBadge').textContent = 'UNAVAILABLE';
         updateTrace([]);
+        showActivity({source:"UNAVAILABLE"});
         const tbody = document.getElementById('decisionsTableBody');
         const tr = document.createElement('tr');
         tr.id = 'noDecisionsRow';
@@ -1071,6 +1426,7 @@
         return;
       }
       try {
+        void refreshHealth();
         const ok = await syncWithApi();
         retryDelay = ok ? 5000 : Math.min(60000, retryDelay * 2);
       } finally {
